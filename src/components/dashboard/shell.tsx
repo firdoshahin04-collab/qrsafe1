@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
-import { apiPost, apiPatch, useApi } from '@/lib/use-api'
+import { apiPost, apiPatch, useApi, clearSessionToken } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -247,6 +247,7 @@ export function DashboardShell({
     } catch {
       // Session may already be gone; clear locally regardless.
     }
+    clearSessionToken()
     setUser(null)
     navigate('home')
     toast.success('Signed out')

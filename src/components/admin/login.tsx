@@ -26,7 +26,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { BrandMark } from '@/components/shared/brand-mark'
-import { apiPost, apiSend } from '@/lib/use-api'
+import { apiPost, apiSend, storeSessionToken } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 
 const DEMO_EMAIL = 'admin@qrsafe.in'
@@ -67,7 +67,7 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
     }
     setSubmitting(true)
     try {
-      const data = await apiPost<Step1Response>('/api/admin/auth/login', {
+      const data = await apiPost<Step1Response & { sessionToken?: string }>('/api/admin/auth/login', {
         email: email.trim(),
         password,
       })
@@ -76,6 +76,7 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
         setCode('')
         setError(null)
       } else {
+        storeSessionToken(data?.sessionToken)
         onAuthenticated()
       }
     } catch (err) {
@@ -96,7 +97,8 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
     }
     setSubmitting(true)
     try {
-      await apiSend('/api/admin/auth/login', 'PUT', { challenge, code })
+      const step2 = await apiSend<{ sessionToken?: string }>('/api/admin/auth/login', 'PUT', { challenge, code })
+      storeSessionToken(step2?.sessionToken)
       onAuthenticated()
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Verification failed'

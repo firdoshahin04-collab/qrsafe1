@@ -23,7 +23,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { BrandMark } from '@/components/shared/brand-mark'
-import { apiDelete } from '@/lib/use-api'
+import { apiDelete, clearSessionToken } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { AdminSession, useAdminSession } from './context'
 import OverviewView from './views/overview'
@@ -105,6 +105,7 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
     setSigningOut(true)
     try {
       await apiDelete('/api/admin/auth/login')
+      clearSessionToken()
       signOut()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not sign out')

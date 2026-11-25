@@ -115,6 +115,7 @@ async function finalizeLogin(admin: { id: string; email: string; name: string; r
   await audit({ actor: null as never, action: 'ADMIN_LOGIN_SUCCESS', target: admin.email, detail: { role: admin.role } }).catch(() => undefined)
   const res = ok({
     admin: { id: admin.id, email: admin.email, name: admin.name, role: admin.role, mustChangePw: admin.mustChangePw },
+    sessionToken: token,
   })
   res.cookies.set(ADMIN_COOKIE, token, cookie)
   return res as NextResponse

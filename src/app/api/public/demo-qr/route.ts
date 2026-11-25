@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import QRCode from 'qrcode'
 import { db } from '@/lib/db'
 import { ok } from '@/lib/api'
-import { sha256 } from '@/lib/crypto'
+import { sha256, decrypt } from '@/lib/crypto'
 
 /**
  * Provides a REAL, functional demo QR for the homepage demonstration.
@@ -14,7 +14,13 @@ export async function GET(req: NextRequest) {
   const demo = await db.qrIdentity.findFirst({ where: { name: 'DEMO_IDENTITY' } })
   if (!demo) return ok({ available: false })
 
-  const rawToken = Buffer.from(demo.encToken, 'base64url').toString('utf8')
+  let rawToken = ''
+  try {
+    // encToken is AES-256-GCM (iv.tag.cipher) - decrypt, never decode.
+    rawToken = decrypt(demo.encToken)
+  } catch {
+    return ok({ available: false })
+  }
   const scanUrl = `${origin}/?scan=${rawToken}`
   const png = await QRCode.toDataURL(scanUrl, {
     width: 640,

@@ -20,7 +20,9 @@ interface PreviewData {
   message?: string
   ref?: string
   profile?: {
+    purposeLabel?: string
     fields: Record<string, unknown>
+    customFields?: Array<{ key: string; label: string; value: string; section: string }>
     actions: Record<string, boolean>
   }
   emergency?: {
@@ -134,6 +136,19 @@ function QrPreviewContent({
                   ))
                 )}
               </dl>
+              {(data.profile?.customFields ?? []).length > 0 ? (
+                <div className="mt-3 border-t border-line pt-3">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Detail sections</p>
+                  <dl className="space-y-2">
+                    {data.profile?.customFields?.map((f) => (
+                      <div key={f.key} className="flex gap-2 text-sm">
+                        <dt className="shrink-0 font-medium text-ink">{f.label}:</dt>
+                        <dd className="min-w-0 break-words text-ink-soft">{f.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ) : null}
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {Object.entries(data.profile?.actions ?? {})
                   .filter(([, enabled]) => enabled)

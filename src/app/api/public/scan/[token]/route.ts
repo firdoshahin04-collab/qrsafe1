@@ -83,8 +83,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
   } | null = null
 
   if (qr.purpose === 'EMERGENCY') {
+    const actions = profile.actions as Record<string, boolean>
     const ep = await db.emergencyProfile.findUnique({ where: { qrId: qr.id } })
-    if (ep && qr.purpose === 'EMERGENCY') {
+    if (ep && actions.showContacts !== false) {
       let contacts: Array<{ name: string; phone: string; relation: string; verified: boolean; availability: string }> = []
       try {
         contacts = JSON.parse(ep.contacts || '[]')

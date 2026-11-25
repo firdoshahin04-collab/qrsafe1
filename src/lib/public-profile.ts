@@ -1,4 +1,5 @@
 import { QrIdentity } from '@prisma/client'
+import { getPurpose, purposeLabel, FieldKind } from '@/lib/purposes'
 
 /**
  * PRIVACY ENGINE - default-deny public profile builder.
@@ -6,6 +7,11 @@ import { QrIdentity } from '@prisma/client'
  * CRITICAL: this is the ONLY way public scan data is produced. The server
  * builds a response containing exclusively customer-approved fields. Hidden
  * data is never fetched into the response - not even to be filtered later.
+ *
+ * Two layers of fields:
+ *  1. Base fields (legacy columns) gated by `fieldVisibility`.
+ *  2. Per-purpose detail fields from `publicMeta` - exposed ONLY when
+ *     `fieldVisibility[key] === true` AND the value is non-empty.
  */
 
 export interface FieldSpec {
@@ -52,15 +58,37 @@ export const PRESETS: Record<string, { label: string; description: string; field
   },
 }
 
+/** A single approved per-purpose detail field for the scan page. */
+export interface ApprovedCustomField {
+  key: string
+  label: string
+  value: string
+  kind: FieldKind
+  section: string
+  channel?: 'call' | 'mail' | 'open'
+}
+
 export interface ApprovedProfile {
   ref: string
   purpose: string
+  purposeLabel: string
   theme: string
   accent: string
   language: string
   fields: Record<string, unknown>
+  customFields: ApprovedCustomField[]
   actions: Record<string, boolean>
   domain: { official: boolean; host: string }
+}
+
+function readJson(raw: string | null | undefined): Record<string, unknown> {
+  if (!raw) return {}
+  try {
+    const v = JSON.parse(raw)
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
 }
 
 /**
@@ -68,42 +96,66 @@ export interface ApprovedProfile {
  * Only explicitly approved fields are included.
  */
 export function buildApprovedProfile(qr: QrIdentity, requestHost: string): ApprovedProfile {
-  let vis: Record<string, boolean> = {}
-  try {
-    vis = JSON.parse(qr.fieldVisibility || '{}')
-  } catch {
-    vis = {}
-  }
-  let actions: Record<string, boolean> = { secureMessage: false, foundReport: true }
-  try {
-    actions = { ...actions, ...JSON.parse(qr.contactActions || '{}') }
-  } catch {
-    /* defaults */
-  }
+  const vis = readJson(qr.fieldVisibility) as Record<string, boolean>
+  const actions = {
+    secureMessage: false,
+    foundReport: true,
+    revealPhone: false,
+    showContacts: true,
+    ...readJson(qr.contactActions),
+  } as Record<string, boolean>
 
   const fields: Record<string, unknown> = {}
-  // Whitelist approach: iterate known-safe fields only.
+  // Whitelist approach: iterate known-safe base fields only.
   if (vis.publicName && qr.publicName) fields.publicName = qr.publicName
-  if (vis.category !== false) fields.category = qr.category // category is always safe
+  if (vis.category !== false && qr.category) fields.category = qr.category // category is always safe
   if (vis.photo && qr.photo) fields.photo = qr.photo
   if (vis.description && qr.description) fields.description = qr.description
   if (vis.language !== false) fields.language = qr.language
   if (vis.instructions && qr.publicInstructions) fields.instructions = qr.publicInstructions
   if (vis.medicalAlert && qr.medicalAlert && qr.medicalAlertOn) fields.medicalAlert = qr.medicalAlert
 
+  // Per-purpose detail fields (publicMeta), strictly gated by visibility.
+  const purpose = getPurpose(qr.purpose)
+  const meta = readJson(qr.publicMeta) as Record<string, string>
+  const customFields: ApprovedCustomField[] = []
+
+  if (purpose) {
+    const sectionOrder = new Map(purpose.sections.map((s, i) => [s.key, i]))
+    for (const f of purpose.fields) {
+      if (vis[f.key] !== true) continue
+      const value = meta[f.key]
+      if (value === undefined || value === null || String(value).trim() === '') continue
+      customFields.push({
+        key: f.key,
+        label: f.label,
+        value: String(value),
+        kind: f.kind,
+        section: f.section,
+        channel: f.channel,
+      })
+    }
+    customFields.sort(
+      (a, b) =>
+        (sectionOrder.get(a.section) ?? 99) - (sectionOrder.get(b.section) ?? 99),
+    )
+  }
+
   return {
     ref: qr.ref,
     purpose: qr.purpose,
+    purposeLabel: purposeLabel(qr.purpose),
     theme: qr.theme,
     accent: qr.accent,
     language: qr.language,
     fields,
+    customFields,
     actions,
     domain: { official: true, host: requestHost },
   }
 }
 
-/** Apply a privacy preset to a visibility map. */
+/** Apply a legacy privacy preset to a visibility map. */
 export function presetToVisibility(preset: string): Record<string, boolean> {
   const p = PRESETS[preset]
   if (!p) return {}

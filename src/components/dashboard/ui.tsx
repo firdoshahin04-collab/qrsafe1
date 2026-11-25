@@ -4,7 +4,7 @@ import { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { PackageSearch, Siren, UserRound } from 'lucide-react'
+import { PackageSearch, Siren, UserRound, Luggage, PawPrint, Car } from 'lucide-react'
 import { toast } from 'sonner'
 
 /* ------------------------------------------------------------------ */
@@ -157,6 +157,9 @@ export function Field({
 
 export const PURPOSE_META: Record<string, { label: string; Icon: typeof UserRound }> = {
   LOST_ITEM: { label: 'Lost item', Icon: PackageSearch },
+  LUGGAGE: { label: 'Travel tag', Icon: Luggage },
+  PET: { label: 'Pet tag', Icon: PawPrint },
+  VEHICLE: { label: 'Vehicle', Icon: Car },
   EMERGENCY: { label: 'Emergency', Icon: Siren },
   PERSONAL: { label: 'Personal', Icon: UserRound },
 }
@@ -297,7 +300,7 @@ export function ChatBubble({
   )
 }
 
-/** Field visibility labels used in QR privacy editors. */
+/** Field visibility labels used in QR privacy editors (base fields). */
 export const VIS_FIELD_LABEL: Record<string, string> = {
   publicName: 'Display name',
   photo: 'Item photo',
@@ -311,5 +314,6 @@ export const VIS_FIELD_LABEL: Record<string, string> = {
 export const CONTACT_ACTION_LABEL: Record<string, string> = {
   secureMessage: 'Secure messaging',
   foundReport: 'Found reports',
-  revealPhone: 'Reveal phone number',
+  revealPhone: 'Reveal phone numbers fully',
+  showContacts: 'Show emergency contact list',
 }

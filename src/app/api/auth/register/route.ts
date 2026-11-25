@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
   }
 
   const { token, cookie } = await createCustomerSession(user.id, req)
-  const res = ok({ user }, 201)
+  const res = ok({ user, sessionToken: token }, 201)
   res.cookies.set(CUSTOMER_COOKIE, token, cookie)
   return res as NextResponse
 }

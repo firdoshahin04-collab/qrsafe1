@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { apiPatch, apiPost, useApi } from '@/lib/use-api'
+import { apiPatch, apiPost, useApi, authDownload } from '@/lib/use-api'
+import { getPurpose, permissionRows, baseFieldValue, type PermissionRow } from '@/lib/purposes'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,13 +41,22 @@ import type { DashboardNav } from '../types'
 import {
   ArrowLeft,
   Ban,
+  BadgeCheck,
   Check,
   Download,
+  Eye,
+  EyeOff,
+  HeartPulse,
   History,
+  Info,
+  MapPin,
   PauseCircle,
+  Phone,
   PlayCircle,
   Plus,
   ScanLine,
+  ShieldCheck,
+  Sparkles,
   Trash2,
 } from 'lucide-react'
 
@@ -63,8 +73,10 @@ interface QrFull {
   publicName: string | null
   publicInstructions: string | null
   description: string | null
+  photo: string | null
   privateNotes: string | null
   privateMeta: string | null
+  publicMeta: string | null
   fieldVisibility: string | null
   contactActions: string | null
   medicalAlert: string | null
@@ -83,14 +95,14 @@ interface DetailPayload {
   emergency: { id: string; personName: string } | null
 }
 
-const PRESETS: Record<string, string[]> = {
-  max_privacy: ['category'],
-  standard: ['publicName', 'category', 'instructions', 'language'],
-  emergency: ['publicName', 'category', 'instructions', 'language', 'medicalAlert'],
-  family: ['publicName', 'instructions', 'language'],
+const SECTION_ICON: Record<string, typeof Info> = {
+  identity: BadgeCheck,
+  details: Info,
+  contact: Phone,
+  situation: MapPin,
+  medical: HeartPulse,
+  extra: Sparkles,
 }
-
-const VIS_KEYS = ['publicName', 'photo', 'description', 'instructions', 'language', 'medicalAlert'] as const
 
 export default function QrDetailView({ qrId, nav }: { qrId: string; nav: DashboardNav }) {
   const { data, error, loading, refresh } = useApi<DetailPayload>(`/api/qrs/${qrId}`)
@@ -327,10 +339,25 @@ export default function QrDetailView({ qrId, nav }: { qrId: string; nav: Dashboa
                 Print it, stick it on the item, or embed it anywhere. The code never changes - only what it reveals does.
               </p>
               <div className="flex flex-wrap gap-2">
-                <Button className="h-11" onClick={() => (window.location.href = `/api/qrs/${qr.id}/download?format=png`)}>
+                <Button
+                  className="h-11"
+                  onClick={() =>
+                    void authDownload(`/api/qrs/${qr.id}/download?format=png`, `qrsafe-${qr.ref}.png`)
+                      .then(() => toast.success('PNG downloaded'))
+                      .catch(showErr)
+                  }
+                >
                   <Download className="size-4" aria-hidden /> PNG (print quality)
                 </Button>
-                <Button variant="outline" className="h-11" onClick={() => (window.location.href = `/api/qrs/${qr.id}/download?format=svg`)}>
+                <Button
+                  variant="outline"
+                  className="h-11"
+                  onClick={() =>
+                    void authDownload(`/api/qrs/${qr.id}/download?format=svg`, `qrsafe-${qr.ref}.svg`)
+                      .then(() => toast.success('SVG downloaded'))
+                      .catch(showErr)
+                  }
+                >
                   <Download className="size-4" aria-hidden /> SVG (vector)
                 </Button>
               </div>
@@ -491,6 +518,10 @@ function IdentityTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
 function PublicProfileTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
   const [publicName, setPublicName] = useState(qr.publicName ?? '')
   const [publicInstructions, setPublicInstructions] = useState(qr.publicInstructions ?? '')
+  const purpose = getPurpose(qr.purpose)
+  const [metaValues, setMetaValues] = useState<Record<string, string>>(() =>
+    safeJsonParse<Record<string, string>>(qr.publicMeta, {}),
+  )
   const [busy, setBusy] = useState(false)
 
   const save = async () => {
@@ -499,6 +530,7 @@ function PublicProfileTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) 
       await apiPatch(`/api/qrs/${qr.id}`, {
         publicName: publicName.trim(),
         publicInstructions: publicInstructions.trim(),
+        publicMeta: JSON.stringify(metaValues),
         note: 'Public profile edited',
       })
       toast.success('Public profile saved')
@@ -528,6 +560,41 @@ function PublicProfileTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) 
             placeholder="e.g. Please tap 'I found this' - the owner gets notified instantly."
           />
         </Field>
+
+        {purpose ? (
+          <div className="space-y-3">
+            <SectionTitle>Detail fields ({purpose.label})</SectionTitle>
+            <p className="text-xs text-ink-soft">
+              These values appear on the scan page in neat sections. Visibility of every field is controlled in the
+              Privacy tab.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {purpose.fields.map((f) => (
+                <Field key={f.key} label={f.label} hint={f.hint}>
+                  {f.kind === 'textarea' ? (
+                    <Textarea
+                      value={metaValues[f.key] ?? ''}
+                      onChange={(e) => setMetaValues((m) => ({ ...m, [f.key]: e.target.value }))}
+                      rows={2}
+                      maxLength={f.maxLength ?? 400}
+                      placeholder={f.placeholder}
+                    />
+                  ) : (
+                    <Input
+                      value={metaValues[f.key] ?? ''}
+                      onChange={(e) => setMetaValues((m) => ({ ...m, [f.key]: e.target.value }))}
+                      className="h-11"
+                      maxLength={f.maxLength ?? 120}
+                      placeholder={f.placeholder}
+                      inputMode={f.kind === 'tel' ? 'tel' : undefined}
+                    />
+                  )}
+                </Field>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         <div className="flex justify-end">
           <Button className="h-11" onClick={save} disabled={busy}>
             {busy ? 'Saving...' : 'Save public profile'}
@@ -543,18 +610,34 @@ function PublicProfileTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) 
 /* ------------------------------------------------------------------ */
 
 function PrivacyTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
+  const purpose = getPurpose(qr.purpose)
+  const rows: PermissionRow[] = useMemo(() => (purpose ? permissionRows(purpose) : []), [purpose])
+
+  const metaValues = useMemo(() => safeJsonParse<Record<string, string>>(qr.publicMeta, {}), [qr.publicMeta])
+
+  const valueFor = (row: PermissionRow): string | null => {
+    if (row.isBase) {
+      const v = baseFieldValue(
+        {
+          publicName: qr.publicName,
+          description: qr.description,
+          publicInstructions: qr.publicInstructions,
+          photo: qr.photo ?? null,
+          medicalAlert: qr.medicalAlert,
+          category: qr.category,
+        },
+        row.key,
+      )
+      if (row.key === 'photo') return v ? '(photo added)' : null
+      return v && v.trim() ? v : null
+    }
+    const v = metaValues[row.key]
+    return v && v.trim() ? v : null
+  }
+
   const initialVis = useMemo(() => {
     const vis = safeJsonParse<Record<string, boolean>>(qr.fieldVisibility, {})
-    // Defaults mirror the server: category and language stay visible unless opted out.
-    return {
-      publicName: false,
-      photo: false,
-      description: false,
-      instructions: false,
-      language: true,
-      medicalAlert: false,
-      ...vis,
-    }
+    return { language: true, category: true, ...vis }
   }, [qr.fieldVisibility])
 
   const [vis, setVis] = useState<Record<string, boolean>>(initialVis)
@@ -562,33 +645,51 @@ function PrivacyTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
     secureMessage: true,
     foundReport: true,
     revealPhone: false,
+    showContacts: true,
     ...safeJsonParse<Record<string, boolean>>(qr.contactActions, {}),
   }))
   const [medicalAlert, setMedicalAlert] = useState(qr.medicalAlert ?? '')
   const [medicalAlertOn, setMedicalAlertOn] = useState(qr.medicalAlertOn)
-  const [consent, setConsent] = useState(false)
+  const [consent, setConsent] = useState(qr.medicalAlertOn)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     setVis(initialVis)
   }, [initialVis])
 
-  const applyPreset = (preset: string) => {
-    const fields = PRESETS[preset] ?? []
-    const next: Record<string, boolean> = {
-      publicName: false,
-      photo: false,
-      description: false,
-      instructions: false,
-      language: false,
-      medicalAlert: false,
+  const visibleCount = rows.filter((r) => vis[r.key] === true && valueFor(r)).length
+  const filledCount = rows.filter((r) => valueFor(r)).length
+
+  const applyPreset = (preset: 'minimal' | 'balanced' | 'open' | 'emergency') => {
+    if (!purpose) return
+    const next: Record<string, boolean> = {}
+    for (const r of rows) {
+      const filled = !!valueFor(r)
+      if (r.isBase) {
+        next[r.key] =
+          preset === 'minimal' ? r.key === 'publicName' || r.key === 'category'
+          : preset === 'open' ? filled
+          : preset === 'emergency' ? ['publicName', 'category', 'instructions', 'medicalAlert'].includes(r.key) && filled
+          : ['publicName', 'category', 'instructions'].includes(r.key) && filled
+      } else {
+        if (preset === 'minimal') next[r.key] = false
+        else if (preset === 'open') next[r.key] = filled
+        else if (preset === 'emergency') next[r.key] = filled && !r.sensitive
+        else next[r.key] = filled && !r.sensitive && ['identity', 'contact', 'situation'].includes(r.section)
+      }
     }
-    for (const f of fields) next[f] = true
+    if (preset === 'minimal' || preset === 'balanced') next.category = true
     setVis(next)
-    if (!next.medicalAlert) {
-      setMedicalAlertOn(false)
-      setConsent(false)
-    }
+    if (preset === 'emergency') setActions((a) => ({ ...a, showContacts: true }))
+  }
+
+  const setSection = (sectionKey: string, on: boolean) => {
+    const keys = rows.filter((r) => r.section === sectionKey && valueFor(r)).map((r) => r.key)
+    setVis((v) => {
+      const next = { ...v }
+      for (const k of keys) next[k] = on
+      return next
+    })
   }
 
   const save = async () => {
@@ -603,9 +704,9 @@ function PrivacyTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
         contactActions: JSON.stringify(actions),
         medicalAlert: medicalAlert.trim(),
         medicalAlertOn,
-        note: 'Privacy settings updated',
+        note: 'Scanner permissions updated',
       })
-      toast.success('Privacy settings saved')
+      toast.success('Scanner permissions saved')
       onSaved()
     } catch (e) {
       showErr(e)
@@ -614,137 +715,215 @@ function PrivacyTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
     }
   }
 
+  const PRESET_CARDS: Array<{ id: 'minimal' | 'balanced' | 'open' | 'emergency'; label: string; desc: string }> = [
+    { id: 'minimal', label: 'Maximum privacy', desc: 'Only the headline + category. Everything else hidden.' },
+    { id: 'balanced', label: 'Balanced', desc: 'Identity, contact and situation fields you filled. Sensitive facts stay hidden.' },
+    { id: 'open', label: 'Fully open', desc: 'Everything you filled is visible. Great for visiting cards and pet tags.' },
+    { id: 'emergency', label: 'Emergency essentials', desc: 'Identity, contacts, instructions and approved medical alert.' },
+  ]
+
+  const ACTION_ROWS: Array<{ key: string; label: string; desc?: string; risk?: boolean }> = [
+    { key: 'secureMessage', label: 'Secure messaging', desc: 'Finders can message you inside QRSafe - your number stays private.' },
+    { key: 'foundReport', label: 'Found reports', desc: 'Finders can file a structured found report with photo and location.' },
+    { key: 'showContacts', label: 'Show emergency contact list', desc: 'Displays the tap-to-call contact cards on the scan page.' },
+    { key: 'revealPhone', label: 'Reveal phone numbers fully', desc: 'Otherwise numbers stay partially masked (xxxxxx123).', risk: true },
+  ]
+
+  const sectionKeys = purpose ? purpose.sections.map((s) => s.key) : []
+
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Privacy presets</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {Object.entries(PRESETS).map(([key, fields]) => (
-            <Button key={key} variant="outline" className="h-11" onClick={() => applyPreset(key)}>
-              {key === 'max_privacy'
-                ? 'Maximum Privacy'
-                : key === 'standard'
-                  ? 'Standard'
-                  : key === 'emergency'
-                    ? 'Emergency Essentials'
-                    : 'Family Controlled'}
-              <span className="sr-only">, {fields.length} public fields</span>
-            </Button>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Public fields</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-1">
-          {VIS_KEYS.map((key) => (
-            <div key={key} className="flex items-center justify-between gap-3 rounded-lg px-1 py-2.5">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink">{VIS_FIELD_LABEL[key]}</p>
-                {key === 'photo' ? (
-                  <p className="text-xs text-ink-soft">Risk: shows what the item looks like</p>
-                ) : key === 'description' ? (
-                  <p className="text-xs text-ink-soft">Risk: visible to anyone who scans</p>
-                ) : key === 'medicalAlert' ? (
-                  <p className="text-xs text-red-600">Sensitive health information - extra consent required</p>
-                ) : null}
-              </div>
-              <Switch
-                checked={!!vis[key]}
-                onCheckedChange={(v) => {
-                  setVis((s) => ({ ...s, [key]: v }))
-                  if (key === 'medicalAlert' && !v) {
-                    setMedicalAlertOn(false)
-                    setConsent(false)
-                  }
-                }}
-                aria-label={`Toggle public field ${VIS_FIELD_LABEL[key]}`}
-              />
+      {/* Summary strip */}
+      <Card className="border-accent/40 bg-accent/5">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+              <ShieldCheck className="size-5" aria-hidden />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-ink">
+                {visibleCount} of {filledCount} filled fields visible to scanners
+              </p>
+              <p className="text-xs text-ink-soft">
+                Full control, exactly like card controls in your banking app - flip any switch below.
+              </p>
             </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Contact actions for finders</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-1">
-          {Object.entries(CONTACT_ACTION_LABEL).map(([key, label]) => (
-            <div key={key} className="flex items-center justify-between gap-3 rounded-lg px-1 py-2.5">
-              <div>
-                <p className="text-sm font-medium text-ink">{label}</p>
-                {key === 'revealPhone' ? (
-                  <p className="text-xs text-ink-soft">Risk: exposes your personal number - prefer secure messaging</p>
-                ) : null}
-              </div>
-              <Switch
-                checked={!!actions[key]}
-                onCheckedChange={(v) => setActions((s) => ({ ...s, [key]: v }))}
-                aria-label={`Toggle ${label}`}
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Medical alert</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Field label="Medical alert text" hint="e.g. Type 1 diabetic - insulin in front pocket.">
-            <Input
-              value={medicalAlert}
-              onChange={(e) => setMedicalAlert(e.target.value)}
-              className="h-11"
-              maxLength={200}
-            />
-          </Field>
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-            <p className="text-sm font-semibold text-red-700">
-              This will be shown publicly during emergency scans.
-            </p>
-            <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
-              <Switch
-                checked={medicalAlertOn}
-                onCheckedChange={(v) => {
-                  if (v && !consent) {
-                    toast.error('Tick the consent checkbox first')
-                    return
-                  }
-                  setMedicalAlertOn(v)
-                  if (!v) setConsent(false)
-                }}
-                aria-label="Publish medical alert"
-              />
-              Publish medical alert publicly
-            </label>
-            <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-2 text-sm text-ink">
-              <Checkbox
-                checked={consent}
-                onCheckedChange={(v) => {
-                  setConsent(v === true)
-                  if (v !== true) setMedicalAlertOn(false)
-                }}
-                className="mt-1"
-                aria-label="Explicit consent to publish medical alert"
-              />
-              <span>
-                I explicitly consent to publishing this medical information to anyone who scans this code.
-              </span>
-            </label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {PRESET_CARDS.map((p) => (
+              <Button key={p.id} variant="outline" size="sm" className="h-9" onClick={() => applyPreset(p.id)}>
+                {p.label}
+                <span className="sr-only">, {p.desc}</span>
+              </Button>
+            ))}
           </div>
         </CardContent>
       </Card>
 
-      <div className="flex justify-end">
+      {/* Field groups */}
+      {sectionKeys.map((sectionKey) => {
+        const sec = purpose?.sections.find((s) => s.key === sectionKey)
+        if (!sec) return null
+        const secRows = rows.filter((r) => r.section === sectionKey)
+        const filledRows = secRows.filter((r) => valueFor(r))
+        if (filledRows.length === 0) return null
+        const onCount = filledRows.filter((r) => vis[r.key] === true).length
+        const SecIcon = SECTION_ICON[sectionKey] ?? Info
+        return (
+          <Card key={sectionKey}>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                    <SecIcon className="size-4" aria-hidden />
+                  </span>
+                  <div>
+                    <CardTitle className="text-sm">{sec.label}</CardTitle>
+                    <p className="text-xs text-ink-soft">
+                      {onCount} of {filledRows.length} visible{sec.description ? ` - ${sec.description}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="sm" className="h-9" onClick={() => setSection(sectionKey, true)} aria-label={`Show all ${sec.label} fields`}>
+                    <Eye className="size-3.5" aria-hidden /> All
+                  </Button>
+                  <Button variant="ghost" size="sm" className="h-9" onClick={() => setSection(sectionKey, false)} aria-label={`Hide all ${sec.label} fields`}>
+                    <EyeOff className="size-3.5" aria-hidden /> None
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-0.5">
+              {filledRows.map((row) => {
+                const value = valueFor(row)
+                const shown = vis[row.key] === true
+                return (
+                  <div
+                    key={row.key}
+                    className={
+                      'flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 ' + (shown ? 'bg-accent/5' : '')
+                    }
+                  >
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink">
+                        {row.label}
+                        {row.sensitive ? (
+                          <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-red-600">
+                            sensitive
+                          </span>
+                        ) : null}
+                        {!value ? (
+                          <span className="rounded-full border border-line bg-secondary px-1.5 py-0.5 text-[10px] text-ink-soft">
+                            not filled
+                          </span>
+                        ) : null}
+                      </p>
+                      {value ? (
+                        <p className={'mt-0.5 truncate text-xs ' + (shown ? 'text-ink-soft' : 'text-ink-soft/60')}>
+                          {value.length > 90 ? value.slice(0, 90) + '...' : value}
+                        </p>
+                      ) : (
+                        <p className="mt-0.5 text-xs text-ink-soft/60">
+                          Fill this in the Public profile tab, then switch it on here.
+                        </p>
+                      )}
+                    </div>
+                    <Switch
+                      checked={shown}
+                      onCheckedChange={(v) => setVis((s) => ({ ...s, [row.key]: v }))}
+                      aria-label={`${shown ? 'Hide' : 'Show'} ${row.label}`}
+                    />
+                  </div>
+                )
+              })}
+            </CardContent>
+          </Card>
+        )
+      })}
+
+      {/* Contact / finder actions */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm">Finder actions</CardTitle>
+          <p className="text-xs text-ink-soft">What the person who scans is allowed to do.</p>
+        </CardHeader>
+        <CardContent className="space-y-0.5">
+          {ACTION_ROWS.filter((a) => (qr.purpose === 'EMERGENCY' ? a.key !== 'foundReport' : a.key !== 'showContacts')).map((a) => (
+            <div key={a.key} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-ink">{a.label}</p>
+                {a.desc ? (
+                  <p className={'mt-0.5 text-xs ' + (a.risk ? 'text-amber-700' : 'text-ink-soft')}>{a.desc}</p>
+                ) : null}
+              </div>
+              <Switch
+                checked={actions[a.key] !== false}
+                onCheckedChange={(v) => setActions((s) => ({ ...s, [a.key]: v }))}
+                aria-label={`Toggle ${a.label}`}
+              />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* Medical alert (emergency purpose only) */}
+      {qr.purpose === 'EMERGENCY' ? (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">Medical alert banner</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Field label="Medical alert text" hint="e.g. Type 1 diabetic - insulin in front pocket.">
+              <Input
+                value={medicalAlert}
+                onChange={(e) => setMedicalAlert(e.target.value)}
+                className="h-11"
+                maxLength={200}
+              />
+            </Field>
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+              <p className="text-sm font-semibold text-red-700">
+                This will be shown publicly during emergency scans.
+              </p>
+              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+                <Switch
+                  checked={medicalAlertOn}
+                  onCheckedChange={(v) => {
+                    if (v && !consent) {
+                      toast.error('Tick the consent checkbox first')
+                      return
+                    }
+                    setMedicalAlertOn(v)
+                    if (!v) setConsent(false)
+                  }}
+                  aria-label="Publish medical alert"
+                />
+                Publish medical alert publicly
+              </label>
+              <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-2 text-sm text-ink">
+                <Checkbox
+                  checked={consent}
+                  onCheckedChange={(v) => {
+                    setConsent(v === true)
+                    if (v !== true) setMedicalAlertOn(false)
+                  }}
+                  className="mt-1"
+                  aria-label="Explicit consent to publish medical alert"
+                />
+                <span>
+                  I explicitly consent to publishing this medical information to anyone who scans this code.
+                </span>
+              </label>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-ink-soft">Changes apply instantly to every future scan - printed QRs never change.</p>
         <Button className="h-11" onClick={save} disabled={busy}>
-          <Check className="size-4" aria-hidden /> {busy ? 'Saving...' : 'Save privacy settings'}
+          <Check className="size-4" aria-hidden /> {busy ? 'Saving...' : 'Save permissions'}
         </Button>
       </div>
     </div>

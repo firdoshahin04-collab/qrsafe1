@@ -162,9 +162,11 @@ model QrIdentity {
   publicName        String?
   publicDescription String?
   publicInstructions String?
+  publicMeta        String    @default("{}") // json public per-purpose detail fields (sectioned, visibility-gated)
   contactActions    String    @default("{}") // json: {secureMessage:bool, foundReport:bool, callGuardian:bool, customUrl:string|null}
   fieldVisibility   String    @default("{}") // json: field-level public visibility map
   medicalAlert      String? // explicitly approved public medical alert
+  medicalAlertOn    Boolean   @default(false) // owner-published alert switch
   notifPrefs        String    @default("{}") // json per-QR notification prefs
   scheduledChange   String? // json {date, action}
   lastScanAt        DateTime?

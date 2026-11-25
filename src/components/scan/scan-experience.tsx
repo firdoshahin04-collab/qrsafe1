@@ -5,9 +5,14 @@ import {
   ArrowLeft,
   BadgeCheck,
   CheckCircle2,
+  ExternalLink,
+  HeartPulse,
   ImageIcon,
+  Info,
   Loader2,
   Lock,
+  Mail,
+  MapPin,
   MessageSquareLock,
   PauseCircle,
   Phone,
@@ -15,6 +20,7 @@ import {
   RotateCcw,
   Send,
   ShieldCheck,
+  Sparkles,
   TriangleAlert,
   X,
 } from 'lucide-react'
@@ -29,6 +35,7 @@ import { cn } from '@/lib/utils'
 interface PublicProfile {
   ref: string
   purpose: string
+  purposeLabel?: string
   theme: string
   accent: string
   language: string
@@ -41,6 +48,14 @@ interface PublicProfile {
     instructions?: unknown
     medicalAlert?: unknown
   }
+  customFields?: Array<{
+    key: string
+    label: string
+    value: string
+    kind: 'text' | 'textarea' | 'tel' | 'email' | 'url' | 'select' | 'number'
+    section: string
+    channel?: 'call' | 'mail' | 'open'
+  }>
   actions: Record<string, boolean>
   domain: { official: boolean; host: string }
 }
@@ -153,6 +168,98 @@ type Copy = typeof STRINGS.en
 /* ------------------------------------------------------------------ */
 
 const FALLBACK_ACCENT = '#12B8A6'
+
+/** Section metadata for the systematic scan page layout. */
+const SECTION_META: Record<string, { label: string; Icon: typeof Info }> = {
+  identity: { label: 'Identity', Icon: BadgeCheck },
+  details: { label: 'Details', Icon: Info },
+  contact: { label: 'Contact', Icon: Phone },
+  situation: { label: 'Situation', Icon: MapPin },
+  medical: { label: 'Medical', Icon: HeartPulse },
+  extra: { label: 'Extras', Icon: Sparkles },
+}
+
+function PurposeChip({ purposeLabel, accent }: { purposeLabel?: string; accent: string }) {
+  if (!purposeLabel) return null
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide"
+      style={{ backgroundColor: `${accent}1A`, color: accent }}
+    >
+      <ShieldCheck className="h-3 w-3" aria-hidden /> {purposeLabel}
+    </span>
+  )
+}
+
+/**
+ * Groups server-approved detail fields into neat, icon-led sections with
+ * tap-to-call / mail / open shortcuts. Values come ONLY from the approved
+ * payload - nothing else is rendered.
+ */
+function SectionedFields({ customFields, accent }: { customFields?: PublicProfile['customFields']; accent: string }) {
+  const fields = customFields ?? []
+  if (fields.length === 0) return null
+  const grouped: Array<{ key: string; label: string; Icon: typeof Info; items: NonNullable<PublicProfile['customFields']> }> = []
+  for (const f of fields) {
+    const meta = SECTION_META[f.section] ?? { label: 'Details', Icon: Info }
+    let bucket = grouped.find((g) => g.key === f.section)
+    if (!bucket) {
+      bucket = { key: f.section, label: meta.label, Icon: meta.Icon, items: [] }
+      grouped.push(bucket)
+    }
+    bucket.items.push(f)
+  }
+  return (
+    <div className="space-y-4">
+      {grouped.map((g) => (
+        <section key={g.key} className="overflow-hidden rounded-2xl border border-line bg-white" aria-label={g.label}>
+          <div className="flex items-center gap-2 border-b border-line bg-secondary/50 px-4 py-2.5">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md" style={{ backgroundColor: `${accent}1A`, color: accent }}>
+              <g.Icon className="h-3.5 w-3.5" aria-hidden />
+            </span>
+            <p className="text-xs font-bold uppercase tracking-wide text-ink-soft">{g.label}</p>
+          </div>
+          <dl className="divide-y divide-line">
+            {g.items.map((item) => (
+              <div key={item.key} className="px-4 py-3">
+                <dt className="text-[13px] text-ink-soft">{item.label}</dt>
+                <dd className="mt-1 break-words text-[16px] font-medium leading-snug text-ink">{item.value}</dd>
+                {item.channel === 'call' ? (
+                  <a
+                    href={`tel:${item.value.replace(/[^+\d]/g, '')}`}
+                    className="mt-2.5 inline-flex min-h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold text-white"
+                    style={{ backgroundColor: accent }}
+                    aria-label={`Call ${item.label}`}
+                  >
+                    <Phone className="h-4 w-4" aria-hidden /> Call now
+                  </a>
+                ) : item.channel === 'mail' ? (
+                  <a
+                    href={`mailto:${item.value}`}
+                    className="mt-2.5 inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink"
+                    aria-label={`Email ${item.label}`}
+                  >
+                    <Mail className="h-4 w-4" aria-hidden /> Send email
+                  </a>
+                ) : item.channel === 'open' && /^https?:\/\//i.test(item.value) ? (
+                  <a
+                    href={item.value}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="mt-2.5 inline-flex min-h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink"
+                    aria-label={`Open ${item.label}`}
+                  >
+                    <ExternalLink className="h-4 w-4" aria-hidden /> Open link
+                  </a>
+                ) : null}
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </div>
+  )
+}
 
 function safeAccent(accent: string | undefined): string {
   return accent && /^#[0-9a-fA-F]{3,8}$/.test(accent) ? accent : FALLBACK_ACCENT
@@ -438,7 +545,8 @@ function FinderBody({
         <div className="space-y-5">
           {/* Hero */}
           <div className="pt-3">
-            <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight text-ink">
+            <PurposeChip purposeLabel={profile.purposeLabel} accent={accent} />
+            <h1 className="font-display mt-2 text-[28px] font-semibold leading-tight tracking-tight text-ink">
               {t.thanksTitle}
             </h1>
             <p className="mt-1.5 text-[15px] text-ink-soft">{t.thanksSub}</p>
@@ -480,6 +588,9 @@ function FinderBody({
               <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink">{f.instructions}</p>
             </section>
           ) : null}
+
+          {/* Owner-approved detail sections - systematic, grouped display */}
+          <SectionedFields customFields={profile.customFields} accent={accent} />
 
           {/* Actions */}
           <div className="space-y-2.5 pt-1">
@@ -829,9 +940,12 @@ function EmergencyBody({
       </div>
 
       <div className="space-y-5">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-red-700">
-          {t.emergency}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-red-700">
+            {t.emergency}
+          </span>
+          <PurposeChip purposeLabel={profile.purposeLabel} accent={accent} />
+        </div>
 
         <h1 className="break-words font-display text-4xl font-semibold leading-tight tracking-tight text-ink">
           {emergency.personName || (typeof profile.fields.publicName === 'string' ? profile.fields.publicName : '')}
@@ -855,6 +969,9 @@ function EmergencyBody({
             </p>
           </section>
         ) : null}
+
+        {/* Approved detail sections - blood group, conditions the owner chose to share, etc. */}
+        <SectionedFields customFields={profile.customFields} accent={accent} />
 
         {contacts.length > 0 ? (
           <section aria-label="Guardian contacts" className="space-y-2.5">

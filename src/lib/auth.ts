@@ -17,6 +17,30 @@ function cookieOpts(maxAgeSeconds: number) {
   }
 }
 
+/**
+ * Resolve the raw session token for a request.
+ *
+ * Primary source: the HttpOnly cookie (normal browsers).
+ * Fallback source: `Authorization: Bearer <token>` header - this keeps the
+ * app fully functional inside embedded/iframe previews where third-party
+ * cookie policies strip SameSite cookies on every request.
+ */
+function rawSessionToken(req: NextRequest): string | null {
+  const fromCookie = req.cookies.get(CUSTOMER_COOKIE)?.value
+  if (fromCookie) return fromCookie
+  const header = req.headers.get('authorization')
+  if (header?.startsWith('Bearer ') && header.length > 10) return header.slice(7).trim()
+  return null
+}
+
+function rawAdminToken(req: NextRequest): string | null {
+  const fromCookie = req.cookies.get(ADMIN_COOKIE)?.value
+  if (fromCookie) return fromCookie
+  const header = req.headers.get('authorization')
+  if (header?.startsWith('Bearer ') && header.length > 10) return header.slice(7).trim()
+  return null
+}
+
 // ---------------------------------------------------------------------------
 // CUSTOMER SESSIONS
 // ---------------------------------------------------------------------------
@@ -37,7 +61,7 @@ export async function createCustomerSession(userId: string, req: NextRequest) {
 }
 
 export async function getCustomerFromReq(req: NextRequest) {
-  const raw = req.cookies.get(CUSTOMER_COOKIE)?.value
+  const raw = rawSessionToken(req)
   if (!raw) return null
   const session = await db.session.findUnique({
     where: { token: sha256(raw) },
@@ -81,7 +105,7 @@ export async function createAdminSession(adminId: string, req: NextRequest) {
 }
 
 export async function getAdminFromReq(req: NextRequest) {
-  const raw = req.cookies.get(ADMIN_COOKIE)?.value
+  const raw = rawAdminToken(req)
   if (!raw) return null
   const session = await db.adminSession.findUnique({
     where: { token: sha256(raw) },

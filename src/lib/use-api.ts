@@ -2,6 +2,49 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+/* ------------------------------------------------------------------ */
+/* Session token store                                                 */
+/*                                                                     */
+/* Primary auth channel is the HttpOnly session cookie. Inside         */
+/* embedded previews (iframes) browsers may withhold cookies, so the   */
+/* client also keeps the session token in localStorage and sends it    */
+/* as `Authorization: Bearer <token>` on every call. Both channels     */
+/* resolve the same server-side session.                              */
+/* ------------------------------------------------------------------ */
+
+const TOKEN_KEY = 'qrsafe_session_token'
+
+export function storeSessionToken(token: string | null | undefined) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    /* storage unavailable - cookie-only mode */
+  }
+}
+
+export function readSessionToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function clearSessionToken() {
+  storeSessionToken(null)
+}
+
+/** Internal fetch that always carries credentials + bearer fallback. */
+async function authedFetch(url: string, init: RequestInit): Promise<Response> {
+  const token = readSessionToken()
+  const headers = new Headers(init.headers || {})
+  if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`)
+  if (init.body !== undefined && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  headers.set('X-Requested-With', 'fetch')
+  return fetch(url, { ...init, headers, credentials: 'same-origin' })
+}
+
 export interface ApiState<T> {
   data: T | null
   error: string | null
@@ -29,7 +72,7 @@ export function useApi<T = unknown>(url: string | null): ApiState<T> {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(url, { credentials: 'same-origin' })
+      const res = await authedFetch(url, { method: 'GET' })
       const body = await res.json().catch(() => ({}))
       if (!res.ok || body.ok === false) {
         throw new Error(body.error || `Request failed (${res.status})`)
@@ -52,15 +95,34 @@ export function useApi<T = unknown>(url: string | null): ApiState<T> {
 
 /** POST/PATCH/DELETE helper that throws readable errors. */
 export async function apiSend<T = unknown>(url: string, method: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await authedFetch(url, {
     method,
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok || data.ok === false) throw new Error(data.error || `Request failed (${res.status})`)
   return data.data as T
+}
+
+/**
+ * Authenticated binary download (QR images). Uses fetch + blob so the
+ * Authorization header rides along even when cookies are withheld.
+ */
+export async function authDownload(url: string, filename: string) {
+  const res = await authedFetch(url, { method: 'GET' })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.error || `Download failed (${res.status})`)
+  }
+  const blob = await res.blob()
+  const blobUrl = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = blobUrl
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 4000)
 }
 
 export const apiPost = <T = unknown>(url: string, body?: unknown) => apiSend<T>(url, 'POST', body)

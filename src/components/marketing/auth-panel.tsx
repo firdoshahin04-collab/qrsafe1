@@ -25,6 +25,7 @@ import { EASE_OUT } from '@/components/shared/reveal'
 
 interface AuthResponse {
   user: SessionUser
+  sessionToken?: string
 }
 
 type Mode = 'signin' | 'register'
@@ -225,6 +226,7 @@ function SignInForm() {
         email: email.trim(),
         password,
       })
+      storeSessionToken(data.sessionToken)
       setUser(data.user)
       toast.success(`Welcome back, ${data.user.name}`)
       navigate('dashboard')
@@ -347,6 +349,7 @@ function RegisterForm() {
         phone: phone.trim(),
         marketingConsent: consent,
       })
+      storeSessionToken(data.sessionToken)
       setUser(data.user)
       toast.success(`Welcome to QRSafe, ${data.user.name.split(' ')[0]}`)
       navigate('dashboard')
