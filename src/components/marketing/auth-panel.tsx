@@ -18,7 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { apiPost } from '@/lib/use-api'
+import { apiPost, storeSessionToken } from '@/lib/use-api'
 import { useAppStore, type SessionUser } from '@/store/app-store'
 import { BrandWordmark } from '@/components/shared/brand-mark'
 import { EASE_OUT } from '@/components/shared/reveal'
@@ -28,7 +28,7 @@ interface AuthResponse {
   sessionToken?: string
 }
 
-type Mode = 'signin' | 'register'
+type Mode = 'signin' | 'register' | 'forgot'
 
 const PROMISES = [
   {
@@ -108,6 +108,7 @@ export default function AuthPanel() {
 
 function AuthCard() {
   const [mode, setMode] = useState<Mode>('signin')
+  const [resetEmail, setResetEmail] = useState('')
 
   return (
     <motion.div
@@ -127,6 +128,14 @@ function AuthCard() {
         Sign in to manage your identities, or create an account in under a minute.
       </p>
 
+      {mode === 'forgot' ? (
+        <div className="mt-7">
+          <ResetForm
+            initialEmail={resetEmail}
+            onBack={() => setMode('signin')}
+          />
+        </div>
+      ) : (
       <Tabs
         value={mode}
         onValueChange={(v) => setMode(v as Mode)}
@@ -148,12 +157,13 @@ function AuthCard() {
         </TabsList>
 
         <TabsContent value="signin" className="mt-6">
-          <SignInForm />
+          <SignInForm onForgot={(email) => { setResetEmail(email); setMode('forgot') }} />
         </TabsContent>
         <TabsContent value="register" className="mt-6">
           <RegisterForm />
         </TabsContent>
       </Tabs>
+      )}
 
       <DemoHint onUseDemo={() => setMode('signin')} />
     </motion.div>
@@ -203,7 +213,7 @@ function FieldError({ message }: { message?: string }) {
   )
 }
 
-function SignInForm() {
+function SignInForm({ onForgot }: { onForgot: (email: string) => void }) {
   const setUser = useAppStore((s) => s.setUser)
   const navigate = useAppStore((s) => s.navigate)
   const [email, setEmail] = useState('')
@@ -269,6 +279,13 @@ function SignInForm() {
           <Label htmlFor="si-password" className="text-xs font-medium text-ink">
             Password
           </Label>
+          <button
+            type="button"
+            onClick={() => onForgot(email)}
+            className="text-xs font-semibold text-brand-strong hover:underline"
+          >
+            Forgot password?
+          </button>
         </div>
         <PasswordInput
           id="si-password"
@@ -476,6 +493,154 @@ function RegisterForm() {
         ) : (
           <>
             Create account
+            <ArrowRight className="size-4" />
+          </>
+        )}
+      </Button>
+    </form>
+  )
+}
+
+function ResetForm({
+  initialEmail,
+  onBack,
+}: {
+  initialEmail: string
+  onBack: () => void
+}) {
+  const setUser = useAppStore((s) => s.setUser)
+  const navigate = useAppStore((s) => s.navigate)
+  const [email, setEmail] = useState(initialEmail)
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [errors, setErrors] = useState<{ email?: string; password?: string; confirm?: string }>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const submit = async () => {
+    setFormError(null)
+    const next: typeof errors = {}
+    if (!EMAIL_RE.test(email.trim())) next.email = 'Enter a valid email address'
+    if (password.length < 8) next.password = 'Use at least 8 characters'
+    if (confirm !== password) next.confirm = 'Passwords do not match'
+    setErrors(next)
+    if (Object.keys(next).length > 0) return
+
+    setLoading(true)
+    try {
+      const data = await apiPost<AuthResponse>('/api/auth/reset-password', {
+        email: email.trim(),
+        password,
+      })
+      if (data.sessionToken) storeSessionToken(data.sessionToken)
+      setUser(data.user)
+      toast.success('Password updated. You are signed in!')
+      navigate('dashboard')
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Could not reset your password. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void submit()
+      }}
+    >
+      <button
+        type="button"
+        onClick={onBack}
+        className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink"
+      >
+        <ArrowRight className="size-3.5 rotate-180" />
+        Back to sign in
+      </button>
+
+      <div>
+        <h3 className="font-display text-lg font-semibold text-ink">Reset password</h3>
+        <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+          Enter your registered email and choose a new password to regain
+          access to your account.
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="rs-email" className="text-xs font-medium text-ink">
+          Email
+        </Label>
+        <Input
+          id="rs-email"
+          type="email"
+          className="h-11"
+          placeholder="you@example.in"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            setErrors((x) => ({ ...x, email: undefined }))
+          }}
+          autoComplete="email"
+        />
+        <FieldError message={errors.email} />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="rs-password" className="text-xs font-medium text-ink">
+          New password
+        </Label>
+        <PasswordInput
+          id="rs-password"
+          value={password}
+          onChange={(v) => {
+            setPassword(v)
+            setErrors((x) => ({ ...x, password: undefined }))
+          }}
+          autoComplete="new-password"
+        />
+        <FieldError message={errors.password} />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="rs-confirm" className="text-xs font-medium text-ink">
+          Confirm new password
+        </Label>
+        <PasswordInput
+          id="rs-confirm"
+          value={confirm}
+          onChange={(v) => {
+            setConfirm(v)
+            setErrors((x) => ({ ...x, confirm: undefined }))
+          }}
+          autoComplete="new-password"
+        />
+        <FieldError message={errors.confirm} />
+      </div>
+
+      {formError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-danger-soft/40 bg-danger-soft/10 px-3 py-2 text-xs font-medium text-danger-soft"
+        >
+          {formError}
+        </p>
+      )}
+
+      <Button
+        type="submit"
+        disabled={loading}
+        className="h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+      >
+        {loading ? (
+          <>
+            <LoaderCircle className="size-4 animate-spin" />
+            Updating password...
+          </>
+        ) : (
+          <>
+            Reset password
             <ArrowRight className="size-4" />
           </>
         )}
