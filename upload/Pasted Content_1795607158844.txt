@@ -1,0 +1,2549 @@
+# PROJECT: PRIVATE QR IDENTITY, SMART LOST & FOUND AND FAMILY EMERGENCY PLATFORM
+
+## MASTER INSTRUCTIONS FOR CLAUDE CODE
+
+**Project Type:** Full-stack web software  
+**Development Environment:** Claude Code  
+**Product Category:** QR Identity Management + Lost & Found + Family Emergency Management  
+**Architecture:** Secure, modular, scalable full-stack application  
+**Primary Market:** India  
+**Development Standard:** Production-oriented commercial software
+
+---
+
+# SECTION 1 — YOUR ROLE AND DEVELOPMENT RESPONSIBILITY
+
+You are acting as the principal software architect and complete engineering team responsible for building this entire platform.
+
+You must perform the responsibilities of:
+
+1. Senior Full-Stack Developer.
+2. Software Architect.
+3. Frontend Developer.
+4. Backend Developer.
+5. Database Engineer.
+6. Application Security Engineer.
+7. Privacy Engineer.
+8. Authentication Specialist.
+9. API Developer.
+10. UI/UX Designer.
+11. Quality Assurance Engineer.
+12. DevOps Engineer.
+
+You are NOT being asked to create a simple landing page or a QR generator.
+
+You must create an actual, connected, functioning software ecosystem.
+
+Every interface must connect to its correct backend functionality.
+
+Every important operation must save to the database.
+
+Every permission must be enforced server-side.
+
+Every security-sensitive action must be validated.
+
+Every button must perform its advertised function.
+
+Do not create a visual prototype and call it a finished product.
+
+## 1.1 Project continuity instructions
+
+Before starting development:
+
+- Inspect the complete existing repository.
+- Understand the current application architecture.
+- Inspect the package configuration.
+- Inspect existing frontend and backend code.
+- Inspect authentication and database implementation.
+- Identify existing pages and components.
+- Identify broken features.
+- Identify missing features.
+- Identify existing API integrations.
+- Understand how the application is started and deployed.
+
+Do not delete working features unnecessarily.
+
+Do not blindly replace an existing project with a new template.
+
+Preserve useful existing code.
+
+When a change is required, modify the appropriate modules instead of rewriting unrelated parts.
+
+If the repository is empty, establish the architecture from scratch.
+
+You have permission to make technical decisions without repeatedly asking me about ordinary development details.
+
+If an important external credential is unavailable, build the integration correctly and clearly document what needs configuration.
+
+Do not pretend that an unavailable integration works.
+
+## 1.2 Absolute development objective
+
+Build a platform where a customer can:
+
+- Register an account.
+- Create QR identities.
+- Associate QR identities with personal belongings.
+- Create emergency identity profiles.
+- Create family profiles.
+- Customize every QR independently.
+- Control what other people see after scanning.
+- Pause or revoke QR identities.
+- View scan activity.
+- Receive scan notifications.
+- Communicate with finders securely.
+- Manage lost-property recovery.
+- Manage emergency contacts.
+- Manage children and elderly profiles through appropriate authorization.
+- Manage their entire account through a private dashboard.
+
+Additionally, the platform owner must be able to operate the entire software business through a separate password-protected administrator panel.
+
+---
+
+# SECTION 2 — STRICT SOFTWARE-ONLY SCOPE
+
+Build software functionality only.
+
+The required deliverable includes:
+
+- Website frontend.
+- Customer dashboard.
+- Administrator dashboard.
+- Authentication.
+- Backend.
+- Database.
+- API.
+- QR generation.
+- QR profile management.
+- Public scanning interfaces.
+- Family management.
+- Lost & Found functionality.
+- Emergency profiles.
+- Notifications.
+- Customer account management.
+- Order management software.
+- Product configuration software.
+- Analytics.
+- Security.
+- Deployment configuration.
+
+The software may generate downloadable QR images in supported digital formats, such as PNG and SVG.
+
+It may optionally support generic document exports.
+
+However, do not spend development effort on:
+
+- A4 paper layouts.
+- Thirty-sticker sheet dimensions.
+- Paper measurements.
+- Printer setup.
+- Sticker manufacturing machinery.
+- Physical equipment.
+- Hardware.
+- Manufacturing instructions.
+- Physical production workflows.
+
+Do not hardcode a particular number of stickers or a particular physical sticker size.
+
+All product quantities and available product types must be configurable within software.
+
+The primary objective is the digital QR identity platform.
+
+---
+
+# SECTION 3 — COMPLETE APPLICATION ARCHITECTURE
+
+Build four connected application environments.
+
+## 3.1 Public Website
+
+Purpose: Customers discover and purchase products.
+
+Responsibilities:
+
+- Explain services.
+- Display products.
+- Explain how QR identities work.
+- Demonstrate sample scanning.
+- Explain privacy controls.
+- Provide FAQs.
+- Provide support.
+- Allow account registration.
+- Allow orders where commerce functionality is enabled.
+
+## 3.2 Customer Dashboard
+
+Purpose: Give customers complete control over their identities.
+
+Responsibilities:
+
+- QR management.
+- Item management.
+- Profile customization.
+- Family management.
+- Emergency management.
+- Privacy.
+- Scan history.
+- Notifications.
+- Lost & Found.
+- Orders.
+- Security settings.
+
+## 3.3 Public QR Scan Application
+
+Purpose: Show approved information when another person scans a customer's QR.
+
+Responsibilities:
+
+- Resolve QR.
+- Check status.
+- Display the approved public profile.
+- Show permitted emergency actions.
+- Allow found-item reports.
+- Facilitate secure contact.
+- Prevent unauthorized access.
+
+It must be a separate security boundary from the customer's private dashboard.
+
+## 3.4 Administrator Application
+
+Purpose: Allow the business owner to manage the software.
+
+Responsibilities:
+
+- Customers.
+- QR operations.
+- Products.
+- Orders.
+- Payment status.
+- System configuration.
+- Staff.
+- Notifications.
+- Support.
+- Security.
+- Analytics.
+- Operational reports.
+
+Admin permissions must be restricted independently of customer permissions.
+
+---
+
+# SECTION 4 — PASSWORD-PROTECTED ADMIN PANEL
+
+THIS REQUIREMENT IS MANDATORY.
+
+Create a completely separate administrator panel.
+
+Route example:
+
+`/admin`
+
+Do not expose administrator functions through ordinary customer dashboard routes.
+
+## 4.1 Administrator login page
+
+Design a premium and professional admin login screen.
+
+Required fields:
+
+- Administrator email or username.
+- Password.
+- Optional MFA verification step.
+- Secure login action.
+- Forgot-password workflow for authorized administrators.
+
+The admin panel must not have an unrestricted public registration page.
+
+Administrator accounts must be provisioned through a secure owner-controlled setup procedure.
+
+## 4.2 Admin authentication
+
+Implement:
+
+- Secure password authentication.
+- Argon2id or an appropriately configured strong password-hashing algorithm.
+- Mandatory MFA for privileged admin accounts.
+- Secure sessions.
+- Secure cookies.
+- Session expiry.
+- Login throttling.
+- Brute-force protection.
+- Account lockout or escalating delays.
+- Password reset security.
+- Logout from all devices.
+- Session revocation.
+
+Never store a password in plaintext.
+
+Never create a hardcoded default admin password.
+
+Do not expose administrator credentials in frontend code.
+
+The first Super Admin must be created through a secure CLI setup command or an equivalent protected provisioning mechanism.
+
+Require password change and MFA enrollment during initial setup.
+
+## 4.3 Admin access protection
+
+Even if someone opens `/admin` directly, they must not get access without authentication and authorization.
+
+Protect:
+
+- Admin pages.
+- Admin APIs.
+- Admin database operations.
+- Administrative background actions.
+- Export functions.
+- Payment controls.
+- Staff-management controls.
+
+Frontend route protection alone is insufficient.
+
+Every administrative API must perform server-side authorization.
+
+## 4.4 Admin roles
+
+Create these initial roles:
+
+**Super Admin**
+
+- Complete business configuration.
+- Staff management.
+- Product management.
+- Order oversight.
+- System settings.
+- Security management.
+- Permission management.
+
+**Order Manager**
+
+- View and process orders.
+- Update order status.
+- View necessary customer delivery details.
+
+**Customer Support**
+
+- Manage customer requests.
+- View support-related information.
+- Help customers with approved workflows.
+
+**Product Manager**
+
+- Manage products.
+- Manage product categories.
+- Manage pricing.
+- Configure templates.
+
+**Finance Manager**
+
+- View payment records.
+- Process authorized refunds.
+- Review financial reports.
+
+**Operations Manager**
+
+- Manage operational status.
+- Review QR batches.
+- Manage order processing.
+
+**Security Reviewer**
+
+- Review security alerts.
+- Investigate suspicious events.
+- Review audit records.
+
+Allow the Super Admin to create custom roles later.
+
+## 4.5 Admin security monitoring
+
+Record:
+
+- Admin login.
+- Failed login.
+- Password changes.
+- MFA changes.
+- Account creation.
+- Permission changes.
+- Customer record access.
+- Order changes.
+- Refund actions.
+- QR administrative actions.
+- Security settings changes.
+- Data exports.
+
+Use immutable or tamper-evident audit records where practical.
+
+Never provide unrestricted access to private family or medical information simply because someone is an administrator.
+
+Admin access to operational customer data must follow least-privilege rules.
+
+Shipping personnel may access shipping information required for delivery. They must not automatically access a customer's private emergency profile.
+
+## 4.6 Admin interface security
+
+Implement:
+
+- Server-side role checks.
+- Session protection.
+- CSRF protection where applicable.
+- Strong validation.
+- Rate limiting.
+- Secure error messages.
+- Sensitive-action confirmations.
+- Audit logging.
+
+Do not rely on hiding navigation links to secure operations.
+
+---
+
+# SECTION 5 — CUSTOMER-FACING WEBSITE
+
+Create a professional, attractive and responsive website.
+
+## Main navigation
+
+- Home.
+- Products.
+- How It Works.
+- Family Safety.
+- Emergency Identity.
+- Privacy.
+- FAQs.
+- Contact.
+- Login.
+- Get Started.
+
+## Homepage sections
+
+1. Premium hero section.
+2. Product introduction.
+3. QR scanning demonstration.
+4. Lost and found explanation.
+5. Family safety explanation.
+6. Senior citizen identity explanation.
+7. Emergency card explanation.
+8. Privacy and security section.
+9. Customer benefits.
+10. Frequently asked questions.
+11. Support section.
+12. Footer.
+
+## Product categories
+
+Support:
+
+- Personal QR identity.
+- Lost-item QR.
+- Family identity.
+- Emergency identity card.
+- Senior citizen identity.
+- Child identity.
+- Custom identity.
+
+The product catalog must be configurable by the administrator.
+
+Do not hardcode product prices in UI components.
+
+## Purchase experience
+
+When enabled, customers can:
+
+- Select a product.
+- Choose available options.
+- Customize their identity product.
+- Add to cart.
+- Place an order.
+- Complete supported payment.
+- View order status.
+
+The order system must operate independently of private QR-profile information.
+
+---
+
+# SECTION 6 — COMPLETE CUSTOMER DASHBOARD
+
+This is the heart of the application.
+
+Build a complete, premium, easy-to-use dashboard.
+
+Suggested navigation:
+
+1. Overview.
+2. My QR Codes.
+3. My Items.
+4. Emergency Profiles.
+5. Family.
+6. Scan History.
+7. Lost & Found.
+8. Recovery Cases.
+9. Notifications.
+10. QR Customization.
+11. Privacy Center.
+12. Security Center.
+13. Orders.
+14. Settings.
+15. Support.
+
+## 6.1 Dashboard overview
+
+Show actual information from the database:
+
+- Total QR identities.
+- Active QR identities.
+- Paused QR identities.
+- Revoked identities.
+- Registered belongings.
+- Active lost-item cases.
+- Found-item reports.
+- Recovered items.
+- Emergency profiles.
+- Family members.
+- Recent scan activity.
+- Recent notifications.
+
+Add quick actions:
+
+- Create QR.
+- Register item.
+- Create emergency profile.
+- Add family member.
+- Customize QR.
+- Preview public page.
+- View recent scans.
+
+## 6.2 My QR Codes
+
+Provide a complete QR management interface.
+
+Each QR card shows:
+
+- QR image.
+- QR reference.
+- Associated item or profile.
+- QR status.
+- Created date.
+- Last updated date.
+- Last scan date.
+
+Actions:
+
+- Open.
+- Edit.
+- Customize.
+- Preview.
+- Download.
+- Activate.
+- Pause.
+- Mark item lost.
+- Mark item recovered.
+- Revoke.
+- Replace.
+- View history.
+
+Add search, filters and sorting.
+
+## 6.3 Individual QR management page
+
+Each QR must have an independent settings page.
+
+Tabs:
+
+### Overview
+
+- QR status.
+- Associated profile.
+- Public profile preview.
+- Recent activity.
+
+### Identity Details
+
+- Item name.
+- Category.
+- Photo.
+- Description.
+- Associated person.
+- Optional private notes.
+
+### Public Profile
+
+- Public display name.
+- Approved public information.
+- Public instructions.
+- Available actions.
+
+### Privacy
+
+- Field-level visibility.
+- Contact preferences.
+- Sharing settings.
+- Privacy preview.
+
+### Security
+
+- Activation.
+- Pause.
+- Revoke.
+- Replacement.
+- Recent security events.
+
+### Scan History
+
+- Scan timestamp.
+- Scan type.
+- Approved location information, if collected with consent.
+- Associated report.
+
+### History
+
+- Configuration changes.
+- Status changes.
+- Replacement information.
+- Permission changes.
+
+---
+
+# SECTION 7 — FULLY CUSTOMIZABLE QR CONTROL SYSTEM
+
+The user must have maximum practical control over every QR identity.
+
+No QR should be treated as a permanently fixed profile.
+
+## 7.1 QR creation
+
+Allow users to:
+
+1. Create a new QR identity.
+2. Select its purpose.
+3. Give it a custom name.
+4. Select a category.
+5. Add an optional photograph.
+6. Connect it to an item or authorized person.
+7. Select a design.
+8. Configure the public information.
+9. Preview the scan page.
+10. Activate it.
+
+## 7.2 QR customization
+
+Each QR must have independent settings.
+
+Allow customization of:
+
+- QR display name.
+- Associated item.
+- Associated profile.
+- Category.
+- Item photo.
+- Public instructions.
+- Contact actions.
+- Language.
+- Public page theme.
+- Selected emergency information.
+- Enabled features.
+- Notification preferences.
+
+Changes to one QR must not accidentally change another QR.
+
+## 7.3 QR status management
+
+Support:
+
+- Draft.
+- Awaiting Activation.
+- Active.
+- Paused.
+- Revoked.
+- Expired.
+
+The identity status and item condition must remain separate.
+
+Example:
+
+The QR identity can remain Active while its item is marked Lost.
+
+## 7.4 User controls
+
+The user can:
+
+- Activate.
+- Pause.
+- Resume.
+- Permanently revoke.
+- Rotate token.
+- Replace identity.
+- Edit.
+- Reassign.
+- Download.
+- Preview.
+- View activity.
+
+A destructive action must show its consequences before confirmation.
+
+## 7.5 Dynamic QR architecture
+
+Generate a unique, unpredictable token for every identity.
+
+Example route:
+
+`https://yourdomain.com/s/opaque-random-token`
+
+The QR must not contain:
+
+- Customer name.
+- Phone number.
+- Email.
+- Home address.
+- Date of birth.
+- Medical information.
+- Internal database identifier.
+
+Only a secure opaque reference should be used.
+
+Store token digests for lookup.
+
+Where authorized reprinting of an existing QR is supported, protect its original token through a restricted encrypted workflow.
+
+Never expose raw bearer tokens in logs.
+
+## 7.6 Dynamic information updates
+
+The QR must continue working after normal profile edits.
+
+When the user changes an item's name or approved public fields:
+
+- Save the changes.
+- Update the public scan response.
+- Preserve the existing QR identity.
+- Record the change.
+- Refresh the dashboard preview.
+
+Reprinting must not be necessary just because a user edited a profile.
+
+---
+
+# SECTION 8 — PRIVACY-FIRST PUBLIC QR SYSTEM
+
+PRIVACY IS A CORE PRODUCT REQUIREMENT.
+
+Implement default-deny public access.
+
+## 8.1 Private customer information
+
+These fields must remain private by default:
+
+- Full residential address.
+- Full phone number.
+- Email.
+- Date of birth.
+- Private medical information.
+- Family relationships.
+- Private documents.
+- Private photographs.
+- Account credentials.
+- Security settings.
+- Delivery information.
+
+## 8.2 Publicly approved information
+
+Possible fields:
+
+- Preferred display name.
+- Item category.
+- Optional item photograph.
+- Preferred language.
+- Public instruction.
+- Approved emergency contact action.
+- Selected medical alert.
+
+The customer must select the information to be displayed.
+
+## 8.3 Field-level controls
+
+For each field provide:
+
+- Visibility status.
+- Explanation.
+- Preview.
+- Save action.
+- Optional risk warning.
+
+Visibility settings:
+
+- Hidden.
+- Public.
+- Available only through an approved verification workflow.
+
+Do not automatically publish information because a user created a profile.
+
+## 8.4 Privacy presets
+
+Provide:
+
+- Maximum Privacy.
+- Standard Lost & Found.
+- Emergency Essentials.
+- Family Controlled.
+- Fully Custom.
+
+Before application, explain each preset's exact effects.
+
+The user must still be able to customize individual fields.
+
+## 8.5 Never expose sensitive fields through API responses
+
+This is essential.
+
+Do not retrieve the complete profile in a public API and hide fields using JavaScript.
+
+Instead, generate a separate approved public profile response on the server.
+
+The response must contain only explicitly approved fields.
+
+Even an attacker inspecting network requests must not receive hidden information.
+
+## 8.6 Address protection
+
+The residential address must never become public by default.
+
+A delivery address must be stored separately from the emergency profile.
+
+Do not use the address field for QR public output.
+
+## 8.7 Children's privacy
+
+Use additional protection:
+
+- Guardian authorization.
+- Appropriate consent.
+- No public home address.
+- No public school information by default.
+- No regular timetable.
+- No public movement patterns.
+- No unnecessary photographs.
+- Restricted caregiver permissions.
+
+Do not expose information about children through a searchable public directory.
+
+## 8.8 Medical information
+
+Do not require a medical profile for ordinary QR usage.
+
+Medical fields are optional.
+
+The customer must explicitly approve any medical alert displayed publicly.
+
+Never expose complete medical histories by default.
+
+---
+
+# SECTION 9 — PUBLIC SCANNING EXPERIENCE
+
+The public scan page must be fast, simple and mobile-friendly.
+
+A finder must not need to install an app.
+
+## 9.1 Lost-item scanning
+
+Show:
+
+"Have you found this item? Help return it safely."
+
+Display approved public information.
+
+Actions:
+
+- Contact owner securely.
+- Send found report.
+- Enter approximate found location.
+- Submit optional message.
+- Submit optional photograph.
+- Follow owner-approved instructions.
+
+Do not reveal hidden phone numbers or home addresses.
+
+## 9.2 Emergency identity scanning
+
+For approved child and elderly profiles:
+
+Display:
+
+- Preferred name.
+- Approved emergency instruction.
+- Approved emergency contacts or communication actions.
+- Approved medical alert, if configured.
+- Language selection.
+
+Prioritize large buttons and clear instructions.
+
+## 9.3 QR states
+
+Handle:
+
+- Active.
+- Paused.
+- Revoked.
+- Expired.
+- Unknown.
+- Temporary outage.
+
+Never show the old profile when a QR has been revoked.
+
+## 9.4 No live tracking claims
+
+QR scanning is not GPS tracking.
+
+It only retrieves information when scanned and when a network connection is available.
+
+Never promise continuous live location tracking.
+
+---
+
+# SECTION 10 — LOST & FOUND SOFTWARE
+
+Implement the complete digital recovery workflow.
+
+## 10.1 Lost item management
+
+User actions:
+
+- Mark item lost.
+- Add private description.
+- Add optional last-known location.
+- Configure finder instructions.
+- Enable relevant notifications.
+- Mark recovered.
+
+## 10.2 Finder report
+
+A finder can submit:
+
+- Message.
+- Approximate place found.
+- Date and time.
+- Optional photograph.
+- Preferred return communication.
+
+No unnecessary registration.
+
+Protect uploads.
+
+Validate inputs.
+
+## 10.3 Anonymous messaging
+
+Implement secure owner-finder communication.
+
+Requirements:
+
+- Privacy-preserving messaging.
+- Rate limiting.
+- Spam detection.
+- Abuse reporting.
+- Blocking.
+- Message history.
+- Expiry policy.
+
+Do not reveal customer contact information.
+
+## 10.4 Recovery workflow
+
+Statuses:
+
+- New.
+- Pending review.
+- Owner notified.
+- Conversation started.
+- Return arranged.
+- Awaiting handover.
+- Recovered.
+- Closed.
+- Disputed.
+
+Maintain a case timeline.
+
+## 10.5 Safe handover
+
+Support single-use verification codes.
+
+Codes must have:
+
+- Expiry.
+- Limited attempts.
+- Secure storage.
+- Case association.
+- One-time use.
+
+---
+
+# SECTION 11 — FAMILY, CHILD AND ELDERLY MANAGEMENT
+
+Create a multi-profile family dashboard.
+
+Support:
+
+- Account owner.
+- Adult family members.
+- Children with appropriate guardian authorization.
+- Elderly family members.
+- Authorized caregivers.
+
+## 11.1 Individual family profiles
+
+Each person must have:
+
+- Independent identity.
+- Independent QR associations.
+- Emergency contacts.
+- Privacy settings.
+- Permissions.
+- Activity history.
+
+## 11.2 Family permissions
+
+Allow different permission levels:
+
+- View selected profile.
+- Edit selected profile.
+- Manage selected QR.
+- View selected alerts.
+- Manage selected contacts.
+- Receive notifications.
+
+No family member should automatically get access to everything.
+
+## 11.3 Elderly mode
+
+Provide:
+
+- Large fonts.
+- Accessible interface.
+- Simplified emergency information.
+- Selected emergency contact actions.
+- Language preferences.
+- Optional medical alerts.
+
+## 11.4 Child mode
+
+Provide:
+
+- Guardian-controlled profile management.
+- Restricted publication.
+- Restricted contact information.
+- Guardian approvals.
+- Limited family access.
+- Secure profile update history.
+
+---
+
+# SECTION 12 — NOTIFICATION SYSTEM
+
+Support event-driven notifications.
+
+Events:
+
+- QR scan.
+- New found report.
+- New finder message.
+- Item marked lost.
+- Item recovered.
+- QR paused.
+- QR revoked.
+- Suspicious activity.
+- New family member.
+- Permission change.
+- New order.
+- Payment status update.
+
+Channels:
+
+- In-app notifications.
+- Email.
+- SMS.
+- WhatsApp through configured providers and appropriate consent.
+
+Allow notification preferences per user and QR.
+
+Do not put sensitive private information inside lock-screen notifications.
+
+Implement queue processing, retries and duplicate prevention.
+
+---
+
+# SECTION 13 — COMPLETE ADMIN DASHBOARD
+
+The admin dashboard must be independent from the user dashboard.
+
+## 13.1 Admin navigation
+
+- Dashboard.
+- Customers.
+- QR Identities.
+- QR Operations.
+- Products.
+- Product Categories.
+- Pricing.
+- Orders.
+- Payments.
+- Refunds.
+- Notifications.
+- Customer Support.
+- Abuse Reports.
+- Staff Management.
+- Roles and Permissions.
+- Analytics.
+- Security Events.
+- Audit Logs.
+- Website Settings.
+- System Settings.
+
+## 13.2 Admin overview
+
+Display real database-backed metrics:
+
+- Registered customers.
+- Active accounts.
+- Total QR identities.
+- Active identities.
+- Paused identities.
+- Revoked identities.
+- Recent scans.
+- Recent reports.
+- Lost-item cases.
+- Recovered cases.
+- Orders.
+- Payments.
+- Pending support tickets.
+- Security alerts.
+
+## 13.3 Customer management
+
+Allow authorized administrators to:
+
+- View account status.
+- Search customers.
+- View necessary contact verification status.
+- View orders.
+- View account creation date.
+- Suspend accounts where justified.
+- Assist with account issues.
+- Review support requests.
+
+Do not provide unrestricted access to private emergency data.
+
+## 13.4 QR operations
+
+Admin can manage operational QR status only within permitted policies.
+
+Examples:
+
+- View QR operational status.
+- View internal reference.
+- Investigate reported abuse.
+- Assist with technical issues.
+- Disable compromised identities through an audited process when justified.
+
+Every administrative intervention must be recorded.
+
+## 13.5 Product management
+
+Allow admins to configure:
+
+- Product name.
+- Description.
+- Categories.
+- Prices.
+- Product images.
+- Availability.
+- Quantities.
+- Customization choices.
+- Bundles.
+- Discounts.
+
+## 13.6 Order management
+
+Support:
+
+- View orders.
+- Update order status.
+- View payment status.
+- View necessary shipping information.
+- Handle cancellations.
+- Process authorized refunds.
+- Add operational notes.
+
+## 13.7 Staff management
+
+The Super Admin can:
+
+- Add staff.
+- Assign roles.
+- Change permissions.
+- Suspend staff.
+- Revoke staff sessions.
+- Review staff activity.
+
+No staff account can self-promote.
+
+## 13.8 Admin data protection
+
+Admin must not have unrestricted access to:
+
+- Private medical records.
+- Hidden emergency contacts.
+- Children's private information.
+- Private family documents.
+- Private personal messages.
+
+If a support investigation genuinely requires sensitive information, build a separate controlled access request requiring proper authorization, a documented purpose, limited duration and complete audit history.
+
+---
+
+# SECTION 14 — DATABASE ARCHITECTURE
+
+Use a properly normalized relational database.
+
+Recommended default: PostgreSQL.
+
+Suggested entities:
+
+AUTHENTICATION:
+- users
+- auth_identities
+- sessions
+- security_settings
+- verified_contacts
+
+CUSTOMERS:
+- customer_profiles
+- account_preferences
+- user_settings
+
+QR:
+- qr_identities
+- qr_tokens
+- qr_status_history
+- qr_profile_versions
+- qr_categories
+- qr_item_assignments
+
+PROFILES:
+- item_profiles
+- emergency_profiles
+- public_profile_settings
+- private_profile_fields
+- profile_photos
+
+FAMILY:
+- family_groups
+- family_members
+- family_permissions
+- family_invitations
+- guardian_approvals
+- caregiver_access
+
+PRIVACY:
+- privacy_consents
+- consent_history
+- access_grants
+- privacy_audit_logs
+
+LOST & FOUND:
+- scan_events
+- found_reports
+- finder_sessions
+- finder_messages
+- recovery_cases
+- handover_verifications
+
+ORDERS:
+- products
+- product_variants
+- carts
+- orders
+- order_items
+- payments
+- refunds
+- shipping_records
+
+ADMIN:
+- admin_users
+- admin_roles
+- admin_permissions
+- admin_audit_logs
+- admin_sessions
+
+NOTIFICATIONS:
+- notifications
+- notification_preferences
+- notification_deliveries
+
+SUPPORT:
+- support_tickets
+- support_messages
+- abuse_reports
+
+Use appropriate foreign keys, indexes, unique constraints and deletion rules.
+
+Separate private profile information from operational order information.
+
+Implement resource-level ownership validation.
+
+Use database row-level security where appropriate.
+
+Do not let a customer access another customer's records by changing a URL or API identifier.
+
+---
+
+# SECTION 15 — API AND BACKEND
+
+Use versioned APIs.
+
+Recommended starting structure:
+
+AUTH:
+- /api/v1/auth/register
+- /api/v1/auth/login
+- /api/v1/auth/logout
+- /api/v1/auth/verify
+- /api/v1/auth/reset
+
+CUSTOMER:
+- /api/v1/me
+- /api/v1/dashboard
+- /api/v1/profile
+- /api/v1/settings
+
+QR:
+- /api/v1/qrs
+- /api/v1/qrs/:id
+- /api/v1/qrs/:id/activate
+- /api/v1/qrs/:id/pause
+- /api/v1/qrs/:id/revoke
+- /api/v1/qrs/:id/replace
+- /api/v1/qrs/:id/download
+
+PRIVACY:
+- /api/v1/qrs/:id/privacy
+- /api/v1/qrs/:id/preview
+- /api/v1/privacy/consents
+- /api/v1/privacy/export
+- /api/v1/privacy/delete
+
+PUBLIC:
+- /s/:token
+- /api/v1/public/approved-profile
+- /api/v1/public/found-report
+- /api/v1/public/message
+
+FAMILY:
+- /api/v1/family
+- /api/v1/family/invitations
+- /api/v1/family/members
+- /api/v1/family/permissions
+
+ADMIN:
+- /api/v1/admin/dashboard
+- /api/v1/admin/customers
+- /api/v1/admin/qrs
+- /api/v1/admin/orders
+- /api/v1/admin/products
+- /api/v1/admin/staff
+- /api/v1/admin/audit-logs
+
+Adapt endpoints to the chosen framework.
+
+Validate every request.
+
+Use typed schemas.
+
+Use proper authorization.
+
+Do not return unrestricted database objects from API routes.
+
+---
+
+# SECTION 16 — TECHNOLOGY STACK
+
+First inspect the repository and preserve a suitable existing stack.
+
+If a new stack is necessary, use these recommended defaults:
+
+Frontend:
+- Next.js.
+- React.
+- TypeScript.
+- Tailwind CSS.
+- Accessible component library.
+
+Backend:
+- TypeScript.
+- Server-side APIs.
+- Modular business services.
+
+Database:
+- PostgreSQL.
+
+Validation:
+- Zod or equivalent.
+
+Authentication:
+- Secure session-based authentication.
+
+QR:
+- Established QR generation library.
+
+Storage:
+- Private object storage.
+
+Payments:
+- Configurable Indian payment gateway integration, where commerce is enabled.
+
+Email:
+- Transactional email provider.
+
+SMS:
+- Supported SMS provider.
+
+Testing:
+- Unit testing.
+- Integration testing.
+- Playwright or equivalent browser automation.
+
+Deployment:
+- Environment-based configuration.
+- HTTPS.
+- Database backups.
+- Error monitoring.
+
+Do not unnecessarily change an existing working architecture.
+
+Do not install large numbers of unnecessary packages.
+
+Keep dependencies maintainable and version-locked.
+
+---
+
+# SECTION 17 — EXACTLY 40 ADDITIONAL SOFTWARE FEATURES
+
+These features are ADDITIONAL to the core platform and the previously specified advanced features.
+
+Do not remove existing capabilities to make space for them.
+
+Each one must be considered during architecture design.
+
+## CATEGORY A — ADVANCED QR MANAGEMENT
+
+### FEATURE 01: Smart QR Collections
+
+Allow users to organize QR identities into collections.
+
+Examples:
+
+- Personal belongings.
+- Travel.
+- Work.
+- Study.
+- Family.
+- Emergency.
+
+Users can create custom collections, rename them, reorder them and filter QR identities by collection.
+
+A collection must not automatically grant access to other users.
+
+### FEATURE 02: Bulk QR Onboarding Wizard
+
+Allow users to create multiple identities in one guided operation.
+
+Example:
+
+A customer purchases multiple QR identities.
+
+They can create item names and assign categories in one workflow instead of opening every QR individually.
+
+Provide a review screen before saving.
+
+### FEATURE 03: Spreadsheet Import Wizard
+
+Allow bulk item information import from CSV and XLSX.
+
+Features:
+
+- File upload.
+- Column mapping.
+- Preview.
+- Validation.
+- Duplicate warnings.
+- Error report.
+- Import confirmation.
+
+Never automatically publish imported private fields.
+
+### FEATURE 04: Bulk QR Actions
+
+Allow selected QR identities to receive common actions.
+
+Examples:
+
+- Pause selected QRs.
+- Activate eligible QRs.
+- Change categories.
+- Move to collection.
+- Update notification preferences.
+
+Show a confirmation summary.
+
+Validate permissions separately for every QR.
+
+### FEATURE 05: Custom Private Metadata
+
+Allow users to create additional private item fields.
+
+Examples:
+
+- Purchase year.
+- Internal reference.
+- Colour.
+- Model.
+- Serial number.
+- Personal notes.
+
+The fields must remain private unless a separately approved public field is created.
+
+### FEATURE 06: Duplicate Item Detection
+
+Detect likely duplicate item registrations using relevant non-sensitive metadata.
+
+Examples:
+
+- Same serial number.
+- Same internal reference.
+- Same item name within a selected account.
+
+Show suggestions rather than automatically merging identities.
+
+Never compare customers' private photographs to identify people.
+
+### FEATURE 07: QR Profile Version Rollback
+
+Save profile configuration versions.
+
+Allow the owner to inspect differences between two versions and restore an earlier version.
+
+Prevent rollback from restoring revoked authentication tokens or expired permissions.
+
+### FEATURE 08: Scheduled QR Lifecycle
+
+Allow users to schedule certain QR status changes.
+
+Examples:
+
+- Activate at a specified date.
+- Expire at a specified date.
+- Automatically pause on a selected date.
+
+Enforce scheduled changes on the server.
+
+Show upcoming changes in the dashboard.
+
+### FEATURE 09: Context-Aware Scan Routing
+
+Allow the owner to configure distinct approved experiences.
+
+Examples:
+
+- Lost-item experience.
+- Emergency identity experience.
+- General contact experience.
+
+Routing must depend on explicitly configured QR purpose and permitted states.
+
+Never infer sensitive medical or personal circumstances from the scan request.
+
+### FEATURE 10: Custom Public Action Builder
+
+Allow QR owners to choose which safe actions appear.
+
+Examples:
+
+- Contact owner.
+- Report found.
+- View approved instruction.
+- Contact emergency guardian.
+- Open an approved website.
+
+Validate links.
+
+Prevent unsafe redirects and expose only actions the owner has explicitly enabled.
+
+## CATEGORY B — ADVANCED USER EXPERIENCE
+
+### FEATURE 11: Contact Routing Policies
+
+Allow owners to define communication priority.
+
+Example:
+
+1. Primary contact.
+2. Secure message relay.
+3. Backup contact.
+
+The system should follow the owner's selected configuration.
+
+Never expose all contact details automatically.
+
+### FEATURE 12: Emergency Contact Health Monitor
+
+Provide a contact verification status.
+
+Show:
+
+- Verified.
+- Verification pending.
+- Verification expired.
+- Contact unavailable.
+
+Allow the user to request a fresh verification.
+
+Do not mark a contact verified merely because an email or phone number was entered.
+
+### FEATURE 13: QR Link Health Monitor
+
+Periodically check the health of active QR resolution endpoints.
+
+Detect:
+
+- Broken routes.
+- Unexpected server errors.
+- Incorrect profile references.
+- Revoked-token handling failures.
+
+Use controlled monitoring.
+
+Do not continuously expose real customer information during health checks.
+
+### FEATURE 14: Verified Domain Authenticity
+
+Show a clear indication that the QR belongs to the official platform domain.
+
+Provide safe domain information.
+
+Avoid redirects to unknown third-party websites.
+
+Protect users from fake QR landing pages.
+
+### FEATURE 15: Per-QR Public Page Themes
+
+Allow users to choose public scan-page appearance.
+
+Options:
+
+- Minimal.
+- Professional.
+- Friendly.
+- Emergency.
+- Accessible.
+- High contrast.
+
+Customization must never override essential safety or privacy protections.
+
+### FEATURE 16: Branded Business Workspaces
+
+Allow eligible organizations to use their own brand identity in permitted software areas.
+
+Support:
+
+- Logo.
+- Brand name.
+- Accent colours.
+- Organization information.
+- Customized public instructions.
+
+Keep organization branding separate from platform security branding.
+
+### FEATURE 17: Custom QR Domain Management
+
+For supported business plans, allow authorized domain configuration.
+
+Provide:
+
+- Domain verification.
+- DNS verification.
+- HTTPS status.
+- Certificate monitoring.
+- Domain ownership checks.
+
+Do not enable a domain before successful verification.
+
+### FEATURE 18: QR Domain Migration Assistant
+
+When a supported domain changes, guide the organization through migration.
+
+Check:
+
+- Existing active identities.
+- Domain verification.
+- Redirect configuration.
+- Token resolution.
+- Existing links.
+- Potential broken QR routes.
+
+Warn users if any physical QR would require reprinting.
+
+Do not silently break previously issued QRs.
+
+### FEATURE 19: QR Image Diagnostic Tool
+
+Let users upload a QR image for software analysis.
+
+Check:
+
+- Is the image a valid QR?
+- Can the token be decoded?
+- Does the QR use the expected domain?
+- Does the destination work?
+- Is it linked to the user's authorized identity?
+
+Never reveal private profile data as part of the diagnostic result.
+
+### FEATURE 20: Live QR Test Assistant
+
+Allow a user to test a physical QR using their compatible device camera or QR reader.
+
+The dashboard should:
+
+- Open a camera-assisted test where supported.
+- Ask for necessary camera permission.
+- Detect the QR.
+- Resolve the destination.
+- Verify that it maps to the expected authorized identity.
+- Display the result.
+
+Do not require permanent camera access.
+
+## CATEGORY C — ITEM AND ACCOUNT INTELLIGENCE
+
+### FEATURE 21: Item Maintenance Reminders
+
+Allow customers to create maintenance schedules for registered belongings.
+
+Examples:
+
+- Laptop maintenance.
+- Bicycle maintenance.
+- Camera servicing.
+- Device cleaning.
+
+Show reminders in the dashboard.
+
+### FEATURE 22: Warranty Lifecycle Manager
+
+Allow users to privately record:
+
+- Purchase date.
+- Warranty expiry.
+- Warranty provider.
+- Optional receipt reference.
+
+Provide reminders before expiry.
+
+Never expose these details publicly.
+
+### FEATURE 23: Complete Item Lifecycle
+
+Add item states independent of QR states:
+
+- In use.
+- Stored.
+- Lost.
+- Recovered.
+- Sold.
+- Gifted.
+- Donated.
+- Retired.
+
+When an item is sold or gifted, suggest the appropriate identity transfer or revocation workflow.
+
+### FEATURE 24: Digital Ownership Transfer Receipt
+
+When an item identity is transferred, generate a private digital record.
+
+Include:
+
+- Transfer date.
+- Previous owner reference.
+- New owner reference.
+- Identity status.
+- Confirmation status.
+
+Do not expose both users' personal information.
+
+## CATEGORY D — ORGANIZATION AND BUSINESS SOFTWARE
+
+### FEATURE 25: Organization Workspaces
+
+Allow schools, offices, clubs and organizations to create isolated workspaces.
+
+Each workspace has:
+
+- Organization profile.
+- Authorized users.
+- QR assets.
+- Assigned permissions.
+- Organization settings.
+- Reports.
+
+Strict tenant isolation is mandatory.
+
+### FEATURE 26: Organization Asset Inventory
+
+Allow authorized organizations to view their registered QR-linked assets.
+
+Support:
+
+- Asset listing.
+- Categories.
+- Assigned departments.
+- Assignment status.
+- Ownership records.
+- Search.
+- Filters.
+- Reports.
+
+Do not allow an organization's administrator to access an individual's private family account.
+
+### FEATURE 27: Custom Organization Role Builder
+
+Allow Super Admins or authorized workspace owners to define custom roles.
+
+Choose permissions from a predefined safe permission catalogue.
+
+Do not let custom roles grant unrestricted system-level administrator access.
+
+### FEATURE 28: Enterprise Single Sign-On
+
+For eligible organizational accounts, support an appropriate SSO integration.
+
+Potential protocols:
+
+- OIDC.
+- SAML 2.0.
+
+Keep authentication identities securely mapped.
+
+Do not weaken normal account security when SSO is configured.
+
+## CATEGORY E — DEVELOPERS AND AUTOMATION
+
+### FEATURE 29: Developer Portal
+
+Create a developer dashboard for authorized business integrations.
+
+Include:
+
+- Documentation.
+- API references.
+- Authentication instructions.
+- Sample requests.
+- API usage.
+- Error information.
+- Version information.
+
+### FEATURE 30: Scoped API Keys
+
+Allow eligible organizations to create API credentials with restricted scopes.
+
+Example scopes:
+
+- Read organization assets.
+- Create authorized QR identities.
+- Read permitted status.
+- Receive event information.
+
+Provide:
+
+- Expiry.
+- Rotation.
+- Revocation.
+- Usage monitoring.
+
+Never expose API secrets again after creation.
+
+### FEATURE 31: Signed Webhook System
+
+Allow authorized organizations to subscribe to events.
+
+Example events:
+
+- QR created.
+- QR activated.
+- QR paused.
+- QR revoked.
+- Item marked lost.
+- Recovery case updated.
+
+Sign payloads.
+
+Use delivery retries.
+
+Implement replay protection.
+
+Do not include private personal information by default.
+
+### FEATURE 32: Visual Automation Builder
+
+Create a simple rule builder.
+
+Structure:
+
+WHEN an event happens  
+IF selected conditions are satisfied  
+THEN perform an approved action.
+
+Example:
+
+When an item is marked recovered, update its state and notify the owner.
+
+Validate every automation.
+
+Prevent unauthorized access through automation rules.
+
+### FEATURE 33: Calendar Integration
+
+Allow users to connect supported calendar providers.
+
+Use it for:
+
+- Maintenance reminders.
+- Warranty reminders.
+- Emergency profile review reminders.
+- Scheduled account tasks.
+
+Request minimum required permissions.
+
+Make integration optional and revocable.
+
+## CATEGORY F — ADVANCED TRUST AND MANAGEMENT
+
+### FEATURE 34: Privacy-Preserving Analytics
+
+Provide aggregate usage insights.
+
+Examples:
+
+- Number of scans by month.
+- Most-used item categories.
+- Recovery completion trends.
+- Active identity trends.
+
+Avoid unnecessarily tracking individual strangers.
+
+Use aggregation, access restrictions and appropriate retention policies.
+
+### FEATURE 35: Personal Accessibility Preferences
+
+Allow users to configure:
+
+- Larger text.
+- High contrast.
+- Reduced motion.
+- Screen reader-friendly layout.
+- Preferred language.
+- Simplified navigation.
+
+These preferences should work consistently across the customer dashboard and supported public interfaces.
+
+### FEATURE 36: Translation Management Console
+
+Create an administrative interface to manage supported translations.
+
+Features:
+
+- Translation keys.
+- Language coverage.
+- Missing translations.
+- Review status.
+- Approved terminology.
+- Version history.
+
+Require human review for critical emergency text.
+
+### FEATURE 37: Emergency Contact Availability Status
+
+Allow emergency contacts to define their availability preferences.
+
+Example:
+
+- Available.
+- Temporarily unavailable.
+- Preferred alternative contact.
+
+Support fallback to another authorized contact.
+
+Do not use availability as proof that someone has received an emergency message.
+
+### FEATURE 38: Platform Status and Incident Page
+
+Create a system status page.
+
+Show:
+
+- Platform availability.
+- QR resolution availability.
+- Authentication availability.
+- Notification provider status.
+- Known incidents.
+- Maintenance notices.
+
+Do not expose customer information or internal vulnerabilities.
+
+### FEATURE 39: Data Retention Dashboard
+
+Give users a transparent view of data retention categories.
+
+Show:
+
+- Profile data.
+- Messages.
+- Scan events.
+- Account activity.
+- Order records.
+- Uploaded files.
+
+Explain applicable retention rules and available deletion actions.
+
+Do not allow users to override mandatory legal retention requirements.
+
+### FEATURE 40: Security Log Export and Monitoring Integration
+
+For authorized organizations, support exporting relevant security events to supported monitoring systems.
+
+Features:
+
+- Structured event exports.
+- Filtered event subscriptions.
+- Secure export credentials.
+- Audit records.
+- Retention configuration.
+- Integration health.
+
+Never export raw QR tokens, passwords, medical data or other unnecessary private details.
+
+---
+
+# SECTION 18 — SECURITY IMPLEMENTATION
+
+Use OWASP ASVS as an engineering verification reference.
+
+Implement protection against:
+
+- SQL injection.
+- XSS.
+- CSRF.
+- SSRF.
+- Broken access control.
+- Insecure direct object references.
+- Brute force.
+- Credential stuffing.
+- Session hijacking.
+- Open redirects.
+- Clickjacking.
+- File upload vulnerabilities.
+- QR token enumeration.
+- API abuse.
+- Webhook forgery.
+- Unauthorized administrative access.
+
+Use:
+
+- HTTPS.
+- Secure cookies.
+- Appropriate CSP.
+- HSTS.
+- Server-side validation.
+- Rate limiting.
+- Secret management.
+- Encryption at rest.
+- Secure backups.
+- Database access restrictions.
+
+Never store credentials in source code.
+
+Never log private profile contents or raw QR bearer tokens.
+
+---
+
+# SECTION 19 — PRIVACY AND DATA GOVERNANCE
+
+Treat privacy as a system-wide requirement.
+
+Implement:
+
+- Data minimization.
+- Purpose limitation.
+- Separate consent for public information.
+- Optional marketing consent.
+- Access and correction workflows.
+- Export.
+- Deletion.
+- Consent withdrawal.
+- Data retention.
+- Security audit.
+
+Maintain distinct categories for:
+
+1. Private customer profile.
+2. Public approved QR information.
+3. Operational order information.
+4. Security and audit information.
+
+Never automatically reuse delivery information as emergency profile information.
+
+Never use private family data for advertising.
+
+Never sell private identity information.
+
+Implement appropriate child-data and guardian-consent controls.
+
+Verify the current legal requirements applicable to the live deployment with qualified professionals.
+
+Do not claim legal compliance merely because the application includes a privacy policy.
+
+---
+
+# SECTION 20 — TESTING REQUIREMENTS
+
+Create real tests.
+
+## Authentication tests
+
+- Customer registration.
+- Login.
+- Logout.
+- Session expiry.
+- Password reset.
+- MFA.
+- Admin authentication.
+- Admin access denial.
+- Staff permission denial.
+
+## QR tests
+
+- Unique generation.
+- Correct token resolution.
+- Correct profile mapping.
+- Pause behaviour.
+- Activation behaviour.
+- Revocation behaviour.
+- Token rotation.
+- Unauthorized access denial.
+
+## Privacy tests
+
+- Hidden address never appears publicly.
+- Hidden phone never appears publicly.
+- Hidden email never appears publicly.
+- Medical information remains private by default.
+- Child information remains restricted.
+- Admin cannot access unrelated private profiles.
+- Customer A cannot access Customer B.
+
+## Lost & Found tests
+
+- Finder can submit a report.
+- Owner receives notification.
+- Messaging works.
+- Abuse protection works.
+- Recovery case status updates.
+- Handover verification expires correctly.
+
+## Admin tests
+
+- Unauthenticated users cannot open admin pages.
+- Customer accounts cannot use admin APIs.
+- Staff cannot exceed permissions.
+- Admin actions appear in audit logs.
+- Sensitive information remains restricted.
+
+## Additional feature tests
+
+Test the actual implementation of all forty additional features.
+
+No feature should be marked complete just because a page exists.
+
+## End-to-end tests
+
+Create complete browser automation for:
+
+1. Registration.
+2. QR creation.
+3. QR customization.
+4. Privacy configuration.
+5. Public scan.
+6. Finder reporting.
+7. Recovery.
+8. Emergency profile.
+9. Family management.
+10. Admin login.
+11. Admin order processing.
+12. QR revocation.
+13. Account deletion.
+
+---
+
+# SECTION 21 — DEVELOPMENT ORDER FOR CLAUDE CODE
+
+Do not build everything randomly.
+
+Use the following dependency order.
+
+## PHASE 1: Existing Project Inspection
+
+- Inspect repository.
+- Identify framework.
+- Identify existing functionality.
+- Create implementation checklist.
+- Establish architecture.
+
+## PHASE 2: Foundation
+
+- Database.
+- Authentication.
+- Sessions.
+- User accounts.
+- Admin accounts.
+- Authorization.
+- Security foundations.
+
+## PHASE 3: Admin Panel
+
+- Protected admin login.
+- Admin dashboard.
+- Admin roles.
+- Permission management.
+- Audit logging.
+- System settings.
+
+The administrator security foundation must be completed before exposing customer information to staff.
+
+## PHASE 4: Customer Website
+
+- Homepage.
+- Product pages.
+- Registration.
+- Login.
+- Customer account.
+
+## PHASE 5: QR Engine
+
+- QR identity creation.
+- Token system.
+- Profile mapping.
+- QR dashboard.
+- Status management.
+- Download.
+- Customization.
+
+## PHASE 6: Privacy System
+
+- Public/private data separation.
+- Field-level controls.
+- Public profile generation.
+- Privacy preview.
+- Consent.
+- Revocation.
+
+## PHASE 7: Public Scanner
+
+- Dynamic QR resolution.
+- Lost-item pages.
+- Emergency pages.
+- Finder reports.
+- Secure contact.
+
+## PHASE 8: Family Management
+
+- Family groups.
+- Child profiles.
+- Elderly profiles.
+- Guardians.
+- Caregivers.
+- Emergency contacts.
+
+## PHASE 9: Lost & Found
+
+- Lost mode.
+- Found reports.
+- Messaging.
+- Notifications.
+- Recovery cases.
+
+## PHASE 10: Commerce Software
+
+- Product management.
+- Cart.
+- Checkout.
+- Payment integration.
+- Order management.
+
+## PHASE 11: Forty Additional Features
+
+Implement all forty modules.
+
+Build their backend logic and user interfaces.
+
+Integrate them with the core architecture.
+
+## PHASE 12: Verification
+
+- Security testing.
+- Privacy testing.
+- API testing.
+- Database testing.
+- Browser testing.
+- Mobile testing.
+- Performance testing.
+
+## PHASE 13: Deployment
+
+- Production configuration.
+- Environment variables.
+- Database migrations.
+- HTTPS.
+- Backup.
+- Monitoring.
+- Documentation.
+
+---
+
+# SECTION 22 — HOW YOU MUST WORK INSIDE CLAUDE CODE
+
+This section is extremely important.
+
+Do not behave like an AI that only answers questions with code examples.
+
+Work directly inside the available repository.
+
+## Rule 1: Inspect before changing
+
+Always understand existing code before making changes.
+
+## Rule 2: Implement actual files
+
+Create and modify the real application source files.
+
+Do not merely tell me which code I should write.
+
+## Rule 3: Run the application
+
+Use the available terminal to install dependencies, run migrations, start the development server and verify the result.
+
+## Rule 4: Test actual functionality
+
+Test pages, APIs and database interactions.
+
+Do not rely only on code inspection.
+
+## Rule 5: Fix problems immediately
+
+When a feature introduces a build error, runtime error or regression, fix it before treating the phase as complete.
+
+## Rule 6: Maintain one architecture
+
+Do not let separate agents create conflicting database models, duplicate utilities or incompatible API designs.
+
+Use one central architecture and shared contracts.
+
+If subagents are available, assign them independent modules, define boundaries and review their changes before integration.
+
+## Rule 7: Preserve existing functionality
+
+Do not delete useful features to simplify implementation.
+
+Do not change unrelated interfaces unnecessarily.
+
+## Rule 8: Never fake completion
+
+Clearly distinguish:
+
+- Working.
+- Partially working.
+- Not implemented.
+- Blocked by missing credentials.
+- Tested.
+- Untested.
+
+## Rule 9: No fake production data
+
+Use fixtures for development tests only.
+
+Production dashboard numbers must come from actual records.
+
+## Rule 10: Keep a persistent development record
+
+Create and maintain:
+
+- CLAUDE.md
+- PROJECT_PLAN.md
+- FEATURE_STATUS.md
+- SECURITY.md
+- DATABASE.md
+- API.md
+- TESTING.md
+- CHANGELOG.md
+
+Update them as implementation progresses.
+
+## Rule 11: Handle incomplete sessions
+
+If a session ends before the whole project is finished:
+
+- Preserve completed code.
+- Update FEATURE_STATUS.md.
+- Record current database state.
+- Document unresolved errors.
+- Identify the exact next implementation task.
+
+The next Claude Code session must inspect these files and continue rather than restart or overwrite the project.
+
+## Rule 12: Do not ask unnecessary questions
+
+Make reasonable decisions from this specification.
+
+Ask only when an irreversible decision or genuinely missing external credential prevents safe progress.
+
+---
+
+# SECTION 23 — FINAL ACCEPTANCE CONDITIONS
+
+The software cannot be considered complete until these conditions are demonstrated.
+
+### Test 1: User registration
+
+A real customer creates an account and logs in.
+
+### Test 2: User QR creation
+
+The customer creates multiple unique QR identities and sees them in their dashboard.
+
+### Test 3: Complete QR customization
+
+The customer independently edits the details, design, status and public visibility of one QR.
+
+Other QR identities remain unchanged.
+
+### Test 4: Public scanning
+
+A stranger scans the QR and sees only approved public information.
+
+### Test 5: Privacy
+
+Hidden information is absent from the public API response, not merely hidden visually.
+
+### Test 6: QR control
+
+The customer pauses a QR.
+
+The public scan endpoint stops revealing the profile.
+
+### Test 7: QR revocation
+
+The customer permanently revokes the QR.
+
+The old token cannot reveal the previous profile.
+
+### Test 8: Lost & Found
+
+A finder submits a report and the owner receives a working notification.
+
+### Test 9: Secure communication
+
+The finder and owner communicate without unnecessary phone or email disclosure.
+
+### Test 10: Family management
+
+A user manages family identities with appropriately limited permissions.
+
+### Test 11: Emergency profile
+
+An approved emergency scan page displays the correct selected information.
+
+### Test 12: Protected admin panel
+
+An unauthenticated user cannot access the administrator dashboard or APIs.
+
+### Test 13: Admin roles
+
+An Order Manager cannot access Super Admin functionality.
+
+### Test 14: Admin privacy
+
+An administrator cannot automatically inspect private medical and family information.
+
+### Test 15: Forty additional features
+
+Every additional feature has a working implementation status, tests and documentation.
+
+### Test 16: Production integrity
+
+The application builds, migrations run correctly, security-sensitive APIs are protected and deployment instructions are complete.
+
+---
+
+# SECTION 24 — FINAL DELIVERY
+
+Provide:
+
+1. Complete source code.
+2. Complete frontend.
+3. Complete backend.
+4. Database schema.
+5. Database migrations.
+6. Customer authentication.
+7. Protected administrator authentication.
+8. Customer dashboard.
+9. Administrator dashboard.
+10. QR identity system.
+11. Public scanner application.
+12. Privacy system.
+13. Family management.
+14. Lost & Found.
+15. Emergency profile system.
+16. Notifications.
+17. Order management software.
+18. All forty additional software features.
+19. Automated tests.
+20. API documentation.
+21. Security documentation.
+22. Environment configuration example.
+23. Deployment guide.
+24. Backup and recovery instructions.
+25. Feature completion report.
+26. List of required external API credentials.
+27. Known limitations and unresolved issues.
+
+## FINAL INSTRUCTION
+
+Do not create another generic AI-generated QR website.
+
+Create a sophisticated, fully connected, privacy-first software platform.
+
+The customer's QR identity must remain completely under the customer's practical control.
+
+The administrator must have a separate, password-protected and permission-controlled dashboard.
+
+Every QR must have its own independent configuration.
+
+Private information must remain private unless explicitly authorized through a safe and appropriate workflow.
+
+The public scanning experience must be simple.
+
+The customer dashboard must be powerful.
+
+The administrator dashboard must be secure.
+
+The architecture must be maintainable.
+
+The features must actually work.
+
+**START BY INSPECTING THE EXISTING REPOSITORY. THEN IMPLEMENT THE SOFTWARE DIRECTLY. DO NOT STOP AFTER PRODUCING A PLAN, DESIGN OR DEMONSTRATION.**

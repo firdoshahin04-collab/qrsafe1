@@ -1,0 +1,467 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+import { useAppStore } from '@/store/app-store'
+import { apiPost, apiPatch, useApi } from '@/lib/use-api'
+import { cn } from '@/lib/utils'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Separator } from '@/components/ui/separator'
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  ArchiveRestore,
+  BarChart3,
+  Bell,
+  EyeOff,
+  FolderOpen,
+  LayoutDashboard,
+  LifeBuoy,
+  LogOut,
+  type LucideIcon,
+  MessageSquare,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  QrCode,
+  ScanLine,
+  Search,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  Siren,
+  Users,
+} from 'lucide-react'
+import type { ActiveView, NavSection } from './types'
+import { timeAgo } from './ui'
+
+const SECTIONS: Array<NavSection & { icon: LucideIcon }> = [
+  { title: 'Overview', icon: LayoutDashboard, entries: [{ id: 'dashboard', label: 'Dashboard' }] },
+  {
+    title: 'Identity',
+    icon: QrCode,
+    entries: [
+      { id: 'qrs', label: 'QR identities' },
+      { id: 'items', label: 'Items' },
+      { id: 'collections', label: 'Collections' },
+    ],
+  },
+  {
+    title: 'People',
+    icon: Users,
+    entries: [
+      { id: 'family', label: 'Family' },
+      { id: 'emergency', label: 'Emergency profiles' },
+    ],
+  },
+  {
+    title: 'Activity',
+    icon: ScanLine,
+    entries: [
+      { id: 'scans', label: 'Scan log' },
+      { id: 'lost-found', label: 'Lost & found' },
+      { id: 'recovery', label: 'Recovery cases' },
+      { id: 'messages', label: 'Messages' },
+    ],
+  },
+  {
+    title: 'Control',
+    icon: ShieldCheck,
+    entries: [
+      { id: 'privacy', label: 'Privacy' },
+      { id: 'security', label: 'Security' },
+      { id: 'notifications', label: 'Notifications' },
+      { id: 'settings', label: 'Settings' },
+    ],
+  },
+  {
+    title: 'Account',
+    icon: ShoppingBag,
+    entries: [
+      { id: 'orders', label: 'Orders' },
+      { id: 'support', label: 'Support' },
+      { id: 'insights', label: 'Insights' },
+    ],
+  },
+]
+
+const SECTION_ICON: Record<string, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  qrs: QrCode,
+  items: Package,
+  collections: FolderOpen,
+  family: Users,
+  emergency: Siren,
+  scans: ScanLine,
+  'lost-found': ArchiveRestore,
+  recovery: ArchiveRestore,
+  messages: MessageSquare,
+  privacy: EyeOff,
+  security: ShieldCheck,
+  notifications: Bell,
+  settings: Settings,
+  orders: ShoppingBag,
+  support: LifeBuoy,
+  insights: BarChart3,
+}
+
+interface NotificationsPayload {
+  notifications: Array<{
+    id: string
+    type: string
+    title: string
+    body: string
+    link: string | null
+    read: boolean
+    createdAt: string
+  }>
+  unread: number
+}
+
+/** Event used by sub-views to tell the shell the notification badge changed. */
+export const NOTIFY_EVENT = 'qrsafe:notify'
+
+export function notifyChanged() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(NOTIFY_EVENT))
+}
+
+function NavList({
+  active,
+  onNavigate,
+  collapsed,
+}: {
+  active: ActiveView
+  onNavigate: (v: ActiveView) => void
+  collapsed: boolean
+}) {
+  return (
+    <nav aria-label="Dashboard sections" className="flex-1 space-y-5 overflow-y-auto px-3 py-4 thin-scroll">
+      {SECTIONS.map((section) => (
+        <div key={section.title}>
+          {!collapsed ? (
+            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-soft/80">
+              {section.title}
+            </p>
+          ) : (
+            <Separator className="mb-2 mx-3 w-auto" />
+          )}
+          <ul className="space-y-0.5">
+            {section.entries.map((entry) => {
+              const Icon = SECTION_ICON[entry.id] ?? section.icon
+              const isActive = active === entry.id
+              return (
+                <li key={entry.id}>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(entry.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    title={collapsed ? entry.label : undefined}
+                    className={cn(
+                      'group relative flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+                      collapsed && 'justify-center px-0',
+                      isActive
+                        ? 'bg-accent text-accent-foreground'
+                        : 'text-ink-soft hover:bg-muted hover:text-ink',
+                    )}
+                  >
+                    {isActive ? (
+                      <span
+                        aria-hidden
+                        className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r bg-brand"
+                      />
+                    ) : null}
+                    <Icon className="size-[18px] shrink-0" aria-hidden />
+                    {!collapsed ? <span className="truncate">{entry.label}</span> : null}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+export function DashboardShell({
+  active,
+  onNavigate,
+  onSearch,
+  children,
+}: {
+  active: ActiveView
+  onNavigate: (v: ActiveView) => void
+  onSearch: (q: string) => void
+  children: React.ReactNode
+}) {
+  const user = useAppStore((s) => s.user)
+  const setUser = useAppStore((s) => s.setUser)
+  const navigate = useAppStore((s) => s.navigate)
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === 'undefined') return false
+    try {
+      return localStorage.getItem('qrsafe_sidebar') === 'collapsed'
+    } catch {
+      return false
+    }
+  })
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  const notifications = useApi<NotificationsPayload>('/api/notifications')
+
+  useEffect(() => {
+    const handler = () => notifications.refresh()
+    window.addEventListener(NOTIFY_EVENT, handler)
+    return () => window.removeEventListener(NOTIFY_EVENT, handler)
+  }, [])
+
+  const toggleCollapsed = () => {
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem('qrsafe_sidebar', !c ? 'collapsed' : 'open')
+      } catch {}
+      return !c
+    })
+  }
+
+  const submitSearch = () => {
+    onSearch(query.trim())
+    setMobileOpen(false)
+  }
+
+  const logout = useCallback(async () => {
+    setLoggingOut(true)
+    try {
+      await apiPost('/api/auth/logout')
+    } catch {
+      // Session may already be gone; clear locally regardless.
+    }
+    setUser(null)
+    navigate('home')
+    toast.success('Signed out')
+  }, [setUser, navigate])
+
+  const markAllRead = async () => {
+    try {
+      await apiPatch('/api/notifications', { all: true })
+      notifications.refresh()
+      notifyChanged()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not mark notifications read')
+    }
+  }
+
+  const unread = notifications.data?.unread ?? 0
+  const recent = useMemo(() => (notifications.data?.notifications ?? []).slice(0, 6), [notifications.data])
+  const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U'
+
+  const sidebarBrand = (
+    <div className={cn('flex h-16 items-center gap-2.5 px-5', collapsed && 'justify-center px-0')}>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+        <QrCode className="size-5" aria-hidden />
+      </span>
+      {!collapsed ? (
+        <span className="font-display text-lg font-semibold tracking-tight text-ink">
+          QR<span className="text-brand">Safe</span>
+        </span>
+      ) : null}
+    </div>
+  )
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      {/* Desktop sidebar */}
+      <aside
+        className={cn(
+          'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-card transition-[width] duration-200 lg:flex',
+          collapsed ? 'w-[76px]' : 'w-64',
+        )}
+      >
+        {sidebarBrand}
+        <NavList active={active} onNavigate={onNavigate} collapsed={collapsed} />
+        <div className="border-t border-line p-3">
+          <Button
+            variant="ghost"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="h-11 w-full justify-center gap-2 text-ink-soft"
+          >
+            {collapsed ? <PanelLeftOpen className="size-4" aria-hidden /> : <PanelLeftClose className="size-4" aria-hidden />}
+            {!collapsed ? <span className="text-sm">Collapse</span> : null}
+          </Button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar */}
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-2 border-b border-line bg-background/85 px-4 backdrop-blur sm:gap-3 lg:px-8">
+          {/* Mobile nav sheet */}
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-11 w-11 lg:hidden" aria-label="Open navigation menu">
+                <LayoutDashboard className="size-5" aria-hidden />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 p-0">
+              <SheetTitle className="sr-only">Dashboard navigation</SheetTitle>
+              <div className="flex h-full flex-col">
+                {sidebarBrand}
+                <NavList
+                  active={active}
+                  onNavigate={(v) => {
+                    onNavigate(v)
+                    setMobileOpen(false)
+                  }}
+                  collapsed={false}
+                />
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {/* Search */}
+          <div className="relative min-w-0 flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submitSearch()
+              }}
+              placeholder="Search identities, items, cases..."
+              aria-label="Search the dashboard"
+              className="h-11 rounded-full pl-9"
+            />
+          </div>
+
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => navigate('home')}
+              className="hidden h-11 gap-2 text-ink-soft md:inline-flex"
+            >
+              Back to site
+            </Button>
+
+            {/* Notifications */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="relative h-11 w-11" aria-label={`Notifications, ${unread} unread`}>
+                  <Bell className="size-5" aria-hidden />
+                  {unread > 0 ? (
+                    <Badge className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                      {unread > 9 ? '9+' : unread}
+                    </Badge>
+                  ) : null}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80 rounded-xl p-0">
+                <div className="flex items-center justify-between px-3 py-2.5">
+                  <DropdownMenuLabel className="p-0">Notifications</DropdownMenuLabel>
+                  <button
+                    type="button"
+                    onClick={markAllRead}
+                    className="text-xs font-medium text-brand hover:underline"
+                  >
+                    Mark all read
+                  </button>
+                </div>
+                <div className="max-h-72 overflow-y-auto thin-scroll">
+                  {recent.length === 0 ? (
+                    <p className="px-3 py-6 text-center text-sm text-ink-soft">No notifications yet.</p>
+                  ) : (
+                    recent.map((n) => (
+                      <DropdownMenuItem
+                        key={n.id}
+                        className="flex cursor-pointer flex-col items-start gap-0.5 rounded-none px-3 py-2.5"
+                        onClick={() => {
+                          if (!n.read) {
+                            apiPatch('/api/notifications', { id: n.id })
+                              .catch(() => undefined)
+                              .finally(() => {
+                                notifications.refresh()
+                                notifyChanged()
+                              })
+                          }
+                          onNavigate('notifications')
+                        }}
+                      >
+                        <span className="flex w-full items-center gap-2">
+                          {!n.read ? <span className="size-2 shrink-0 rounded-full bg-brand" aria-hidden /> : null}
+                          <span className={cn('truncate text-sm', n.read ? 'font-normal' : 'font-semibold')}>{n.title}</span>
+                          <span className="ml-auto shrink-0 text-[11px] text-ink-soft">{timeAgo(n.createdAt)}</span>
+                        </span>
+                        <span className="line-clamp-2 text-xs text-ink-soft">{n.body}</span>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </div>
+                <div className="border-t border-line px-3 py-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('notifications')}
+                    className="text-xs font-medium text-brand hover:underline"
+                  >
+                    View all notifications
+                  </button>
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* User menu */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-card py-1 pl-1 pr-2.5 transition-colors hover:bg-accent"
+                  aria-label="Account menu"
+                >
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
+                    {initial}
+                  </span>
+                  <span className="hidden max-w-[120px] flex-col items-start leading-tight sm:flex">
+                    <span className="truncate text-xs font-semibold text-ink">{user?.name}</span>
+                    <span className="truncate text-[11px] text-ink-soft">{user?.email}</span>
+                  </span>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-xl">
+                <DropdownMenuLabel>
+                  <p className="text-sm font-semibold">{user?.name}</p>
+                  <p className="text-xs font-normal text-ink-soft">{user?.email}</p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => onNavigate('settings')}>
+                  <Settings className="size-4" aria-hidden /> Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onNavigate('support')}>
+                  <LifeBuoy className="size-4" aria-hidden /> Support
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('home')}>Back to site</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" disabled={loggingOut} onClick={logout}>
+                  <LogOut className="size-4" aria-hidden /> {loggingOut ? 'Signing out...' : 'Log out'}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
+
+        {/* Content */}
+        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
+        </main>
+      </div>
+    </div>
+  )
+}

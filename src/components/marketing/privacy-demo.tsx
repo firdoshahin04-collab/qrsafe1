@@ -1,0 +1,371 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  EyeOff,
+  HeartPulse,
+  Lock,
+  MapPin,
+  Phone,
+  ServerCog,
+  ShieldCheck,
+  Tag,
+  TriangleAlert,
+  UserRound,
+} from 'lucide-react'
+import { Switch } from '@/components/ui/switch'
+import { cn } from '@/lib/utils'
+import { Reveal } from '@/components/shared/reveal'
+
+type FieldKey = 'displayName' | 'category' | 'phone' | 'address' | 'medical'
+
+interface FieldDef {
+  key: FieldKey
+  label: string
+  hint: string
+  sensitive?: boolean
+  hiddenByDefault?: boolean
+}
+
+const FIELDS: FieldDef[] = [
+  {
+    key: 'displayName',
+    label: 'Display name',
+    hint: 'Shows who to contact. Low risk.',
+  },
+  {
+    key: 'category',
+    label: 'Item category',
+    hint: 'Bag, laptop, ID card. Helps the finder help you.',
+  },
+  {
+    key: 'phone',
+    label: 'Phone number',
+    hint: 'Direct call access. Moderate risk.',
+    sensitive: true,
+    hiddenByDefault: true,
+  },
+  {
+    key: 'address',
+    label: 'Home address',
+    hint: 'Reveals where you live. High risk.',
+    sensitive: true,
+    hiddenByDefault: true,
+  },
+  {
+    key: 'medical',
+    label: 'Medical alert',
+    hint: 'Allergies or conditions. Share only when it helps responders.',
+  },
+]
+
+interface Preset {
+  key: string
+  label: string
+  note: string
+  values: Record<FieldKey, boolean> | null
+}
+
+const PRESETS: Preset[] = [
+  {
+    key: 'maximum',
+    label: 'Maximum Privacy',
+    note: 'Only your display name is visible - the safest setting for everyday items.',
+    values: { displayName: true, category: false, phone: false, address: false, medical: false },
+  },
+  {
+    key: 'standard',
+    label: 'Standard Lost & Found',
+    note: 'Name and item category only - enough for a finder to help, nothing more.',
+    values: { displayName: true, category: true, phone: false, address: false, medical: false },
+  },
+  {
+    key: 'emergency',
+    label: 'Emergency Essentials',
+    note: 'Adds phone and medical alert so responders can act fast. Your number becomes visible to anyone who scans.',
+    values: { displayName: true, category: true, phone: true, address: false, medical: true },
+  },
+  {
+    key: 'custom',
+    label: 'Fully Custom',
+    note: 'Your current mix is kept - adjust each toggle individually to build your own policy.',
+    values: null,
+  },
+]
+
+const PREVIEW_VALUES: Record<FieldKey, { label: string; value: string; icon: React.ComponentType<{ className?: string }> }> = {
+  displayName: { label: 'Display name', value: 'Aarav Sharma', icon: UserRound },
+  category: { label: 'Item category', value: 'Bag', icon: Tag },
+  phone: { label: 'Phone number', value: '+91 98xxx xxxxx', icon: Phone },
+  address: { label: 'Home address', value: 'B-14, Green Park, New Delhi', icon: MapPin },
+  medical: { label: 'Medical alert', value: 'Mild peanut allergy', icon: HeartPulse },
+}
+
+const DEFAULT_STATE: Record<FieldKey, boolean> = {
+  displayName: true,
+  category: true,
+  phone: false,
+  address: false,
+  medical: false,
+}
+
+export default function PrivacyDemo() {
+  const [fields, setFields] = useState<Record<FieldKey, boolean>>(DEFAULT_STATE)
+  const [pending, setPending] = useState<Preset | null>(null)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const applyPreset = (preset: Preset) => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    setPending(preset)
+    if (!preset.values) {
+      timerRef.current = setTimeout(() => setPending(null), 2200)
+      return
+    }
+    timerRef.current = setTimeout(() => {
+      setFields(preset.values!)
+      setPending(null)
+    }, 1300)
+  }
+
+  const activePreset = PRESETS.find(
+    (p) => p.values && JSON.stringify(p.values) === JSON.stringify(fields),
+  )
+  const sensitiveOn = FIELDS.filter((f) => f.sensitive && fields[f.key])
+
+  return (
+    <section id="privacy" className="scroll-mt-24">
+      <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
+            Privacy controls
+          </span>
+          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+            Your identity. <span className="text-gradient">Your rules.</span>
+          </h2>
+          <p className="mt-4 text-base leading-relaxed text-ink-soft">
+            Try it now - flip the switches and watch exactly what a stranger
+            would see when they scan your QR.
+          </p>
+        </Reveal>
+
+        <div className="mt-12 grid gap-8 lg:grid-cols-2 lg:gap-10">
+          {/* Owner controls */}
+          <Reveal>
+            <div className="rounded-3xl border border-line bg-white p-6 shadow-[0_24px_60px_-32px_rgba(16,27,43,0.25)] sm:p-8">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-sm font-bold text-brand-strong">
+                  AS
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">Aarav Sharma</p>
+                  <p className="text-xs text-ink-soft">Office Backpack - QR-7F3K</p>
+                </div>
+                <span className="ml-auto rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-accent-foreground">
+                  Owner
+                </span>
+              </div>
+
+              <div className="mt-6 divide-y divide-line">
+                {FIELDS.map((field) => {
+                  const on = fields[field.key]
+                  return (
+                    <div key={field.key} className="flex items-center gap-4 py-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-ink">{field.label}</p>
+                          {field.hiddenByDefault && !on && (
+                            <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-ink-soft">
+                              Hidden by default
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-ink-soft">{field.hint}</p>
+                      </div>
+                      <Switch
+                        checked={on}
+                        onCheckedChange={(v) => setFields((s) => ({ ...s, [field.key]: v }))}
+                        aria-label={`Share ${field.label}`}
+                        className="data-[state=checked]:bg-brand"
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+
+              <AnimatePresence>
+                {sensitiveOn.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-warn/50 bg-warn/10 px-3.5 py-3">
+                      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" />
+                      <p className="text-xs font-medium leading-relaxed text-ink">
+                        {sensitiveOn.map((f) => f.label).join(' and ')}{' '}
+                        will be visible to anyone who scans.
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="mt-6 border-t border-line pt-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
+                  Privacy presets
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {PRESETS.map((preset) => (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      onClick={() => applyPreset(preset)}
+                      aria-pressed={activePreset?.key === preset.key}
+                      className={cn(
+                        'inline-flex h-10 items-center rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                        activePreset?.key === preset.key
+                          ? 'border-brand bg-brand text-white'
+                          : 'border-line bg-white text-ink hover:border-brand/40',
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+                <AnimatePresence mode="wait">
+                  {pending && (
+                    <motion.p
+                      key={pending.key}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.25 }}
+                      className="mt-3 flex items-start gap-2 rounded-xl bg-secondary px-3.5 py-2.5 text-xs leading-relaxed text-ink"
+                    >
+                      <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-brand" />
+                      <span>
+                        <span className="font-semibold">{pending.label}:</span> {pending.note}
+                      </span>
+                    </motion.p>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+          </Reveal>
+
+          {/* Finder preview */}
+          <Reveal delay={0.1}>
+            <div className="mx-auto w-full max-w-sm">
+              <p className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
+                What a finder sees - updates live
+              </p>
+              <div className="rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.3)]">
+                <div className="overflow-hidden rounded-[2.15rem] bg-white">
+                  <div className="flex items-center gap-2 bg-secondary px-4 py-2.5">
+                    <Lock className="size-3.5 text-good" />
+                    <span className="text-[11px] font-medium text-ink-soft">
+                      qrsafe.in/id/QR-7F3K
+                    </span>
+                    <span className="ml-auto text-[10px] font-semibold text-brand-strong">
+                      Verified
+                    </span>
+                  </div>
+
+                  <div className="px-4 py-4">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-mint text-sm font-bold text-brand-strong">
+                        AS
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold text-ink">
+                          {fields.displayName ? 'Aarav Sharma' : 'Identity owner'}
+                        </p>
+                        <p className="text-[11px] text-ink-soft">This item belongs to</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 space-y-2">
+                      {FIELDS.map((field) => {
+                        const meta = PREVIEW_VALUES[field.key]
+                        const on = fields[field.key]
+                        const risky = on && !!field.sensitive
+                        return (
+                          <motion.div
+                            layout
+                            key={field.key}
+                            transition={{ duration: 0.25 }}
+                            className={cn(
+                              'flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors duration-300',
+                              risky
+                                ? 'border-danger-soft/50 bg-danger-soft/5 border-l-[3px] border-l-danger-soft'
+                                : on
+                                  ? 'border-line bg-background'
+                                  : 'border-dashed border-line/80 bg-white',
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                                on ? 'bg-mint text-brand-strong' : 'bg-secondary text-ink-soft',
+                              )}
+                            >
+                              {on ? <meta.icon className="size-4" /> : <EyeOff className="size-4" />}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-[11px] font-medium uppercase tracking-wide text-ink-soft">
+                                {meta.label}
+                              </p>
+                              <p
+                                className={cn(
+                                  'truncate text-sm',
+                                  on ? 'font-medium text-ink' : 'italic text-ink-soft/70',
+                                )}
+                              >
+                                {on ? meta.value : 'Hidden'}
+                              </p>
+                            </div>
+                          </motion.div>
+                        )
+                      })}
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <span className="flex h-10 items-center justify-center rounded-xl bg-brand text-xs font-semibold text-white">
+                        Report found
+                      </span>
+                      <span className="flex h-10 items-center justify-center rounded-xl border border-line bg-white text-xs font-semibold text-ink">
+                        Message owner
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+
+        <Reveal delay={0.15} className="mx-auto mt-12 max-w-3xl">
+          <div className="flex items-start gap-3 rounded-2xl border border-line bg-secondary/80 px-5 py-4">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand">
+              <ServerCog className="size-4.5" />
+            </span>
+            <p className="text-sm leading-relaxed text-ink">
+              On QRSafe, hidden data is <span className="font-semibold">never sent</span> to the
+              scanner&apos;s device - hiding is enforced on our servers, not in the
+              browser.
+            </p>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  )
+}

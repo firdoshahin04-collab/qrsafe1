@@ -1,0 +1,595 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// AUTHENTICATION - CUSTOMERS
+// ============================================================
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String
+  name             String
+  phone            String?
+  language         String   @default("en")
+  status           String   @default("ACTIVE") // ACTIVE | SUSPENDED | DELETED
+  emailVerified    Boolean  @default(false)
+  marketingConsent Boolean  @default(false)
+  accessibility    String   @default("{}") // json: largeText, highContrast, reducedMotion, simplifiedNav
+  preferences      String   @default("{}") // json: notification prefs
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  sessions      Session[]
+  qrs           QrIdentity[]
+  items         Item[]
+  collections   Collection[]
+  familyMembers FamilyMember[]
+  emergencyProfiles EmergencyProfile[]
+  notifications Notification[]
+  orders        Order[]
+  tickets       SupportTicket[]
+  consents      ConsentRecord[]
+  apiKeys       ApiKey[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipHash    String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+}
+
+// ============================================================
+// ADMIN - SEPARATE SECURITY BOUNDARY
+// ============================================================
+
+model AdminUser {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  passwordHash   String
+  name           String
+  role           String    // SUPER_ADMIN | ORDER_MANAGER | CUSTOMER_SUPPORT | PRODUCT_MANAGER | FINANCE_MANAGER | OPERATIONS_MANAGER | SECURITY_REVIEWER | custom
+  customPerms    String?   // json for custom roles
+  status         String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  mfaSecret      String?   // encrypted TOTP secret
+  mfaEnabled     Boolean   @default(false)
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  mustChangePw   Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  sessions    AdminSession[]
+  auditLogs   AdminAuditLog[]
+  resetTokens AdminResetToken[]
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  adminId   String
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  ipHash    String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([adminId])
+}
+
+model AdminResetToken {
+  id        String    @id @default(cuid())
+  adminId   String
+  admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model AdminAuditLog {
+  id        String      @id @default(cuid())
+  actorId   String?
+  actor     AdminUser?  @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorName String
+  actorRole String
+  action    String
+  target    String?
+  detail    String? // json - no private profile content
+  result    String      @default("SUCCESS")
+  prevHash  String?
+  hash      String? // tamper-evident chain
+  createdAt DateTime    @default(now())
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ============================================================
+// QR ENGINE
+// ============================================================
+
+model Collection {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  icon      String   @default("folder")
+  sort      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  qrs QrIdentity[]
+
+  @@index([ownerId])
+}
+
+model QrIdentity {
+  id                String    @id @default(cuid())
+  ownerId           String
+  owner             User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  collectionId      String?
+  collection        Collection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  ref               String    @unique // short internal reference QR-XXXXXX
+  purpose           String    // LOST_ITEM | EMERGENCY | PERSONAL
+  name              String // private display name
+  category          String    // bag | wallet | phone | laptop | luggage | pet_tag | id_card | vehicle | other
+  photo             String? // data URL, private
+  description       String? // private
+  privateNotes      String?
+  privateMeta       String    @default("{}") // json custom private fields
+  status            String    @default("DRAFT") // DRAFT | AWAITING_ACTIVATION | ACTIVE | PAUSED | REVOKED | EXPIRED
+  tokenHash         String    @unique // sha256 of opaque token - lookup key
+  encToken          String // AES-GCM encrypted raw token (owner download only)
+  theme             String    @default("minimal") // minimal | professional | friendly | emergency | accessible | high_contrast
+  accent            String    @default("#12B8A6")
+  language          String    @default("en")
+  publicName        String?
+  publicDescription String?
+  publicInstructions String?
+  contactActions    String    @default("{}") // json: {secureMessage:bool, foundReport:bool, callGuardian:bool, customUrl:string|null}
+  fieldVisibility   String    @default("{}") // json: field-level public visibility map
+  medicalAlert      String? // explicitly approved public medical alert
+  notifPrefs        String    @default("{}") // json per-QR notification prefs
+  scheduledChange   String? // json {date, action}
+  lastScanAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  item           Item?
+  emergencyLinks EmergencyProfile[] @relation("QrEmergencyLink")
+  scans          ScanEvent[]
+  foundReports   FoundReport[]
+  cases          RecoveryCase[]
+  statusHistory  QrStatusHistory[]
+  versions       QrProfileVersion[]
+
+  @@index([ownerId])
+  @@index([status])
+}
+
+model QrStatusHistory {
+  id        String      @id @default(cuid())
+  qrId      String
+  qr        QrIdentity  @relation(fields: [qrId], references: [id], onDelete: Cascade)
+  fromStatus String?
+  toStatus  String
+  reason    String?
+  actor     String      @default("owner")
+  createdAt DateTime    @default(now())
+
+  @@index([qrId])
+}
+
+model QrProfileVersion {
+  id        String     @id @default(cuid())
+  qrId      String
+  qr        QrIdentity @relation(fields: [qrId], references: [id], onDelete: Cascade)
+  version   Int
+  snapshot  String // json of editable profile fields
+  note      String?
+  createdAt DateTime   @default(now())
+
+  @@index([qrId])
+}
+
+// ============================================================
+// ITEMS + LIFECYCLE
+// ============================================================
+
+model Item {
+  id              String   @id @default(cuid())
+  ownerId         String
+  owner           User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  qrId            String?  @unique
+  qr              QrIdentity? @relation(fields: [qrId], references: [id], onDelete: SetNull)
+  name            String
+  category        String
+  description     String?
+  photo           String?
+  state           String   @default("IN_USE") // IN_USE | STORED | LOST | RECOVERED | SOLD | GIFTED | DONATED | RETIRED
+  serialNumber    String?
+  internalRef     String?
+  color           String?
+  model           String?
+  purchaseDate    DateTime?
+  warrantyExpiry  DateTime?
+  warrantyProvider String?
+  receiptRef      String?
+  maintenanceDue  DateTime?
+  maintenanceNote String?
+  lostAt          DateTime?
+  lostLocation    String? // private
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  transfers TransferRecord[]
+
+  @@index([ownerId])
+  @@index([state])
+}
+
+model TransferRecord {
+  id        String   @id @default(cuid())
+  itemId    String
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  fromRef   String
+  toRef     String
+  method    String   @default("REVOKED") // REVOKED | TRANSFERRED
+  confirmStatus String @default("PENDING") // PENDING | CONFIRMED
+  createdAt DateTime @default(now())
+}
+
+// ============================================================
+// EMERGENCY + FAMILY
+// ============================================================
+
+model EmergencyProfile {
+  id               String   @id @default(cuid())
+  ownerId          String
+  owner            User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  qrId             String?  @unique
+  qr               QrIdentity? @relation("QrEmergencyLink", fields: [qrId], references: [id], onDelete: SetNull)
+  personName       String
+  relation         String   @default("SELF") // SELF | CHILD | ELDER | ADULT
+  preferredName    String?
+  language         String   @default("en")
+  theme            String   @default("emergency")
+  medicalAlert     String? // explicitly approved
+  medicalAlertOn   Boolean  @default(false)
+  instructions     String? // public approved instruction
+  contacts         String   @default("[]") // json [{name, phone, relation, verified, availability}]
+  guardianApproved Boolean  @default(false)
+  approvedBy       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([ownerId])
+}
+
+model FamilyMember {
+  id            String   @id @default(cuid())
+  ownerId       String
+  owner         User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  relation      String   // SPOUSE | SON | DAUGHTER | FATHER | MOTHER | CAREGIVER | OTHER
+  ageGroup      String   // ADULT | CHILD | ELDER
+  age           Int?
+  photo         String?
+  phone         String?
+  contactVerified Boolean @default(false)
+  availability  String   @default("AVAILABLE") // AVAILABLE | TEMP_UNAVAILABLE | ALT_CONTACT
+  altContact    String?
+  permissions   String   @default("{}") // json {viewProfile, editProfile, manageQr, viewAlerts, manageContacts, receiveNotifications}
+  isGuardianOf  String? // name of child if guardian
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([ownerId])
+}
+
+model ConsentRecord {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope     String // e.g. PUBLIC_FIELD, MEDICAL_ALERT, CHILD_PROFILE, MARKETING
+  target    String?
+  granted   Boolean
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ============================================================
+// SCANS + LOST & FOUND
+// ============================================================
+
+model ScanEvent {
+  id         String      @id @default(cuid())
+  qrId       String
+  qr         QrIdentity  @relation(fields: [qrId], references: [id], onDelete: Cascade)
+  result     String // APPROVED | PAUSED | REVOKED | NOT_FOUND | EXPIRED
+  scanType   String? // LOST_ITEM | EMERGENCY
+  ipHash     String?
+  userAgent  String?
+  lang       String?
+  createdAt  DateTime    @default(now())
+
+  @@index([qrId])
+  @@index([createdAt])
+}
+
+model FoundReport {
+  id          String      @id @default(cuid())
+  qrId        String
+  qr          QrIdentity  @relation(fields: [qrId], references: [id], onDelete: Cascade)
+  message     String?
+  placeFound  String?
+  foundAt     DateTime?
+  photo       String?
+  reporterContact String? // optional, finder-provided
+  status      String      @default("NEW") // NEW | REVIEWED | ARCHIVED
+  createdAt   DateTime    @default(now())
+
+  case RecoveryCase?
+
+  @@index([qrId])
+}
+
+model RecoveryCase {
+  id            String      @id @default(cuid())
+  ref           String      @unique // CASE-XXXXXX
+  qrId          String
+  qr            QrIdentity  @relation(fields: [qrId], references: [id], onDelete: Cascade)
+  foundReportId String?     @unique
+  foundReport   FoundReport? @relation(fields: [foundReportId], references: [id])
+  status        String      @default("NEW") // NEW | PENDING_REVIEW | OWNER_NOTIFIED | CONVERSATION_STARTED | RETURN_ARRANGED | AWAITING_HANDOVER | RECOVERED | CLOSED | DISPUTED
+  timeline      String      @default("[]") // json [{at, event, note}]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  messages  CaseMessage[]
+  handovers HandoverCode[]
+
+  @@index([qrId])
+  @@index([status])
+}
+
+model CaseMessage {
+  id         String       @id @default(cuid())
+  caseId     String
+  case       RecoveryCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  senderType String // OWNER | FINDER | SYSTEM
+  content    String
+  flagged    Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+
+  @@index([caseId])
+}
+
+model HandoverCode {
+  id        String       @id @default(cuid())
+  caseId    String
+  case      RecoveryCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int          @default(0)
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String // QR_SCAN | FOUND_REPORT | FINDER_MESSAGE | ITEM_LOST | ITEM_RECOVERED | QR_PAUSED | QR_REVOKED | SUSPICIOUS | FAMILY | PERMISSION | ORDER | PAYMENT | SYSTEM
+  title     String
+  body      String
+  link      String? // in-app target
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+}
+
+// ============================================================
+// COMMERCE
+// ============================================================
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String
+  category    String // PERSONAL | LOST_ITEM | FAMILY | EMERGENCY_CARD | SENIOR | CHILD | CUSTOM
+  price       Int // paise (INR minor units)
+  compareAt   Int?
+  image       String? // data URL or icon key
+  icon        String   @default("qr-code")
+  features    String   @default("[]") // json
+  active      Boolean  @default(true)
+  stock       Int      @default(999)
+  includesQrs Int      @default(1)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItems OrderItem[]
+}
+
+model Order {
+  id             String   @id @default(cuid())
+  ref            String   @unique // ORD-XXXXXX
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email          String
+  items          OrderItem[]
+  subtotal       Int
+  discount       Int      @default(0)
+  total          Int
+  status         String   @default("PLACED") // PLACED | CONFIRMED | PACKED | SHIPPED | DELIVERED | CANCELLED
+  paymentStatus  String   @default("PENDING") // PENDING | PAID | REFUNDED | FAILED
+  paymentMethod  String   @default("UPI_MANUAL") // UPI_MANUAL | COD
+  paymentRef     String?
+  shipping       String // json {name, phone, line1, line2, city, state, pincode}
+  notes          String? // admin operational notes
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name      String
+  qty       Int
+  price     Int
+
+  @@index([orderId])
+}
+
+// ============================================================
+// SUPPORT + TRUST
+// ============================================================
+
+model SupportTicket {
+  id        String   @id @default(cuid())
+  ref       String   @unique // TKT-XXXXXX
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email     String
+  subject   String
+  category  String   @default("GENERAL")
+  status    String   @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | CLOSED
+  priority  String   @default("NORMAL")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages TicketMessage[]
+
+  @@index([status])
+}
+
+model TicketMessage {
+  id        String        @id @default(cuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderType String // CUSTOMER | SUPPORT | SYSTEM
+  senderName String?
+  content   String
+  createdAt DateTime      @default(now())
+
+  @@index([ticketId])
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  category  String // AUTH_FAIL | RATE_LIMIT | SUSPICIOUS | ABUSE | ADMIN_FAIL | ACCOUNT
+  severity  String   @default("LOW") // LOW | MEDIUM | HIGH
+  actor     String? // email or identifier (never tokens)
+  detail    String?
+  ipHash    String?
+  createdAt DateTime @default(now())
+
+  @@index([category])
+  @@index([createdAt])
+}
+
+model AbuseReport {
+  id        String   @id @default(cuid())
+  qrRef     String?
+  caseRef   String?
+  reporter  String?
+  reason    String
+  detail    String?
+  status    String   @default("OPEN") // OPEN | REVIEWED | ACTION_TAKEN | DISMISSED
+  createdAt DateTime @default(now())
+}
+
+// ============================================================
+// PLATFORM CONFIG + DEVELOPER
+// ============================================================
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model ApiKey {
+  id        String    @id @default(cuid())
+  ownerId   String
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  prefix    String    // visible prefix
+  keyHash   String    @unique
+  scopes    String    @default("[]") // json
+  lastUsedAt DateTime?
+  expiresAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([ownerId])
+}
+
+model WebhookEndpoint {
+  id        String    @id @default(cuid())
+  ownerId   String
+  url       String
+  secretEnc String // encrypted signing secret
+  events    String    @default("[]") // json
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+}
+
+model AutomationRule {
+  id        String   @id @default(cuid())
+  ownerId   String
+  name      String
+  whenEvent String // ITEM_RECOVERED | ITEM_LOST | QR_SCAN ...
+  condition String? // json
+  action    String // SET_STATE | NOTIFY | MOVE_COLLECTION
+  actionArg String? // json
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([ownerId])
+}
+
+model ImportJob {
+  id        String   @id @default(cuid())
+  ownerId   String
+  filename  String
+  total     Int      @default(0)
+  imported  Int      @default(0)
+  skipped   Int      @default(0)
+  errors    String   @default("[]") // json
+  status    String   @default("PENDING") // PENDING | DONE | FAILED
+  createdAt DateTime @default(now())
+}

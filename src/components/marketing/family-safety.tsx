@@ -1,0 +1,245 @@
+'use client'
+
+import {
+  Baby,
+  BadgeCheck,
+  HandHeart,
+  HeartHandshake,
+  KeyRound,
+  ShieldCheck,
+  Type,
+  type LucideIcon,
+} from 'lucide-react'
+import { Reveal } from '@/components/shared/reveal'
+import { cn } from '@/lib/utils'
+
+interface MemberCard {
+  key: string
+  title: string
+  subtitle: string
+  icon: LucideIcon
+  rotate: string
+  accent: 'mint' | 'warn' | 'cyan' | 'soft'
+  chips: string[]
+  restricted?: string[]
+  badge?: string
+  largeText?: boolean
+}
+
+const CARDS: MemberCard[] = [
+  {
+    key: 'you',
+    title: 'You',
+    subtitle: 'Owner with full control',
+    icon: ShieldCheck,
+    rotate: 'lg:-rotate-2',
+    accent: 'mint',
+    chips: ['All permissions', 'Manage family'],
+  },
+  {
+    key: 'senior',
+    title: 'Senior parent',
+    subtitle: 'Elder-friendly emergency page',
+    icon: HeartHandshake,
+    rotate: 'lg:rotate-1',
+    accent: 'warn',
+    chips: ['Receive alerts', 'Emergency page'],
+    largeText: true,
+  },
+  {
+    key: 'child',
+    title: 'Child',
+    subtitle: 'Guardian-controlled identity',
+    icon: Baby,
+    rotate: 'lg:-rotate-1',
+    accent: 'cyan',
+    chips: ['School-safe defaults'],
+    restricted: ['Home address - never shown', 'Live location - never tracked'],
+    badge: 'Guardian approval required',
+  },
+  {
+    key: 'caregiver',
+    title: 'Caregiver',
+    subtitle: 'Limited, purposeful access',
+    icon: HandHeart,
+    rotate: 'lg:rotate-2',
+    accent: 'soft',
+    chips: ['View alerts', 'Receive notifications'],
+  },
+]
+
+const ACCENTS: Record<MemberCard['accent'], string> = {
+  mint: 'bg-mint text-brand-strong',
+  warn: 'bg-warn/15 text-[#8a5a00]',
+  cyan: 'bg-cyan/15 text-[#0b6c85]',
+  soft: 'bg-accent text-accent-foreground',
+}
+
+const BENEFITS: Array<{ icon: LucideIcon; title: string; text: string }> = [
+  {
+    icon: KeyRound,
+    title: 'Per-member permissions',
+    text: 'Decide exactly what each member can view, edit or receive - down to individual fields.',
+  },
+  {
+    icon: BadgeCheck,
+    title: 'Guardian approvals for children',
+    text: "Any change to a child's identity requires guardian sign-off before it goes live.",
+  },
+  {
+    icon: Type,
+    title: 'Elder-friendly large-text pages',
+    text: 'Scan pages for seniors scale text up and simplify choices, in the language they prefer.',
+  },
+]
+
+export default function FamilySafety() {
+  return (
+    <section id="family-safety" className="scroll-mt-24 bg-secondary/60">
+      <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-28">
+        <Reveal>
+          <div className="relative">
+            {/* Connector diagram behind the cards (desktop only) */}
+            <svg
+              className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              {[
+                'M50 50 L10 8',
+                'M50 50 L90 8',
+                'M50 50 L10 92',
+                'M50 50 L90 92',
+              ].map((d) => (
+                <path
+                  key={d}
+                  d={d}
+                  fill="none"
+                  stroke="#12B8A6"
+                  strokeOpacity="0.35"
+                  strokeWidth="0.5"
+                  strokeDasharray="2 2"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </svg>
+
+            <div className="relative grid gap-5 sm:grid-cols-2 lg:gap-x-16 lg:gap-y-14">
+              {CARDS.map((card, i) => (
+                <Reveal key={card.key} delay={0.08 * i}>
+                  <article
+                    className={cn(
+                      'card-lift rounded-2xl border border-line bg-white p-5 transition-transform',
+                      card.rotate,
+                      'lg:hover:rotate-0',
+                    )}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                          ACCENTS[card.accent],
+                        )}
+                      >
+                        <card.icon className="size-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="font-display text-base font-semibold tracking-tight text-ink">
+                          {card.title}
+                        </h3>
+                        <p className="truncate text-xs text-ink-soft">{card.subtitle}</p>
+                      </div>
+                    </div>
+
+                    {card.largeText && (
+                      <div className="mt-3 rounded-xl border border-line bg-background px-3 py-2.5">
+                        <p className="text-[15px] font-semibold leading-snug text-ink">
+                          Please help me contact my family.
+                        </p>
+                        <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-ink-soft">
+                          Sample scan page - large text
+                        </p>
+                      </div>
+                    )}
+
+                    {card.badge && (
+                      <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground">
+                        <BadgeCheck className="size-3.5" />
+                        {card.badge}
+                      </p>
+                    )}
+
+                    {card.restricted && (
+                      <ul className="mt-3 space-y-1.5">
+                        {card.restricted.map((r) => (
+                          <li key={r} className="flex items-center gap-2 text-xs text-ink-soft">
+                            <span className="h-1.5 w-1.5 rounded-full bg-danger-soft" />
+                            {r}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {card.chips.map((chip) => (
+                        <span
+                          key={chip}
+                          className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-ink"
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
+
+              {/* Family hub */}
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
+                <div className="surface-glass flex h-16 w-16 items-center justify-center rounded-full shadow-[0_16px_36px_-14px_rgba(16,27,43,0.35)]">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white">
+                    <ShieldCheck className="size-5" />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </Reveal>
+
+        <div>
+          <Reveal>
+            <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
+              Family safety
+            </span>
+            <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+              Safety that fits every family member.
+            </h2>
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-ink-soft">
+              One family dashboard, four very different needs. QRSafe adapts to
+              each person - without ever weakening the privacy of the rest.
+            </p>
+          </Reveal>
+
+          <div className="mt-8 space-y-6">
+            {BENEFITS.map((b, i) => (
+              <Reveal key={b.title} delay={0.1 + i * 0.06}>
+                <div className="flex gap-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-brand">
+                    <b.icon className="size-4.5" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-base font-semibold tracking-tight text-ink">
+                      {b.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{b.text}</p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

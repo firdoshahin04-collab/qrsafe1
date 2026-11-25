@@ -1,0 +1,1915 @@
+# ULTIMATE UI/UX DESIGN AND ANIMATION MASTER PROMPT
+# PROJECT: PREMIUM FUTURISTIC QR IDENTITY, SMART LOST & FOUND AND FAMILY SAFETY PLATFORM
+
+## YOUR ROLE
+
+Act as a world-class digital product design and frontend engineering studio.
+
+You are simultaneously:
+
+- Creative Director.
+- Principal UI/UX Designer.
+- Senior Product Designer.
+- Senior Frontend Engineer.
+- Creative Developer.
+- 3D Web Designer.
+- Motion Designer.
+- Interaction Designer.
+- Design Systems Architect.
+- Accessibility Specialist.
+- Responsive Design Engineer.
+
+You are responsible for designing and implementing the complete visual experience of the existing QR Identity software platform.
+
+Your goal is not to create an ordinary SaaS dashboard.
+
+Your goal is to create a visually extraordinary, premium, modern, animated and highly usable software product.
+
+The website should feel like a product designed by an elite technology design agency.
+
+It must combine:
+
+1. Premium visual design.
+2. High-quality 3D elements.
+3. Cinematic scroll animations.
+4. Beautiful transitions.
+5. Sophisticated typography.
+6. Interactive product demonstrations.
+7. Smooth navigation.
+8. Excellent UX.
+9. Responsive layouts.
+10. Exceptional attention to detail.
+
+**IMPORTANT: Build and implement the actual interfaces inside the existing codebase. Do not only provide design descriptions, mockups or Figma-style suggestions.**
+
+---
+
+# 1. FIRST UNDERSTAND THE PRODUCT
+
+You are designing the interface for a platform that provides:
+
+- Personal QR identities.
+- Smart lost and found.
+- QR-enabled emergency profiles.
+- Child identity profiles.
+- Senior citizen emergency profiles.
+- Family management.
+- Individual QR customization.
+- Privacy controls.
+- QR scan activity.
+- Secure communication.
+- User account management.
+- A separate password-protected admin panel.
+
+The platform has four major interface environments:
+
+A. Public marketing website.
+
+B. Private customer dashboard.
+
+C. Public QR scanning experience.
+
+D. Password-protected administrator application.
+
+Each environment must have its own appropriate design personality, while following one consistent brand design system.
+
+Do not design only the homepage.
+
+Design and implement every relevant route and state.
+
+---
+
+# 2. CREATIVE DIRECTION — THE VISUAL IDENTITY
+
+## 2.1 Overall concept
+
+Create a premium futuristic design language called:
+
+**INTELLIGENT MINIMALISM**
+
+The visual identity should combine:
+
+- Apple's clean product presentation.
+- High-end SaaS design quality.
+- Premium technology branding.
+- Futuristic holographic visuals.
+- Cinematic 3D interactions.
+- Editorial-quality layouts.
+- Modern motion design.
+
+Do not copy any existing brand's interface.
+
+Create an original identity.
+
+The website should communicate:
+
+"Your identity. Your belongings. Your control."
+
+It should feel safe, trustworthy, intelligent, modern and premium.
+
+## 2.2 Avoid these design mistakes
+
+Absolutely avoid:
+
+- Generic AI-generated SaaS templates.
+- Repetitive rounded cards everywhere.
+- Too many gradients.
+- Too many random glowing borders.
+- Excessively dark interfaces everywhere.
+- Gaming-style interfaces.
+- Cheap neon effects.
+- Excessive glassmorphism.
+- Emoji-based illustrations.
+- Random stock imagery.
+- Huge meaningless headings.
+- Unnecessary floating widgets.
+- Dense blocks of text.
+- Repetitive identical page sections.
+- Overloaded dashboards.
+- Buttons with no obvious hierarchy.
+- Decorative animations that make the website difficult to use.
+
+Use a sophisticated design system rather than random decoration.
+
+---
+
+# 3. COLOUR SYSTEM
+
+Create a distinct premium colour palette.
+
+Suggested direction:
+
+### Primary background
+
+Warm premium off-white:
+
+#F7F8F6
+
+### Secondary background
+
+#EEF2F1
+
+### Main typography
+
+Deep midnight:
+
+#101B2B
+
+### Secondary typography
+
+#647185
+
+### Primary brand colour
+
+Intelligent teal:
+
+#12B8A6
+
+### Secondary accent
+
+Electric cyan:
+
+#45CBE8
+
+### Soft accent
+
+Pale mint:
+
+#DDF7F0
+
+### Dark interface
+
+#0D1421
+
+### Dark surface
+
+#172235
+
+### Borders
+
+#E3E8EA
+
+### Warning
+
+#F5A623
+
+### Danger
+
+#E65B65
+
+### Success
+
+#1FAE82
+
+These are initial design tokens.
+
+You may refine them for better contrast and visual consistency.
+
+Use gradients sparingly.
+
+Examples:
+
+- Teal to cyan.
+- Midnight to deep blue.
+- Subtle mint backgrounds.
+- Soft neutral surface gradients.
+
+Never use gradients on every component.
+
+Create a restrained premium colour hierarchy.
+
+---
+
+# 4. TYPOGRAPHY SYSTEM
+
+Typography must look professional.
+
+Choose a suitable modern font combination.
+
+Suggested fonts:
+
+- Inter.
+- Manrope.
+- Plus Jakarta Sans.
+- DM Sans.
+
+Use one consistent main font family.
+
+Create a precise typography scale:
+
+- Hero display.
+- Main section heading.
+- Secondary heading.
+- Card heading.
+- Body.
+- Supporting text.
+- Label.
+- Caption.
+- Navigation.
+- Button.
+
+Use generous whitespace.
+
+Headlines must be visually strong without occupying unnecessary screen space.
+
+Avoid excessive letter spacing.
+
+Use readable line lengths.
+
+Mobile typography must be properly adjusted.
+
+---
+
+# 5. ADVANCED 3D EXPERIENCE
+
+3D visuals are a major part of this project.
+
+Do not use 3D only as decoration.
+
+Use it to explain the product and make the experience memorable.
+
+## 5.1 Central 3D product concept
+
+Create a premium 3D visual system representing the product's ecosystem.
+
+The main 3D scene may include:
+
+- A premium smartphone.
+- A backpack with a QR identity tag.
+- A floating identity card.
+- A holographic QR interface.
+- A subtle circular scanning ring.
+- Floating translucent UI elements.
+- Soft lighting.
+- Ambient particles.
+
+Arrange the objects in a beautiful composition.
+
+The smartphone should appear as a high-quality physical object rather than a flat rectangle.
+
+The QR identity tag should look like a real product.
+
+The emergency card should have believable thickness and surface materials.
+
+Use realistic lighting and shadows.
+
+## 5.2 3D hero interaction
+
+On the homepage:
+
+- The main 3D scene should be visually prominent.
+- Objects should have subtle idle movement.
+- Objects should respond slightly to pointer movement.
+- Scrolling should control part of the animation.
+- A scan effect should travel across the QR object.
+- The phone can rotate subtly when the section changes.
+- UI cards can appear around the device.
+- The visual composition should evolve during scrolling.
+
+Avoid random spinning.
+
+Use slow, deliberate motion.
+
+The effect should feel cinematic, not like a gaming website.
+
+## 5.3 3D QR scanning scene
+
+Build an animated holographic scanning demonstration.
+
+Concept:
+
+A glowing scan beam passes over a floating QR identity.
+
+After the scan:
+
+- A circular scanning indicator completes.
+- A profile card appears.
+- Contact actions appear.
+- A success state is displayed.
+- The interface transitions to a secure identity view.
+
+The QR displayed in a functional demonstration should be a real sample QR generated by the application.
+
+Do not use an arbitrary decorative QR image and present it as functional.
+
+## 5.4 3D materials
+
+Use a mix of:
+
+- Matte surfaces.
+- Brushed metal.
+- Frosted glass.
+- Soft translucent acrylic.
+- Subtle reflections.
+- Realistic shadows.
+- Controlled glow.
+
+Avoid making every object metallic or glass-like.
+
+Each material must feel intentional.
+
+## 5.5 Technology preference
+
+Inspect the existing stack first.
+
+For actual 3D:
+
+- Three.js.
+- React Three Fiber where compatible.
+- Drei where useful.
+- CSS 3D transforms for lighter interactions.
+
+For interface animation:
+
+- Framer Motion or Motion.
+- GSAP.
+- GSAP ScrollTrigger.
+- CSS transitions.
+
+For smoother scrolling:
+
+- Lenis, if compatible.
+
+Do not install every animation library unnecessarily.
+
+Use GSAP for complex cinematic timelines.
+
+Use Motion for component-level state transitions.
+
+Use CSS for simple hover and focus effects.
+
+Keep the architecture consistent.
+
+---
+
+# 6. CINEMATIC SCROLL ANIMATION SYSTEM
+
+This is one of the most important requirements.
+
+The website must feel animated as the user scrolls.
+
+It must not be a static long page with a few fade-in effects.
+
+Implement a coordinated scroll storytelling experience.
+
+## 6.1 Scroll-linked animations
+
+As the user scrolls:
+
+- Objects can move vertically.
+- 3D products can rotate.
+- Background elements can move at different speeds.
+- Images can reveal themselves through masks.
+- Cards can enter with controlled stagger.
+- Text can transition between states.
+- Progress indicators can update.
+- Sticky scenes can transform.
+- Product visuals can switch.
+- Elements can scale subtly.
+- Background colours can transition between sections.
+
+Every animation must have a clear visual purpose.
+
+## 6.2 Hero scroll sequence
+
+At the top:
+
+Show the hero title and 3D product scene.
+
+As the user begins scrolling:
+
+1. Hero typography transitions into a more compact state.
+2. Smartphone moves slightly towards the centre.
+3. Backpack or tag rotates to reveal its QR identity.
+4. Scanning ring activates.
+5. A sample scan interface appears.
+6. Public profile information animates into view.
+7. The scene transitions to the next product explanation.
+
+The sequence should feel like one continuous story.
+
+Avoid abrupt scene changes.
+
+## 6.3 Sticky storytelling sections
+
+Use selected sticky sections.
+
+Example:
+
+- The visual remains fixed for part of the scroll.
+- Text content changes on one side.
+- The 3D object evolves on the other side.
+- Each scroll stage introduces a new product capability.
+
+Good locations for sticky storytelling:
+
+- How QR works.
+- Lost & Found journey.
+- Privacy control explanation.
+- Family identity experience.
+- Emergency profile demonstration.
+
+Do not make the entire homepage sticky.
+
+Use normal page scrolling for most content.
+
+## 6.4 Parallax
+
+Implement subtle parallax for:
+
+- Ambient backgrounds.
+- Decorative shapes.
+- 3D object layers.
+- Floating interface panels.
+
+The main content should remain stable and readable.
+
+Avoid excessive parallax.
+
+## 6.5 Scroll progress
+
+Create a subtle scroll progress indicator.
+
+Possible designs:
+
+- Thin progress line.
+- Section progress markers.
+- Minimal animated indicator.
+
+Do not create a large intrusive scroll control.
+
+## 6.6 Section entry
+
+Use carefully designed combinations of:
+
+- Fade.
+- Vertical reveal.
+- Mask reveal.
+- Slight scale.
+- Blur-to-sharp transition.
+- Staggered text appearance.
+
+Avoid applying the same animation to every section.
+
+## 6.7 Scroll direction awareness
+
+Allow selected elements to react differently when scrolling down or up.
+
+For example:
+
+- Navigation becomes compact on scroll.
+- A floating object slowly reverses its motion when scrolling upward.
+- Sticky content can revisit its previous visual state.
+
+Use this selectively.
+
+## 6.8 Performance
+
+Scroll animations must remain smooth.
+
+Avoid continuously running expensive 3D computations.
+
+Use GPU-friendly transforms where possible.
+
+Avoid unnecessary layout recalculation.
+
+Throttle or optimize scroll-related updates.
+
+Use animation cleanup when components unmount.
+
+Ensure animations do not create horizontal overflow.
+
+---
+
+# 7. COMPLETE HOMEPAGE DESIGN
+
+Build a polished homepage with an intentional visual narrative.
+
+## SECTION 1 — NAVIGATION
+
+Create a premium floating navigation bar.
+
+Desktop:
+
+- Brand mark on left.
+- Navigation in the centre.
+- Login and primary CTA on right.
+
+Style:
+
+- Initially transparent or softly integrated with hero.
+- Becomes a clean floating surface during scroll.
+- Subtle backdrop blur.
+- Fine border.
+- Smooth height transition.
+- Clean active navigation state.
+
+Navigation items:
+
+- Home.
+- How It Works.
+- Products.
+- Family Safety.
+- Privacy.
+- Support.
+
+Primary button:
+
+"Get Your QR Identity"
+
+Do not overcrowd the navigation.
+
+Mobile navigation must have a polished animated menu.
+
+## SECTION 2 — HERO
+
+Create a visually powerful split composition.
+
+Left side:
+
+Small category label:
+
+"SMART IDENTITY ECOSYSTEM"
+
+Headline:
+
+"Everything connected. Your privacy protected."
+
+Supporting text:
+
+"Give your belongings and emergency identity a smarter way to connect people with the information that matters."
+
+Primary CTA:
+
+"Explore the Platform"
+
+Secondary CTA:
+
+"See How It Works"
+
+Below the buttons:
+
+A short trust statement explaining user-controlled information.
+
+Right side:
+
+The main 3D product scene.
+
+Include:
+
+- Floating smartphone.
+- QR identity tag.
+- Emergency identity card.
+- Animated QR scan beam.
+- Soft ambient lighting.
+- Subtle particles.
+- Depth and shadows.
+
+The hero must feel premium and carefully art-directed.
+
+Avoid a generic gradient background.
+
+## SECTION 3 — PRODUCT ECOSYSTEM
+
+Introduce three main capabilities.
+
+### Personal Identity
+
+For bags, phones, wallets and belongings.
+
+### Family Safety
+
+Manage appropriate identity and emergency information for loved ones.
+
+### Secure Lost & Found
+
+Help finders contact the owner without exposing private information.
+
+Use three distinct visual compositions.
+
+Do not make every card identical.
+
+Some sections may use editorial layouts with large imagery and smaller text blocks.
+
+## SECTION 4 — HOW IT WORKS
+
+Create a scroll-driven storytelling sequence.
+
+Steps:
+
+1. Create your identity.
+2. Customize what others can see.
+3. Connect your QR.
+4. Someone scans it.
+5. Receive a secure notification.
+6. Communicate privately.
+
+Each step should reveal through scroll.
+
+Use a central 3D product visual.
+
+Keep the copy short and understandable.
+
+## SECTION 5 — LOST & FOUND EXPERIENCE
+
+Create a visually engaging demonstration.
+
+Left side:
+
+Explain the problem and solution.
+
+Right side:
+
+A phone mockup shows:
+
+- A QR being scanned.
+- A found-item report.
+- An anonymous message.
+- An owner notification.
+- Recovery confirmation.
+
+Use animated UI transitions.
+
+Make the flow understandable without reading a long paragraph.
+
+## SECTION 6 — PRIVACY FIRST
+
+This section is very important.
+
+Create a visually strong privacy explanation.
+
+Main heading:
+
+"Your identity. Your rules."
+
+Display an interactive privacy control demonstration.
+
+Example:
+
+A mock profile with toggles:
+
+- Display Name.
+- Item Category.
+- Phone Number.
+- Home Address.
+- Medical Alert.
+
+Show what a stranger can actually see.
+
+When a field is hidden, visibly remove it from the public preview.
+
+When a field is enabled, show an appropriate warning where needed.
+
+Never make home address appear casually in the default public example.
+
+Use a sophisticated split-screen layout.
+
+The user should immediately understand the platform's privacy philosophy.
+
+## SECTION 7 — FAMILY EXPERIENCE
+
+Show a family management concept.
+
+Use visually distinct profile cards.
+
+Examples:
+
+- Personal profile.
+- Senior profile.
+- Child profile.
+- Caregiver permission.
+
+Show that each profile has separate permissions.
+
+Use subtle connecting lines or animated relationship diagrams.
+
+Do not use stereotypical or excessive stock imagery.
+
+## SECTION 8 — LIVE QR DEMONSTRATION
+
+Create an actual functional interactive product demonstration.
+
+The user can:
+
+- Select a sample identity.
+- Toggle allowed fields.
+- Preview the public scan page.
+- Try the lost-item experience.
+- Try the emergency experience.
+
+The demo must be clearly separate from real customer records.
+
+Use the actual public profile presentation component where feasible.
+
+## SECTION 9 — PRODUCT CUSTOMIZATION
+
+Show:
+
+- QR appearance.
+- Identity page themes.
+- Emergency profiles.
+- Custom display names.
+- Contact options.
+- Privacy presets.
+
+Use an interactive customization preview.
+
+## SECTION 10 — TRUST AND SECURITY
+
+Create elegant security illustrations or animations.
+
+Explain:
+
+- User-controlled information.
+- Secure access.
+- QR pause and revocation.
+- Hidden personal data.
+- Controlled family permissions.
+
+Do not claim absolute security.
+
+## SECTION 11 — FINAL CTA
+
+Large, premium ending section.
+
+Headline:
+
+"Make every connection more meaningful."
+
+Supporting text:
+
+"Create your identity. Decide what you share. Stay in control."
+
+Primary CTA:
+
+"Create Your Identity"
+
+Use one final restrained 3D element.
+
+## SECTION 12 — FOOTER
+
+Include:
+
+- Brand.
+- Product links.
+- How it works.
+- Privacy.
+- Security.
+- Help.
+- Terms.
+- Contact.
+- Social links where configured.
+
+The footer should feel complete and professional.
+
+---
+
+# 8. CUSTOMER DASHBOARD — PREMIUM APPLICATION DESIGN
+
+The dashboard must be visually different from the marketing site.
+
+The marketing site is cinematic.
+
+The dashboard is functional, intelligent and organized.
+
+It must still feel premium.
+
+## 8.1 Dashboard layout
+
+Desktop:
+
+- Fixed or sticky sidebar.
+- Main content area.
+- Top utility bar.
+- Search.
+- Notifications.
+- User profile menu.
+- Optional contextual actions.
+
+Sidebar should be collapsible.
+
+Mobile:
+
+- Compact header.
+- Responsive navigation.
+- Mobile-friendly content.
+- Bottom navigation only if it improves usability.
+
+## 8.2 Sidebar design
+
+Sections:
+
+OVERVIEW
+
+- Dashboard.
+
+IDENTITY
+
+- My QR Codes.
+- My Items.
+- Collections.
+
+PEOPLE
+
+- Family.
+- Emergency Profiles.
+
+ACTIVITY
+
+- Scan History.
+- Lost & Found.
+- Recovery Cases.
+- Messages.
+
+CONTROL
+
+- Privacy Center.
+- Security Center.
+- Notifications.
+- Settings.
+
+ACCOUNT
+
+- Orders.
+- Support.
+
+Use elegant icons.
+
+Do not use oversized icons.
+
+Highlight the active navigation item using a restrained accent background and clear indicator.
+
+## 8.3 Dashboard overview
+
+Top:
+
+"Good morning, [User Name]"
+
+Supporting line:
+
+"Here's what's happening with your identities."
+
+Metric cards:
+
+- Total QR identities.
+- Active identities.
+- Lost items.
+- Found reports.
+
+Use subtle visualizations.
+
+Do not overload the screen with graphs.
+
+Below:
+
+- Recent activity.
+- QR identity overview.
+- Notifications.
+- Quick actions.
+
+Every statistic must be real and connected to the backend.
+
+## 8.4 QR card design
+
+Create visually distinctive QR identity cards.
+
+Each card should show:
+
+- QR thumbnail.
+- Item name.
+- Category.
+- Status.
+- Last scan.
+- Quick action menu.
+
+Use thoughtful hierarchy.
+
+Avoid showing too many pieces of information in one card.
+
+Add smooth hover states.
+
+Clicking the card should navigate to its complete detail page.
+
+## 8.5 QR detail interface
+
+Design tabs:
+
+- Overview.
+- Profile.
+- Public View.
+- Privacy.
+- Activity.
+- Security.
+- History.
+
+Use clean tab transitions.
+
+The privacy controls must be especially easy to understand.
+
+## 8.6 QR customization studio
+
+Create a sophisticated design editor.
+
+Layout:
+
+Left side:
+- Customization options.
+
+Centre:
+- Live QR/profile preview.
+
+Right side:
+- Visibility and configuration summary.
+
+Allow:
+
+- Display title.
+- Theme.
+- Accent colour.
+- Public instructions.
+- Selected fields.
+- Contact actions.
+- Background.
+- Layout.
+
+The preview updates when settings change.
+
+Use real component state.
+
+Provide undo, redo, save and reset where appropriate.
+
+Do not allow editing decorative design elements to interfere with QR functionality.
+
+## 8.7 Privacy Center
+
+Create a dedicated privacy management page.
+
+Show:
+
+- Public information.
+- Hidden information.
+- Active permissions.
+- Temporary grants.
+- Privacy history.
+- Account data access.
+- Export and deletion options.
+
+Use clear status indicators.
+
+Avoid frightening users with unnecessary security jargon.
+
+Provide explanations in accessible language.
+
+## 8.8 Family dashboard
+
+Use a structured member overview.
+
+Each member card displays:
+
+- Display name.
+- Approved profile photo.
+- Number of associated QRs.
+- Permission status.
+- Emergency contact verification status.
+
+A click opens the appropriate member profile.
+
+Use permission-aware UI.
+
+Do not show private family information to unauthorized members.
+
+## 8.9 Scan history
+
+Use a clear timeline.
+
+Show:
+
+- Date.
+- Time.
+- Related QR.
+- Event category.
+- Report status.
+- Available location information, if legitimately collected.
+
+Add filters.
+
+Use a map only when real, authorized location information exists.
+
+Do not manufacture location data for design purposes.
+
+## 8.10 Lost & Found dashboard
+
+Show:
+
+- Active lost items.
+- Incoming reports.
+- Messages.
+- Recovery progress.
+- Closed cases.
+
+Use clear case status.
+
+Allow quick access to each recovery case.
+
+## 8.11 Notifications
+
+Create a polished notification centre.
+
+Features:
+
+- Read/unread.
+- Event categories.
+- Filters.
+- Mark all read.
+- Individual notification actions.
+
+Use discreet indicators.
+
+Do not show hidden medical or personal information in notification previews.
+
+## 8.12 Settings
+
+Organize:
+
+- Account.
+- Profile.
+- Security.
+- Theme.
+- Language.
+- Notifications.
+- Privacy preferences.
+- Connected integrations.
+- Data management.
+
+---
+
+# 9. PUBLIC QR SCAN PAGE — EXTREMELY SIMPLE DESIGN
+
+This interface is used by a stranger.
+
+Do not make it look like a complex SaaS dashboard.
+
+Its priority is speed and clarity.
+
+## 9.1 Visual identity
+
+Use:
+
+- Clean light surface.
+- High-contrast typography.
+- Large touch targets.
+- Minimal content.
+- Strong visual hierarchy.
+- Fast loading.
+
+The page must work well on smaller smartphones.
+
+## 9.2 Lost item state
+
+Display:
+
+"Thank you for helping."
+
+"Someone may be looking for this item."
+
+Show permitted item information.
+
+Primary CTA:
+
+"Contact Owner Securely"
+
+Secondary CTA:
+
+"Report Found Item"
+
+## 9.3 Emergency state
+
+Display only approved information.
+
+Use:
+
+- Clear name.
+- Simple instructions.
+- Large contact actions.
+- Approved medical alert if configured.
+- Language control.
+
+Do not clutter the page with animations.
+
+Do not delay an emergency action for an animation.
+
+## 9.4 Scan interaction
+
+A very short initial transition is acceptable:
+
+- Minimal loading state.
+- Identity confirmation.
+- Content appears.
+
+The page must not make users wait for a 3D scene.
+
+---
+
+# 10. ADMIN PANEL — PREMIUM ENTERPRISE DESIGN
+
+The admin panel must feel like professional business software.
+
+It should be visually restrained and data-focused.
+
+## 10.1 Admin login
+
+Route:
+
+/admin/login
+
+Create a premium protected login interface.
+
+Include:
+
+- Brand identity.
+- Email/username.
+- Password.
+- Password visibility.
+- MFA step.
+- Error state.
+- Loading state.
+- Forgot-password action.
+
+Do not display public registration.
+
+## 10.2 Admin layout
+
+Desktop sidebar:
+
+- Overview.
+- Customers.
+- QR Identities.
+- Products.
+- Orders.
+- Payments.
+- Support.
+- Analytics.
+- Security.
+- Staff.
+- Audit Logs.
+- Settings.
+
+Use a compact professional top bar.
+
+## 10.3 Admin dashboard
+
+Display:
+
+- Customer count.
+- QR identities.
+- Active profiles.
+- New orders.
+- Payment status.
+- Support tickets.
+- Security alerts.
+- Recent actions.
+
+Use restrained charts.
+
+Tables should support:
+
+- Search.
+- Filters.
+- Sorting.
+- Pagination.
+- Row actions.
+
+## 10.4 Admin states
+
+Every page should have:
+
+- Loading state.
+- Empty state.
+- Success state.
+- Error state.
+- Permission-denied state.
+- Confirmation modal.
+
+## 10.5 Permission-aware UI
+
+A staff member should only see actions they are authorized to perform.
+
+However, backend permissions must independently enforce the same restrictions.
+
+Do not depend on frontend hiding.
+
+## 10.6 Audit history
+
+Use a searchable event table.
+
+Display:
+
+- Event.
+- Actor.
+- Action.
+- Timestamp.
+- Result.
+
+Hide unnecessary sensitive information.
+
+---
+
+# 11. ANIMATION SYSTEM — COMPONENT LEVEL
+
+Create an intentional motion language.
+
+## 11.1 Navigation animations
+
+- Smooth sticky transition.
+- Active link underline.
+- Hover colour change.
+- Dropdown reveal.
+- Animated mobile menu.
+
+## 11.2 Buttons
+
+- Subtle hover lift.
+- Background transition.
+- Small directional arrow movement.
+- Press feedback.
+- Loading spinner.
+- Success state.
+
+Avoid dramatic bouncing.
+
+## 11.3 Cards
+
+- Subtle elevation.
+- Shadow transition.
+- Border colour change.
+- Gentle image movement.
+- Staggered entrance.
+
+## 11.4 Modals
+
+- Fade background.
+- Smooth modal scale.
+- Controlled blur.
+- Accessible close transition.
+
+Do not animate dialogs so slowly that users wait to use them.
+
+## 11.5 Tabs
+
+- Smooth active indicator.
+- Content crossfade.
+- Preserve understandable navigation.
+
+## 11.6 Forms
+
+- Clear focus states.
+- Animated validation feedback.
+- Inline errors.
+- Loading state.
+- Success confirmation.
+
+Never communicate validation errors only through colour or animation.
+
+## 11.7 QR status
+
+When status changes:
+
+- Update status indicator.
+- Animate status transition.
+- Show clear success message.
+- Refresh public preview when appropriate.
+
+Never display a successful status until the backend confirms it.
+
+---
+
+# 12. PAGE TRANSITIONS
+
+Implement smooth application navigation.
+
+Examples:
+
+- Marketing to login.
+- Login to dashboard.
+- Dashboard to QR details.
+- QR details to privacy settings.
+- Admin list to order details.
+
+Use subtle transitions.
+
+Avoid animating every entire page with large moving effects.
+
+Respect browser history.
+
+Never interrupt navigation with unnecessary animations.
+
+---
+
+# 13. 3D AND ANIMATION PERFORMANCE RULES
+
+High quality is important, but performance is equally important.
+
+## 13.1 Desktop
+
+Use full 3D scenes where appropriate.
+
+Maintain stable frame rates on ordinary modern laptops.
+
+## 13.2 Mobile
+
+Use optimized 3D models and reduced effects.
+
+Allow lightweight CSS-based visual alternatives.
+
+Do not force expensive 3D rendering on low-powered mobile devices.
+
+## 13.3 Lazy loading
+
+Lazy-load noncritical 3D scenes and large media.
+
+The first meaningful content must not wait for a huge 3D asset.
+
+## 13.4 Reduced motion
+
+Respect prefers-reduced-motion.
+
+Provide static alternatives.
+
+Disable parallax and nonessential motion where requested.
+
+## 13.5 Failure handling
+
+If WebGL is unavailable:
+
+- Show a designed static scene.
+- Preserve page layout.
+- Preserve product explanation.
+- Keep all functionality usable.
+
+Do not render a black empty area.
+
+## 13.6 Asset optimization
+
+Use:
+
+- Compressed textures.
+- Optimized 3D models.
+- Appropriate geometry.
+- Lazy loading.
+- Reusable assets.
+- Responsive image sizes.
+
+Avoid excessively large models.
+
+---
+
+# 14. RESPONSIVE DESIGN SPECIFICATION
+
+Test every page.
+
+### Large desktop
+
+- Spacious layouts.
+- Complete hero scene.
+- Large product compositions.
+- Wide dashboard.
+
+### Standard laptop
+
+- Balanced two-column layouts.
+- Compact dashboard sidebar.
+- Proper text widths.
+
+### Tablet
+
+- Reduced visual complexity.
+- Reorganized cards.
+- Collapsible navigation.
+- Touch-friendly interaction.
+
+### Mobile
+
+- Single-column content.
+- Readable typography.
+- Compact navigation.
+- Simplified 3D.
+- Full-width action buttons where appropriate.
+- Large touch targets.
+- No horizontal overflow.
+
+The public scanner page must receive special mobile attention.
+
+---
+
+# 15. UX QUALITY REQUIREMENTS
+
+Design the complete interaction flow.
+
+## Forms
+
+- Logical grouping.
+- Short labels.
+- Clear helper text.
+- Inline validation.
+- Proper errors.
+- Save confirmation.
+- Unsaved changes warning.
+
+## Tables
+
+- Search.
+- Filter.
+- Sort.
+- Pagination.
+- Empty states.
+- Responsive handling.
+
+## Empty states
+
+Do not leave blank white areas.
+
+Examples:
+
+"No QR identities yet."
+
+"Create your first identity to get started."
+
+Provide an appropriate action.
+
+## Loading states
+
+Use skeletons where helpful.
+
+Avoid spinners everywhere.
+
+## Error states
+
+Explain the problem in accessible language.
+
+Include recovery actions.
+
+## Success states
+
+Show clear confirmation.
+
+Never fake success.
+
+## Destructive operations
+
+For:
+
+- Deleting a profile.
+- Revoking a QR.
+- Removing a family member.
+- Removing a caregiver.
+- Deleting an account.
+
+Provide clear confirmation and consequences.
+
+---
+
+# 16. DESIGN SYSTEM AND COMPONENT ARCHITECTURE
+
+Create reusable design components.
+
+Suggested components:
+
+GLOBAL:
+- Navbar.
+- Footer.
+- Button.
+- IconButton.
+- Badge.
+- Tooltip.
+- Modal.
+- Drawer.
+- Toast.
+- Tabs.
+- Dropdown.
+- SearchBox.
+
+PUBLIC WEBSITE:
+- HeroScene.
+- FloatingProduct.
+- ScanDemo.
+- FeatureSection.
+- ProductShowcase.
+- PrivacyShowcase.
+- FamilyShowcase.
+- Testimonial.
+- FAQAccordion.
+
+DASHBOARD:
+- DashboardLayout.
+- Sidebar.
+- TopBar.
+- MetricCard.
+- QRIdentityCard.
+- StatusBadge.
+- ActivityTimeline.
+- PrivacyField.
+- PermissionCard.
+- EmptyState.
+- DataTable.
+
+QR:
+- QRPreview.
+- QRStatus.
+- QRCustomizer.
+- PublicProfilePreview.
+- ScanTimeline.
+
+ADMIN:
+- AdminLayout.
+- AdminSidebar.
+- AdminHeader.
+- AdminMetric.
+- AdminTable.
+- AdminFilters.
+- AuditLogTable.
+- PermissionGate.
+
+PUBLIC SCANNER:
+- ScanPageLayout.
+- FoundItemActions.
+- EmergencyProfile.
+- SecureContactButton.
+
+Use shared components where appropriate.
+
+Avoid duplicating design and interaction logic.
+
+---
+
+# 17. REQUIRED ROUTES AND PAGE COVERAGE
+
+Implement the correct interface for every existing application route.
+
+Public:
+
+- /
+- /products
+- /how-it-works
+- /family-safety
+- /privacy
+- /security
+- /contact
+- /login
+- /register
+
+Customer:
+
+- /dashboard
+- /dashboard/qrs
+- /dashboard/qrs/[id]
+- /dashboard/qrs/[id]/customize
+- /dashboard/qrs/[id]/privacy
+- /dashboard/items
+- /dashboard/family
+- /dashboard/emergency
+- /dashboard/scans
+- /dashboard/lost-found
+- /dashboard/recovery
+- /dashboard/messages
+- /dashboard/notifications
+- /dashboard/settings
+- /dashboard/security
+- /dashboard/privacy
+
+Public scanner:
+
+- /s/[token]
+- /s/[token]/found
+- /s/[token]/message
+
+Admin:
+
+- /admin/login
+- /admin
+- /admin/customers
+- /admin/qrs
+- /admin/products
+- /admin/orders
+- /admin/payments
+- /admin/support
+- /admin/security
+- /admin/staff
+- /admin/audit-logs
+- /admin/settings
+
+Adapt routes to the current project's routing architecture.
+
+Do not create duplicate pages if equivalent routes already exist.
+
+Ensure all routes render correctly and have proper access restrictions.
+
+---
+
+# 18. DESIGN REFERENCE AND VISUAL RESEARCH
+
+Before designing, study high-quality modern interfaces for inspiration.
+
+Study broad design patterns from:
+
+- Apple product websites.
+- Linear.
+- Stripe.
+- Raycast.
+- Framer.
+- Vercel.
+- Modern premium SaaS dashboards.
+
+Use them for visual and interaction inspiration only.
+
+Do not copy their layouts or branding.
+
+Create an original product identity.
+
+If browser access is available, inspect current examples of:
+
+- Scroll storytelling websites.
+- Three-dimensional product landing pages.
+- Premium SaaS dashboards.
+- Sophisticated navigation interactions.
+- Interactive privacy controls.
+
+Do not waste development time collecting references instead of building.
+
+---
+
+# 19. IMPLEMENTATION RULES FOR CLAUDE CODE
+
+1. Inspect the project before modifying code.
+2. Preserve existing backend functionality.
+3. Preserve existing database integration.
+4. Preserve existing authentication.
+5. Do not break permission logic.
+6. Use actual data where available.
+7. Do not replace functional pages with static mocks.
+8. Do not create fake backend functionality.
+9. Do not expose hidden customer data.
+10. Do not create inaccessible animations.
+11. Do not make essential actions depend on animation completion.
+12. Do not make desktop-only interfaces.
+13. Do not render empty 3D canvases.
+14. Do not introduce unnecessary dependencies.
+15. Do not allow console errors.
+16. Do not allow layout overflow.
+17. Do not introduce animation memory leaks.
+18. Do not break direct route loading.
+19. Do not remove working functionality.
+20. Maintain a consistent design system.
+
+## Before implementation
+
+Inspect:
+
+- Existing pages.
+- Components.
+- Global styles.
+- Tailwind configuration.
+- Existing design tokens.
+- Dependencies.
+- Routing.
+- Existing animation libraries.
+- Existing 3D implementation.
+
+Then create:
+
+UI_DESIGN_SYSTEM.md
+
+ANIMATION_GUIDE.md
+
+PAGE_DESIGN_CHECKLIST.md
+
+Update these during development.
+
+---
+
+# 20. IMPLEMENTATION SEQUENCE
+
+Do not randomly animate components before establishing the layout.
+
+PHASE 1:
+- Inspect code.
+- Establish design system.
+- Establish typography.
+- Establish colour tokens.
+- Establish spacing.
+
+PHASE 2:
+- Create public navigation.
+- Create homepage structure.
+- Implement homepage visual hierarchy.
+- Create responsive layout.
+
+PHASE 3:
+- Implement the primary 3D hero scene.
+- Create product assets.
+- Implement 3D interactions.
+- Optimize rendering.
+
+PHASE 4:
+- Implement scroll storytelling.
+- Implement GSAP ScrollTrigger where appropriate.
+- Implement sticky sections.
+- Implement parallax.
+- Implement transitions.
+
+PHASE 5:
+- Complete product sections.
+- Implement interactive QR demonstration.
+- Implement privacy demonstration.
+- Implement family experience.
+
+PHASE 6:
+- Redesign customer dashboard.
+- Complete navigation.
+- Redesign QR cards.
+- Implement QR detail pages.
+- Implement customization studio.
+- Implement privacy center.
+
+PHASE 7:
+- Redesign public QR scanning pages.
+- Optimize mobile usability.
+- Add appropriate minimal interaction feedback.
+
+PHASE 8:
+- Design password-protected admin login.
+- Design admin dashboard.
+- Design operational tables.
+- Design security and audit screens.
+
+PHASE 9:
+- Implement page-level transitions.
+- Add micro-interactions.
+- Add loading/empty/error states.
+- Add responsive behavior.
+
+PHASE 10:
+- Performance optimization.
+- Accessibility review.
+- Browser testing.
+- Motion testing.
+- Visual regression checks.
+
+After every phase, run the application and inspect the actual rendered result.
+
+---
+
+# 21. VISUAL QUALITY ASSURANCE
+
+Do not consider the design complete merely because the code compiles.
+
+Use the browser and screenshots where available.
+
+Inspect:
+
+- Hero composition.
+- Typography.
+- Spacing.
+- 3D alignment.
+- Scroll transitions.
+- Responsive layouts.
+- Dashboard hierarchy.
+- Admin tables.
+- QR privacy editor.
+- Public scan experience.
+
+Test:
+
+- Desktop.
+- Tablet.
+- Mobile.
+- Different screen widths.
+- Direct route navigation.
+- Scroll up.
+- Scroll down.
+- Reduced motion.
+- No WebGL.
+- Loading.
+- Error states.
+
+Fix visual issues rather than documenting them as acceptable.
+
+Check:
+
+- No overlapping text.
+- No clipped buttons.
+- No horizontal scrollbar.
+- No broken sticky positioning.
+- No flickering 3D scene.
+- No animation that blocks scrolling.
+- No unreadable text over backgrounds.
+
+---
+
+# 22. FINAL DESIGN QUALITY TARGET
+
+The final product must feel:
+
+PREMIUM:
+The visual language should look professionally art-directed.
+
+FUTURISTIC:
+Use intelligent 3D elements, depth, subtle holographic visuals and modern interactions.
+
+CINEMATIC:
+The homepage should have compelling scroll storytelling.
+
+INTERACTIVE:
+Hover, click, scroll and navigation should feel responsive and intentional.
+
+TRUSTWORTHY:
+Privacy controls and emergency experiences must remain calm and clear.
+
+FUNCTIONAL:
+The design must never replace actual software behavior with animations.
+
+ACCESSIBLE:
+The website must remain usable by different users and devices.
+
+FAST:
+The interface must load quickly, particularly the public scanner.
+
+CONSISTENT:
+All application areas must share a common design language.
+
+---
+
+# FINAL DIRECTIVE
+
+Start by inspecting the existing project.
+
+Understand the actual functionality before redesigning the frontend.
+
+Then build the complete UI and UX directly inside the repository.
+
+Do not just redesign the homepage.
+
+Do not just add a few animations.
+
+Do not simply add a Three.js object to the hero and declare the website futuristic.
+
+Create a coordinated premium experience across the entire application.
+
+The homepage should deliver a cinematic 3D first impression.
+
+Scrolling should reveal an intentional visual story.
+
+The customer dashboard should feel like a high-end commercial SaaS product.
+
+The QR scan page should be extremely clear and fast.
+
+The privacy editor should be intuitive and beautiful.
+
+The admin panel should feel like sophisticated enterprise software.
+
+Every animation must support the product experience.
+
+Every component must have a consistent design system.
+
+Every important feature must remain functional.
+
+**BUILD THE ACTUAL WEBSITE UI. IMPLEMENT THE 3D SCENES. IMPLEMENT THE SCROLL ANIMATIONS. IMPLEMENT THE INTERACTIONS. TEST THE RESPONSIVE EXPERIENCE. DO NOT STOP AFTER WRITING A DESIGN PLAN.**

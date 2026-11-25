@@ -1,0 +1,520 @@
+'use client'
+
+import { useState } from 'react'
+import { motion } from 'framer-motion'
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LoaderCircle,
+  MessagesSquare,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { apiPost } from '@/lib/use-api'
+import { useAppStore, type SessionUser } from '@/store/app-store'
+import { BrandWordmark } from '@/components/shared/brand-mark'
+import { EASE_OUT } from '@/components/shared/reveal'
+
+interface AuthResponse {
+  user: SessionUser
+}
+
+type Mode = 'signin' | 'register'
+
+const PROMISES = [
+  {
+    icon: ShieldCheck,
+    title: 'Server-side privacy enforcement',
+    text: 'Hidden fields are stripped on our servers - never merely hidden in the browser.',
+  },
+  {
+    icon: Zap,
+    title: 'Instant scan alerts',
+    text: 'Know the moment a QR of yours is scanned, wherever you are.',
+  },
+  {
+    icon: MessagesSquare,
+    title: 'Anonymous finder chat',
+    text: 'Coordinate returns without ever exposing your phone number.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Family-grade control',
+    text: 'Per-member permissions, guardian approvals and elder-friendly pages.',
+  },
+]
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export default function AuthPanel() {
+  return (
+    <div className="grid min-h-screen bg-background lg:grid-cols-[1.05fr_1fr]">
+      {/* Brand panel */}
+      <div className="surface-night relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand/15 blur-3xl" />
+          <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-cyan/10 blur-3xl" />
+        </div>
+
+        <div className="relative">
+          <BrandWordmark
+            markClassName="h-8 w-8 text-white"
+            textClassName="text-xl font-semibold text-white"
+          />
+        </div>
+
+        <div className="relative max-w-md">
+          <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-white xl:text-[2.75rem]">
+            One QR. Everything connected.
+            <span className="block text-brand">Nothing over-shared.</span>
+          </h1>
+          <ul className="mt-10 space-y-5">
+            {PROMISES.map((p) => (
+              <li key={p.title} className="flex gap-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-brand">
+                  <p.icon className="size-4.5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-white">{p.title}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-white/55">{p.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <p className="relative flex items-center gap-2 text-xs text-white/40">
+          <span className="h-1.5 w-1.5 rounded-full bg-good" />
+          Made in India · Privacy enforced on our servers
+        </p>
+      </div>
+
+      {/* Form card */}
+      <div className="flex items-center justify-center px-4 py-10 sm:px-6 lg:px-10">
+        <AuthCard />
+      </div>
+    </div>
+  )
+}
+
+function AuthCard() {
+  const [mode, setMode] = useState<Mode>('signin')
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: EASE_OUT }}
+      className="w-full max-w-md"
+    >
+      <div className="mb-6 lg:hidden">
+        <BrandWordmark />
+      </div>
+
+      <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
+        Welcome to QRSafe
+      </h2>
+      <p className="mt-1.5 text-sm text-ink-soft">
+        Sign in to manage your identities, or create an account in under a minute.
+      </p>
+
+      <Tabs
+        value={mode}
+        onValueChange={(v) => setMode(v as Mode)}
+        className="mt-7"
+      >
+        <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-secondary p-1">
+          <TabsTrigger
+            value="signin"
+            className="h-9 rounded-lg text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-sm"
+          >
+            Sign in
+          </TabsTrigger>
+          <TabsTrigger
+            value="register"
+            className="h-9 rounded-lg text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-sm"
+          >
+            Create account
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="signin" className="mt-6">
+          <SignInForm />
+        </TabsContent>
+        <TabsContent value="register" className="mt-6">
+          <RegisterForm />
+        </TabsContent>
+      </Tabs>
+
+      <DemoHint onUseDemo={() => setMode('signin')} />
+    </motion.div>
+  )
+}
+
+function PasswordInput({
+  id,
+  value,
+  onChange,
+  autoComplete,
+}: {
+  id: string
+  value: string
+  onChange: (v: string) => void
+  autoComplete?: string
+}) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <div className="relative">
+      <Input
+        id={id}
+        type={visible ? 'text' : 'password'}
+        className="h-11 pr-11"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={autoComplete}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? 'Hide password' : 'Show password'}
+        className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-secondary hover:text-ink"
+      >
+        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </div>
+  )
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null
+  return (
+    <p role="alert" className="text-[11px] font-medium text-danger-soft">
+      {message}
+    </p>
+  )
+}
+
+function SignInForm() {
+  const setUser = useAppStore((s) => s.setUser)
+  const navigate = useAppStore((s) => s.navigate)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const submit = async () => {
+    setFormError(null)
+    const next: { email?: string; password?: string } = {}
+    if (!EMAIL_RE.test(email.trim())) next.email = 'Enter a valid email address'
+    if (password.length === 0) next.password = 'Password is required'
+    setErrors(next)
+    if (Object.keys(next).length > 0) return
+
+    setLoading(true)
+    try {
+      const data = await apiPost<AuthResponse>('/api/auth/login', {
+        email: email.trim(),
+        password,
+      })
+      setUser(data.user)
+      toast.success(`Welcome back, ${data.user.name}`)
+      navigate('dashboard')
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Could not sign you in. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void submit()
+      }}
+    >
+      <div className="space-y-1.5">
+        <Label htmlFor="si-email" className="text-xs font-medium text-ink">
+          Email
+        </Label>
+        <Input
+          id="si-email"
+          type="email"
+          className="h-11"
+          placeholder="you@example.in"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            setErrors((x) => ({ ...x, email: undefined }))
+          }}
+          autoComplete="email"
+        />
+        <FieldError message={errors.email} />
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <Label htmlFor="si-password" className="text-xs font-medium text-ink">
+            Password
+          </Label>
+        </div>
+        <PasswordInput
+          id="si-password"
+          value={password}
+          onChange={(v) => {
+            setPassword(v)
+            setErrors((x) => ({ ...x, password: undefined }))
+          }}
+          autoComplete="current-password"
+        />
+        <FieldError message={errors.password} />
+      </div>
+
+      {formError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-danger-soft/40 bg-danger-soft/10 px-3 py-2 text-xs font-medium text-danger-soft"
+        >
+          {formError}
+        </p>
+      )}
+
+      <Button
+        type="submit"
+        disabled={loading}
+        className="h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+      >
+        {loading ? (
+          <>
+            <LoaderCircle className="size-4 animate-spin" />
+            Signing in...
+          </>
+        ) : (
+          <>
+            Sign in
+            <ArrowRight className="size-4" />
+          </>
+        )}
+      </Button>
+    </form>
+  )
+}
+
+function RegisterForm() {
+  const setUser = useAppStore((s) => s.setUser)
+  const navigate = useAppStore((s) => s.navigate)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [phone, setPhone] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [errors, setErrors] = useState<{
+    name?: string
+    email?: string
+    password?: string
+    phone?: string
+  }>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const submit = async () => {
+    setFormError(null)
+    const next: typeof errors = {}
+    if (name.trim().length < 2) next.name = 'Your full name is required'
+    if (!EMAIL_RE.test(email.trim())) next.email = 'Enter a valid email address'
+    if (password.length < 8) next.password = 'Use at least 8 characters'
+    if (phone.trim() && phone.replace(/\D/g, '').length < 10)
+      next.phone = 'Enter a 10-digit number or leave this empty'
+    setErrors(next)
+    if (Object.keys(next).length > 0) return
+
+    setLoading(true)
+    try {
+      const data = await apiPost<AuthResponse>('/api/auth/register', {
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        phone: phone.trim(),
+        marketingConsent: consent,
+      })
+      setUser(data.user)
+      toast.success(`Welcome to QRSafe, ${data.user.name.split(' ')[0]}`)
+      navigate('dashboard')
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Could not create your account. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void submit()
+      }}
+    >
+      <div className="space-y-1.5">
+        <Label htmlFor="rg-name" className="text-xs font-medium text-ink">
+          Full name
+        </Label>
+        <Input
+          id="rg-name"
+          className="h-11"
+          placeholder="Aarav Sharma"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value)
+            setErrors((x) => ({ ...x, name: undefined }))
+          }}
+          autoComplete="name"
+        />
+        <FieldError message={errors.name} />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="rg-email" className="text-xs font-medium text-ink">
+          Email
+        </Label>
+        <Input
+          id="rg-email"
+          type="email"
+          className="h-11"
+          placeholder="you@example.in"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            setErrors((x) => ({ ...x, email: undefined }))
+          }}
+          autoComplete="email"
+        />
+        <FieldError message={errors.email} />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="rg-password" className="text-xs font-medium text-ink">
+          Password
+        </Label>
+        <PasswordInput
+          id="rg-password"
+          value={password}
+          onChange={(v) => {
+            setPassword(v)
+            setErrors((x) => ({ ...x, password: undefined }))
+          }}
+          autoComplete="new-password"
+        />
+        <p className="text-[11px] text-ink-soft">Minimum 8 characters.</p>
+        <FieldError message={errors.password} />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="rg-phone" className="text-xs font-medium text-ink">
+          Phone <span className="font-normal text-ink-soft">(optional)</span>
+        </Label>
+        <Input
+          id="rg-phone"
+          inputMode="tel"
+          className="h-11"
+          placeholder="10-digit mobile"
+          value={phone}
+          onChange={(e) => {
+            setPhone(e.target.value)
+            setErrors((x) => ({ ...x, phone: undefined }))
+          }}
+          autoComplete="tel"
+        />
+        <FieldError message={errors.phone} />
+      </div>
+
+      <label className="flex items-start gap-2.5 rounded-xl bg-secondary/70 px-3.5 py-3">
+        <Checkbox
+          checked={consent}
+          onCheckedChange={(v) => setConsent(v === true)}
+          aria-label="Receive product updates"
+          className="mt-0.5"
+        />
+        <span className="text-xs leading-relaxed text-ink-soft">
+          Send me product updates and safety tips. You can unsubscribe at any
+          time.
+        </span>
+      </label>
+
+      {formError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-danger-soft/40 bg-danger-soft/10 px-3 py-2 text-xs font-medium text-danger-soft"
+        >
+          {formError}
+        </p>
+      )}
+
+      <Button
+        type="submit"
+        disabled={loading}
+        className="h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+      >
+        {loading ? (
+          <>
+            <LoaderCircle className="size-4 animate-spin" />
+            Creating account...
+          </>
+        ) : (
+          <>
+            Create account
+            <ArrowRight className="size-4" />
+          </>
+        )}
+      </Button>
+    </form>
+  )
+}
+
+function DemoHint({ onUseDemo }: { onUseDemo: () => void }) {
+  const setEmailAndFill = () => {
+    const emailInput = document.getElementById('si-email') as HTMLInputElement | null
+    const pwInput = document.getElementById('si-password') as HTMLInputElement | null
+    if (emailInput && pwInput) {
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        'value',
+      )?.set
+      setter?.call(emailInput, 'demo@qrsafe.in')
+      emailInput.dispatchEvent(new Event('input', { bubbles: true }))
+      setter?.call(pwInput, 'Demo@12345')
+      pwInput.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    onUseDemo()
+  }
+
+  return (
+    <div className="mt-6 flex items-start gap-3 rounded-2xl border border-brand/25 bg-mint/60 px-4 py-3.5">
+      <Sparkles className="mt-0.5 size-4 shrink-0 text-brand-strong" />
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-ink">Try the demo</p>
+        <p className="mt-0.5 font-mono text-[11px] leading-relaxed text-ink-soft">
+          demo@qrsafe.in / Demo@12345
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={setEmailAndFill}
+        className="h-9 shrink-0 rounded-lg border-brand/40 bg-white text-xs font-semibold text-brand-strong hover:bg-mint"
+      >
+        Fill
+      </Button>
+    </div>
+  )
+}
