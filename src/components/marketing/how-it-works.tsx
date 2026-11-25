@@ -6,6 +6,7 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
   type MotionValue,
 } from 'framer-motion'
@@ -324,34 +325,58 @@ function PhoneStepScreen({
 
 /** Vertical step list - used on mobile and for reduced motion. */
 function MobileSteps({ className }: { className?: string }) {
+  const reduce = useReducedMotion()
+  const listRef = useRef<HTMLOListElement>(null)
+
+  // Scroll-linked progress: a brand line fills the dashed connector as the
+  // user scrolls through the step list.
+  const { scrollYProgress } = useScroll({
+    target: listRef,
+    offset: ['start 82%', 'end 55%'],
+  })
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28 })
+
   return (
-    <ol className={cn('mx-auto max-w-2xl space-y-0', className)}>
-      {STEPS.map((step, i) => {
-        const Icon = STEP_ICONS[i]
-        return (
-          <li key={step.n}>
-            <Reveal className="relative flex gap-4 pb-8 last:pb-0">
-              <div className="flex flex-col items-center">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-mint text-brand-strong">
-                  <Icon className="size-5" />
-                </span>
-                {i < STEPS.length - 1 && (
-                  <span className="mt-2 w-px flex-1 border-l border-dashed border-line" />
-                )}
-              </div>
-              <div className="pb-1 pt-1">
-                <p className="text-xs font-semibold tracking-wider text-brand-strong">
-                  STEP {step.n}
-                </p>
-                <h3 className="font-display mt-1 text-lg font-semibold tracking-tight text-ink">
-                  {step.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{step.copy}</p>
-              </div>
-            </Reveal>
-          </li>
-        )
-      })}
-    </ol>
+    <div className={cn('relative mx-auto max-w-2xl', className)}>
+      {!reduce && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-10 left-[21px] top-10 w-[2px] overflow-hidden"
+        >
+          <motion.div
+            style={{ scaleY: progress }}
+            className="h-full w-full origin-top rounded-full bg-brand"
+          />
+        </div>
+      )}
+      <ol ref={listRef} className="relative space-y-0">
+        {STEPS.map((step, i) => {
+          const Icon = STEP_ICONS[i]
+          return (
+            <li key={step.n}>
+              <Reveal className="relative flex gap-4 pb-8 last:pb-0" delay={i * 0.05}>
+                <div className="flex flex-col items-center">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-mint text-brand-strong">
+                    <Icon className="size-5" />
+                  </span>
+                  {i < STEPS.length - 1 && (
+                    <span className="mt-2 w-px flex-1 border-l border-dashed border-line" />
+                  )}
+                </div>
+                <div className="pb-1 pt-1">
+                  <p className="text-xs font-semibold tracking-wider text-brand-strong">
+                    STEP {step.n}
+                  </p>
+                  <h3 className="font-display mt-1 text-lg font-semibold tracking-tight text-ink">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{step.copy}</p>
+                </div>
+              </Reveal>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }

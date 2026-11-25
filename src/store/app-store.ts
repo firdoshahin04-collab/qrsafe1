@@ -18,6 +18,20 @@ export interface CartLine {
   price: number
   qty: number
   icon?: string
+  image?: string
+  details?: Record<string, string>
+}
+
+/**
+ * Stable identity for a cart line: one product can appear multiple times
+ * when it carries different customisation payloads.
+ */
+export function cartLineKey(line: Pick<CartLine, 'productId' | 'details'>): string {
+  return `${line.productId}::${JSON.stringify(line.details ?? null)}`
+}
+
+function matchesLine(l: CartLine, productId: string, details?: Record<string, string>): boolean {
+  return l.productId === productId && JSON.stringify(l.details ?? null) === JSON.stringify(details ?? null)
 }
 
 interface AppState {
@@ -33,8 +47,8 @@ interface AppState {
   setUser: (u: SessionUser | null) => void
   setAuthReady: (ready: boolean) => void
   addToCart: (line: CartLine) => void
-  updateCartQty: (productId: string, qty: number) => void
-  removeFromCart: (productId: string) => void
+  updateCartQty: (productId: string, qty: number, details?: Record<string, string>) => void
+  removeFromCart: (productId: string, details?: Record<string, string>) => void
   clearCart: () => void
 }
 
@@ -62,25 +76,28 @@ export const useAppStore = create<AppState>((set, get) => ({
   setAuthReady: (ready) => set({ authReady: ready }),
 
   addToCart: (line) => {
-    const cart = [...get().cart]
-    const existing = cart.find((l) => l.productId === line.productId)
-    if (existing) existing.qty += line.qty
-    else cart.push(line)
+    // Merge quantities only when the product AND its customisation match.
+    const existing = get().cart.find((l) => matchesLine(l, line.productId, line.details))
+    const cart = existing
+      ? get().cart.map((l) =>
+          l === existing ? { ...l, qty: l.qty + line.qty } : l,
+        )
+      : [...get().cart, line]
     set({ cart })
     try {
       localStorage.setItem('qrsafe_cart', JSON.stringify(cart))
     } catch {}
   },
-  updateCartQty: (productId, qty) => {
+  updateCartQty: (productId, qty, details) => {
     const cart = get().cart
-      .map((l) => (l.productId === productId ? { ...l, qty: Math.max(1, qty) } : l))
+      .map((l) => (matchesLine(l, productId, details) ? { ...l, qty: Math.max(1, qty) } : l))
     set({ cart })
     try {
       localStorage.setItem('qrsafe_cart', JSON.stringify(cart))
     } catch {}
   },
-  removeFromCart: (productId) => {
-    const cart = get().cart.filter((l) => l.productId !== productId)
+  removeFromCart: (productId, details) => {
+    const cart = get().cart.filter((l) => !matchesLine(l, productId, details))
     set({ cart })
     try {
       localStorage.setItem('qrsafe_cart', JSON.stringify(cart))

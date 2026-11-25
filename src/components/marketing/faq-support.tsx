@@ -80,7 +80,7 @@ export default function FaqSupport() {
                 <AccordionItem
                   key={faq.q}
                   value={faq.q}
-                  className={i < FAQS.length - 1 ? 'border-line' : 'border-b-0'}
+                  className={`${i < FAQS.length - 1 ? 'border-line' : 'border-b-0'} rounded-xl px-2 transition-colors duration-300 hover:bg-mint/30`}
                 >
                   <AccordionTrigger className="py-5 text-left font-display text-[15px] font-semibold tracking-tight text-ink hover:no-underline hover:text-brand-strong">
                     {faq.q}

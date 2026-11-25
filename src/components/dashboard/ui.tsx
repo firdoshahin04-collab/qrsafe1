@@ -4,7 +4,21 @@ import { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { PackageSearch, Siren, UserRound, Luggage, PawPrint, Car } from 'lucide-react'
+import {
+  BadgeCheck,
+  Car,
+  ClipboardCheck,
+  Luggage,
+  Package,
+  PackageCheck,
+  PackageSearch,
+  PawPrint,
+  Siren,
+  Truck,
+  UserRound,
+  XCircle,
+  type LucideIcon,
+} from 'lucide-react'
 import { toast } from 'sonner'
 
 /* ------------------------------------------------------------------ */
@@ -252,10 +266,38 @@ export const TICKET_STATUS_TONE: Record<string, ChipTone> = {
 
 export const ORDER_STATUS_TONE: Record<string, ChipTone> = {
   PLACED: 'info',
-  PROCESSING: 'warn',
+  CONFIRMED: 'warn',
+  PACKED: 'brand',
   SHIPPED: 'brand',
   DELIVERED: 'good',
   CANCELLED: 'danger',
+}
+
+export const ORDER_STATUS_META: Record<string, { label: string; Icon: LucideIcon; message: string }> = {
+  PLACED: { label: 'Placed', Icon: ClipboardCheck, message: 'We have received your order' },
+  CONFIRMED: { label: 'Confirmed', Icon: BadgeCheck, message: 'Confirmed - being prepared' },
+  PACKED: { label: 'Packed', Icon: Package, message: 'Packed with care' },
+  SHIPPED: { label: 'Shipped', Icon: Truck, message: 'On the way' },
+  DELIVERED: { label: 'Delivered', Icon: PackageCheck, message: 'Delivered' },
+  CANCELLED: { label: 'Cancelled', Icon: XCircle, message: 'Cancelled' },
+}
+
+/** Large icon + label badge used in the order delivery tracker dialog. */
+export function StatusBadge({ status, className }: { status: string; className?: string }) {
+  const meta = ORDER_STATUS_META[status] ?? { label: status, Icon: Package, message: '' }
+  const tone = ORDER_STATUS_TONE[status] ?? 'neutral'
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold tracking-tight',
+        CHIP_TONES[tone],
+        className,
+      )}
+    >
+      <meta.Icon className="size-4" aria-hidden />
+      {meta.label}
+    </span>
+  )
 }
 
 export const PAYMENT_STATUS_TONE: Record<string, ChipTone> = {

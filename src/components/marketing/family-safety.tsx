@@ -69,10 +69,10 @@ const CARDS: MemberCard[] = [
 ]
 
 const ACCENTS: Record<MemberCard['accent'], string> = {
-  mint: 'bg-mint text-brand-strong',
-  warn: 'bg-warn/15 text-[#8a5a00]',
-  cyan: 'bg-cyan/15 text-[#0b6c85]',
-  soft: 'bg-accent text-accent-foreground',
+  mint: 'bg-gradient-to-br from-mint to-cyan/30 text-brand-strong',
+  warn: 'bg-gradient-to-br from-warn/25 to-warn/10 text-[#8a5a00]',
+  cyan: 'bg-gradient-to-br from-cyan/30 to-cyan/10 text-[#0b6c85]',
+  soft: 'bg-gradient-to-br from-accent to-mint text-accent-foreground',
 }
 
 const BENEFITS: Array<{ icon: LucideIcon; title: string; text: string }> = [
@@ -130,7 +130,7 @@ export default function FamilySafety() {
                 <Reveal key={card.key} delay={0.08 * i}>
                   <article
                     className={cn(
-                      'card-lift rounded-2xl border border-line bg-white p-5 transition-transform',
+                      'card-lift group rounded-2xl border border-line bg-white p-5 transition-transform',
                       card.rotate,
                       'lg:hover:rotate-0',
                     )}
@@ -138,7 +138,7 @@ export default function FamilySafety() {
                     <div className="flex items-center gap-3">
                       <span
                         className={cn(
-                          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110',
                           ACCENTS[card.accent],
                         )}
                       >
@@ -225,7 +225,7 @@ export default function FamilySafety() {
             {BENEFITS.map((b, i) => (
               <Reveal key={b.title} delay={0.1 + i * 0.06}>
                 <div className="flex gap-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-white text-brand">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-gradient-to-br from-mint to-white text-brand">
                     <b.icon className="size-4.5" />
                   </span>
                   <div>

@@ -81,13 +81,13 @@ export default function TrustSecurity() {
             <Reveal key={item.title} delay={0.06 * i} className={item.span}>
               <div
                 className={cn(
-                  'flex h-full rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-colors duration-300 hover:border-brand/40 hover:bg-white/[0.07]',
+                  'group flex h-full rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:bg-white/[0.07]',
                   item.large && 'gap-5 sm:flex-row sm:items-start',
                 )}
               >
                 <span
                   className={cn(
-                    'flex shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand',
+                    'flex shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand transition-all duration-300 group-hover:rotate-6 group-hover:scale-110 group-hover:bg-brand/25',
                     item.large ? 'h-12 w-12' : 'h-10 w-10',
                   )}
                 >

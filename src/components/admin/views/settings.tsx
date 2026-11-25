@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import { apiPatch, useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 import { useAdminSession } from '../context'
@@ -48,6 +49,8 @@ export default function SettingsView() {
       'site.name': s['site.name'] ?? '',
       'site.tagline': s['site.tagline'] ?? '',
       'site.supportEmail': s['site.supportEmail'] ?? '',
+      'site.announcement': s['site.announcement'] ?? '',
+      'site.announcement.enabled': toBool(s['site.announcement.enabled']),
     })
     setAccess({
       'registration.enabled': toBool(s['registration.enabled']),
@@ -56,6 +59,7 @@ export default function SettingsView() {
     setSystem({
       'maintenance.mode': toBool(s['maintenance.mode']),
       'status.message': s['status.message'] ?? '',
+      'inventory.lowStockThreshold': s['inventory.lowStockThreshold'] ?? '',
     })
   }, [data])
 
@@ -140,6 +144,32 @@ export default function SettingsView() {
               onChange={(e) => setSite((f) => ({ ...f, 'site.supportEmail': e.target.value }))}
               disabled={!canManage}
             />
+          </div>
+          <div className="space-y-3 md:col-span-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="site-announcement">Announcement banner</Label>
+              <Textarea
+                id="site-announcement"
+                value={String(site['site.announcement'] ?? '')}
+                onChange={(e) => setSite((f) => ({ ...f, 'site.announcement': e.target.value }))}
+                placeholder="e.g. Free shipping on all orders this week"
+                className="min-h-16"
+                disabled={!canManage}
+              />
+              <p className="text-xs text-ink-soft">Shown at the top of the public website.</p>
+            </div>
+            <div className="flex items-center justify-between rounded-lg border border-line px-3.5 py-3">
+              <div>
+                <Label htmlFor="announcement-toggle">Announcement enabled</Label>
+                <p className="text-xs text-ink-soft">Turn the banner on or off without editing its text.</p>
+              </div>
+              <Switch
+                id="announcement-toggle"
+                checked={site['site.announcement.enabled'] === true}
+                onCheckedChange={(checked) => setSite((f) => ({ ...f, 'site.announcement.enabled': checked }))}
+                disabled={!canManage}
+              />
+            </div>
           </div>
         </div>
         <div className="flex justify-end border-t border-line px-4 py-3">
@@ -233,6 +263,20 @@ export default function SettingsView() {
               disabled={!canManage}
             />
             <p className="text-xs text-ink-soft">Shown on the public status page while maintenance is active.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="low-stock-threshold">Low stock threshold</Label>
+            <Input
+              id="low-stock-threshold"
+              inputMode="numeric"
+              value={String(system['inventory.lowStockThreshold'] ?? '')}
+              onChange={(e) => setSystem((f) => ({ ...f, 'inventory.lowStockThreshold': e.target.value }))}
+              placeholder="10"
+              disabled={!canManage}
+            />
+            <p className="text-xs text-ink-soft">
+              Alert inventory when stock falls to this level or below.
+            </p>
           </div>
         </div>
         <div className="flex justify-end border-t border-line px-4 py-3">

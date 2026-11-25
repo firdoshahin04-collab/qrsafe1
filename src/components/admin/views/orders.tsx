@@ -1,11 +1,19 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { IndianRupee, Loader2, Package, Search, Undo2, X } from 'lucide-react'
+import { IndianRupee, Loader2, Package, Search, Truck, Undo2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -36,6 +44,12 @@ interface OrderItemRow {
   price: number
 }
 
+interface OrderEvent {
+  status: string
+  note?: string | null
+  createdAt: string
+}
+
 interface OrderRow {
   id: string
   ref: string
@@ -49,6 +63,9 @@ interface OrderRow {
   paymentRef: string | null
   notes: string | null
   shipping?: string
+  trackingCode?: string | null
+  carrier?: string | null
+  events?: OrderEvent[]
   createdAt: string
   items: OrderItemRow[]
 }
@@ -70,6 +87,13 @@ interface ShippingInfo {
 }
 
 const ORDER_FLOW = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED'] as const
+
+const CARRIERS = ['BlueDart', 'Delhivery', 'DTDC', 'Ekart', 'India Post', 'XpressBees']
+
+const EVENT_DOT: Record<string, string> = {
+  DELIVERED: 'bg-good',
+  CANCELLED: 'bg-warn',
+}
 
 const ORDER_STATUS_TONE: Record<string, string> = {
   PLACED: 'text-ink-soft',
@@ -114,6 +138,10 @@ function paymentChip(ps: string) {
   )
 }
 
+function eventTitle(status: string) {
+  return status.charAt(0) + status.slice(1).toLowerCase()
+}
+
 export default function OrdersView() {
   const { admin } = useAdminSession()
   const canManage = admin.permissions.includes('orders.manage')
@@ -151,26 +179,52 @@ export default function OrdersView() {
   const [refundAmount, setRefundAmount] = useState('')
   const [note, setNote] = useState('')
   const [cancelConfirm, setCancelConfirm] = useState(false)
+  const [trackOpen, setTrackOpen] = useState(false)
+  const [carrier, setCarrier] = useState('')
+  const [trackingCode, setTrackingCode] = useState('')
 
   function openOrder(o: OrderRow) {
     setSelected(o)
     setPaymentRef(o.paymentRef ?? '')
     setRefundAmount(String(o.total / 100))
     setNote(o.notes ?? '')
+    setCarrier(o.carrier ?? '')
+    setTrackingCode(o.trackingCode ?? '')
+    setTrackOpen(false)
   }
 
-  async function patchOrder(payload: Record<string, unknown>, successMessage: string) {
-    if (!selected) return
+  async function patchOrder(payload: Record<string, unknown>, successMessage: string): Promise<boolean> {
+    if (!selected) return false
     setBusy(true)
     try {
       const result = await apiPatch<{ order: OrderRow }>('/api/admin/orders', payload)
       if (result?.order) setSelected(result.order)
       toast.success(successMessage)
       refresh()
+      return true
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Action failed')
+      return false
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function submitTracking() {
+    if (!selected) return
+    const okDone = await patchOrder(
+      {
+        id: selected.id,
+        action: 'set_tracking',
+        carrier: carrier.trim() || undefined,
+        trackingCode: trackingCode.trim() || undefined,
+      },
+      'Tracking updated'
+    )
+    if (okDone) {
+      setTrackOpen(false)
+      setCarrier(carrier.trim())
+      setTrackingCode(trackingCode.trim())
     }
   }
 
@@ -355,6 +409,38 @@ export default function OrdersView() {
                 )}
               </section>
 
+              {/* Delivery tracking */}
+              <section aria-label="Delivery tracking">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Delivery tracking</h3>
+                <div className="space-y-3 rounded-xl border border-line p-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-ink">Carrier</span>
+                    <span className="text-[13px] text-ink-soft">{selected.carrier || 'Not set'}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-ink">Tracking code</span>
+                    <span className="font-mono text-xs text-ink-soft">{selected.trackingCode || 'Not set'}</span>
+                  </div>
+                  {canManage ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-9"
+                      disabled={busy}
+                      onClick={() => {
+                        setCarrier(selected.carrier ?? '')
+                        setTrackingCode(selected.trackingCode ?? '')
+                        setTrackOpen(true)
+                      }}
+                    >
+                      <Truck className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Update tracking
+                    </Button>
+                  ) : (
+                    <p className="text-xs text-ink-soft">Tracking updates require the Order Manager role.</p>
+                  )}
+                </div>
+              </section>
+
               {/* Fulfilment stepper */}
               <section aria-label="Fulfilment">
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Fulfilment</h3>
@@ -416,6 +502,44 @@ export default function OrdersView() {
                       <p className="text-xs text-ink-soft">Status updates require the Order Manager role.</p>
                     )}
                   </div>
+                )}
+              </section>
+
+              {/* Order timeline */}
+              <section aria-label="Order timeline">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Order timeline</h3>
+                {(selected.events ?? []).length === 0 ? (
+                  <p className="rounded-xl border border-dashed px-3.5 py-3 text-[13px] text-ink-soft">
+                    No events recorded for this order yet.
+                  </p>
+                ) : (
+                  <ol className="relative space-y-4 border-l border-line pl-5">
+                    {(selected.events ?? []).map((ev, i) => {
+                      const events = selected.events ?? []
+                      const isLatest = i === events.length - 1
+                      return (
+                        <li key={`${ev.status}-${ev.createdAt}-${i}`} className="relative">
+                          <span
+                            className={cn(
+                              'absolute -left-[25px] top-0.5 h-2.5 w-2.5 rounded-full ring-4 ring-background',
+                              EVENT_DOT[ev.status] ?? 'bg-brand'
+                            )}
+                            aria-hidden
+                          />
+                          <p className={cn('text-[13px]', isLatest ? 'font-semibold text-ink' : 'text-ink-soft')}>
+                            {eventTitle(ev.status)}
+                            {isLatest ? (
+                              <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-brand-strong">
+                                Latest
+                              </span>
+                            ) : null}
+                          </p>
+                          {ev.note ? <p className="mt-0.5 text-xs text-ink-soft">{ev.note}</p> : null}
+                          <p className="mt-0.5 text-[11px] text-ink-soft">{fmtDate(ev.createdAt)}</p>
+                        </li>
+                      )
+                    })}
+                  </ol>
                 )}
               </section>
 
@@ -532,6 +656,55 @@ export default function OrdersView() {
           ) : null}
         </SheetContent>
       </Sheet>
+
+      {/* Tracking dialog */}
+      <Dialog open={trackOpen} onOpenChange={(open) => { if (!busy) setTrackOpen(open) }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Update tracking</DialogTitle>
+            <DialogDescription>
+              Carrier and tracking code are shown to the customer with their order. Leave both empty to clear.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-1">
+            <div className="space-y-1.5">
+              <Label htmlFor="track-carrier">Carrier</Label>
+              <Input
+                id="track-carrier"
+                list="carrier-suggestions"
+                value={carrier}
+                onChange={(e) => setCarrier(e.target.value)}
+                placeholder="e.g. Delhivery"
+                className="h-9"
+              />
+              <datalist id="carrier-suggestions">
+                {CARRIERS.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="track-code">Tracking code</Label>
+              <Input
+                id="track-code"
+                value={trackingCode}
+                onChange={(e) => setTrackingCode(e.target.value)}
+                placeholder="e.g. D9876543210"
+                className="h-9 font-mono"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={busy} onClick={() => setTrackOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={submitTracking} disabled={busy}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
+              Save tracking
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={cancelConfirm}

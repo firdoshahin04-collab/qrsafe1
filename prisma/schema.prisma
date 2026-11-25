@@ -420,22 +420,23 @@ model Notification {
 // ============================================================
 
 model Product {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String
-  category    String // PERSONAL | LOST_ITEM | FAMILY | EMERGENCY_CARD | SENIOR | CHILD | CUSTOM
-  price       Int // paise (INR minor units)
-  compareAt   Int?
-  image       String? // data URL or icon key
-  icon        String   @default("qr-code")
-  features    String   @default("[]") // json
-  active      Boolean  @default(true)
-  stock       Int      @default(999)
-  includesQrs Int      @default(1)
-  sortOrder   Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  description   String
+  category      String // PERSONAL | LOST_ITEM | FAMILY | EMERGENCY_CARD | SENIOR | CHILD | CUSTOM
+  price         Int // paise (INR minor units)
+  compareAt     Int?
+  image         String? // data URL or icon key
+  icon          String   @default("qr-code")
+  features      String   @default("[]") // json
+  detailsSchema String   @default("[]") // json: customization form fields per product
+  active        Boolean  @default(true)
+  stock         Int      @default(999)
+  includesQrs   Int      @default(1)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   orderItems OrderItem[]
 }
@@ -454,10 +455,14 @@ model Order {
   paymentStatus  String   @default("PENDING") // PENDING | PAID | REFUNDED | FAILED
   paymentMethod  String   @default("UPI_MANUAL") // UPI_MANUAL | COD
   paymentRef     String?
+  trackingCode   String? // courier AWB / tracking id
+  carrier        String? // courier partner name
   shipping       String // json {name, phone, line1, line2, city, state, pincode}
   notes          String? // admin operational notes
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+
+  events OrderEvent[]
 
   @@index([userId])
   @@index([status])
@@ -472,8 +477,21 @@ model OrderItem {
   name      String
   qty       Int
   price     Int
+  details   String? // json: customer-filled customization details
 
   @@index([orderId])
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([createdAt])
 }
 
 // ============================================================

@@ -7,6 +7,8 @@ import {
   HeartHandshake,
   LifeBuoy,
   PackageCheck,
+  PackageMinus,
+  PackageX,
   QrCode,
   ShieldAlert,
   ShieldCheck,
@@ -39,6 +41,8 @@ interface OverviewData {
     revokedQrs: number
     orders: number
     pendingPayments: number
+    lowStock: number
+    outOfStock: number
     openTickets: number
     securityAlerts: number
     newReports: number
@@ -136,6 +140,22 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
           tone="default"
           hint={`${m.pendingPayments} payments pending`}
           onClick={() => onNavigate('orders')}
+        />
+        <MetricCard
+          label="Low stock"
+          value={m.lowStock}
+          icon={<PackageMinus className="h-4 w-4" aria-hidden />}
+          tone={m.lowStock > 0 ? 'warn' : 'good'}
+          hint="At or below threshold"
+          onClick={() => onNavigate('inventory')}
+        />
+        <MetricCard
+          label="Out of stock"
+          value={m.outOfStock}
+          icon={<PackageX className="h-4 w-4" aria-hidden />}
+          tone={m.outOfStock > 0 ? 'danger' : 'good'}
+          hint="Needs restocking"
+          onClick={() => onNavigate('inventory')}
         />
         <MetricCard
           label="Open tickets"

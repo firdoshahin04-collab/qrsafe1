@@ -28,6 +28,15 @@ export async function GET(req: NextRequest) {
 
   const since = new Date(Date.now() - 1000 * 60 * 60 * 24 * 180)
   const scans = await db.scanEvent.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true } })
+
+  // Stock health metrics: threshold is admin-configurable via system settings.
+  const thresholdRaw = (await db.systemSetting.findUnique({ where: { key: 'inventory.lowStockThreshold' } }))?.value
+  const thresholdNum = parseInt(thresholdRaw ?? '', 10)
+  const lowStockThreshold = Number.isNaN(thresholdNum) ? 20 : thresholdNum
+  const [lowStock, outOfStock] = await Promise.all([
+    db.product.count({ where: { stock: { gt: 0, lte: lowStockThreshold } } }),
+    db.product.count({ where: { stock: 0 } }),
+  ])
   const monthly = Array.from({ length: 6 }, (_, i) => {
     const d = new Date()
     d.setMonth(d.getMonth() - (5 - i))
@@ -53,6 +62,8 @@ export async function GET(req: NextRequest) {
       newReports,
       lostCases,
       recoveredCases,
+      lowStock,
+      outOfStock,
     },
     monthly,
     recentActions,

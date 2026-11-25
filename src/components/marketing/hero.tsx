@@ -12,6 +12,14 @@ const TRUST_CHIPS = [
   { icon: MapPin, label: 'Made for India' },
 ]
 
+const TRUST_MARQUEE = [
+  '10,000+ scans resolved',
+  'Made in India',
+  'Server-side privacy',
+  'No app needed to scan',
+  'Free to start',
+]
+
 export default function Hero() {
   const reduce = useReducedMotion()
 
@@ -21,78 +29,153 @@ export default function Hero() {
     transition: { duration: 0.55, delay: reduce ? 0 : delay, ease: EASE_OUT },
   })
 
+  const word = (i: number) => ({
+    initial: reduce ? (false as const) : ({ opacity: 0, y: '0.7em' } as const),
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.5, delay: reduce ? 0 : 0.12 + i * 0.05, ease: EASE_OUT },
+  })
+
   return (
     <section id="home" className="hero-mesh relative overflow-hidden">
       <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
 
       <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-16 pt-28 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-6 lg:px-8 lg:pb-24 lg:pt-36">
-        <div>
-          <motion.div {...enter(0)}>
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
-              Smart Identity Ecosystem
-            </span>
-          </motion.div>
+        <div className="relative">
+          {/* Slow animated gradient wash behind the headline (mint / cyan / brand) */}
+          {!reduce && (
+            <div className="pointer-events-none absolute -inset-x-10 -top-12 bottom-0" aria-hidden="true">
+              <motion.div
+                className="absolute -left-6 top-0 h-72 w-72 rounded-full bg-brand/20 blur-[90px]"
+                animate={{ x: [0, 30, -14, 0], y: [0, -18, 12, 0], scale: [1, 1.12, 0.96, 1] }}
+                transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <motion.div
+                className="absolute right-2 top-1/3 h-64 w-64 rounded-full bg-cyan/20 blur-[90px]"
+                animate={{ x: [0, -26, 14, 0], y: [0, 16, -12, 0], scale: [1, 0.94, 1.08, 1] }}
+                transition={{ duration: 19, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
+              />
+              <motion.div
+                className="absolute bottom-0 left-1/3 h-52 w-52 rounded-full bg-mint/70 blur-[80px]"
+                animate={{ x: [0, 18, -20, 0], y: [0, -12, 8, 0] }}
+                transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut', delay: 4 }}
+              />
+            </div>
+          )}
 
-          <motion.h1
-            {...enter(0.08)}
-            className="font-display mt-6 max-w-xl text-5xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-6xl"
-          >
-            Everything connected.
-            <br />
-            Your <span className="text-gradient">privacy protected.</span>
-          </motion.h1>
+          <div className="relative">
+            <motion.div {...enter(0)}>
+              <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
+                Smart Identity Ecosystem
+              </span>
+            </motion.div>
 
-          <motion.p
-            {...enter(0.16)}
-            className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft"
-          >
-            Give your belongings and emergency identity a smarter way to connect
-            people with the information that matters.
-          </motion.p>
-
-          <motion.div {...enter(0.24)} className="mt-8 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => scrollToId('products')}
-              className="group inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-white shadow-[0_14px_30px_-12px_rgba(18,184,166,0.7)] transition-colors hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            <motion.h1
+              {...enter(0.08)}
+              className="font-display mt-6 max-w-xl text-5xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-6xl"
             >
-              Explore the Platform
-              <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToId('how-it-works')}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-xl border border-line bg-white/80 px-6 text-sm font-semibold text-ink shadow-xs transition-colors hover:border-brand/40 hover:bg-mint/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              <span className="block">
+                {['Everything', 'connected.'].map((w, i) => (
+                  <motion.span key={w} {...word(i)} className="mr-[0.26em] inline-block will-change-transform">
+                    {w}
+                  </motion.span>
+                ))}
+              </span>
+              <span className="block">
+                <motion.span {...word(2)} className="mr-[0.26em] inline-block will-change-transform">
+                  Your
+                </motion.span>
+                <motion.span {...word(3)} className="text-gradient mr-[0.26em] inline-block will-change-transform">
+                  privacy
+                </motion.span>
+                <motion.span {...word(4)} className="text-gradient inline-block will-change-transform">
+                  protected.
+                </motion.span>
+              </span>
+            </motion.h1>
+
+            <motion.p
+              {...enter(0.16)}
+              className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft"
             >
-              See How It Works
-            </button>
-          </motion.div>
+              Give your belongings and emergency identity a smarter way to connect
+              people with the information that matters.
+            </motion.p>
 
-          <motion.div {...enter(0.32)} className="mt-7 flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mint text-brand-strong">
-              <ShieldCheck className="size-4.5" />
-            </span>
-            <p className="text-sm text-ink">
-              You decide exactly what a stranger sees{' '}
-              <span className="font-semibold">- nothing more.</span>
-            </p>
-          </motion.div>
-
-          <motion.ul
-            {...enter(0.4)}
-            className="mt-8 flex flex-wrap gap-2"
-            aria-label="Trust highlights"
-          >
-            {TRUST_CHIPS.map((chip) => (
-              <li
-                key={chip.label}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-3 py-1.5 text-xs font-medium text-ink-soft"
+            <motion.div {...enter(0.24)} className="mt-8 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => scrollToId('products')}
+                className="group inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-white shadow-[0_14px_30px_-12px_rgba(18,184,166,0.7)] transition-colors hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
-                <chip.icon className="size-3.5 text-brand" />
-                {chip.label}
-              </li>
-            ))}
-          </motion.ul>
+                Explore the Platform
+                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToId('how-it-works')}
+                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-xl border border-line bg-white/80 px-6 text-sm font-semibold text-ink shadow-xs transition-colors hover:border-brand/40 hover:bg-mint/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                See How It Works
+              </button>
+            </motion.div>
+
+            <motion.div {...enter(0.32)} className="mt-7 flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mint text-brand-strong">
+                <ShieldCheck className="size-4.5" />
+              </span>
+              <p className="text-sm text-ink">
+                You decide exactly what a stranger sees{' '}
+                <span className="font-semibold">- nothing more.</span>
+              </p>
+            </motion.div>
+
+            <motion.ul
+              {...enter(0.4)}
+              className="mt-8 flex flex-wrap gap-2"
+              aria-label="Trust highlights"
+            >
+              {TRUST_CHIPS.map((chip, i) => (
+                <motion.li
+                  key={chip.label}
+                  initial={reduce ? false : { opacity: 0, y: 10, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.45, delay: reduce ? 0 : 0.42 + i * 0.07, ease: EASE_OUT }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-3 py-1.5 text-xs font-medium text-ink-soft"
+                >
+                  <chip.icon className="size-3.5 text-brand" />
+                  {chip.label}
+                </motion.li>
+              ))}
+            </motion.ul>
+
+            {/* Infinite trust ticker */}
+            <motion.div {...enter(0.48)} className="mt-10">
+              <div
+                className="overflow-hidden rounded-2xl border border-line/80 bg-white/60 py-3.5 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
+                aria-label="Trust highlights ticker"
+              >
+                <motion.div
+                  className="flex w-max items-center"
+                  {...(reduce
+                    ? {}
+                    : {
+                        animate: { x: ['0%', '-50%'] },
+                        transition: { duration: 26, ease: 'linear', repeat: Infinity },
+                      })}
+                >
+                  {(reduce ? TRUST_MARQUEE : [...TRUST_MARQUEE, ...TRUST_MARQUEE]).map((t, i) => (
+                    <span
+                      key={`${t}-${i}`}
+                      className="inline-flex items-center gap-5 pr-5 text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft"
+                    >
+                      <span className="whitespace-nowrap">{t}</span>
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-brand/50" />
+                    </span>
+                  ))}
+                </motion.div>
+              </div>
+            </motion.div>
+          </div>
         </div>
 
         <motion.div

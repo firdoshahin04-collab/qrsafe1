@@ -17,7 +17,8 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { apiGet } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
-import { Reveal } from '@/components/shared/reveal'
+import { CountUp } from '@/components/shared/counter'
+import { EASE_OUT, Reveal } from '@/components/shared/reveal'
 import { QrPattern } from '@/components/shared/qr-pattern'
 import { cn } from '@/lib/utils'
 
@@ -37,6 +38,8 @@ const STAGES = [
 type StageKey = (typeof STAGES)[number]['key']
 
 export default function LostFound() {
+  const reduce = useReducedMotion()
+
   return (
     <section id="lost-found" className="scroll-mt-24 bg-secondary/60">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-28">
@@ -66,13 +69,24 @@ export default function LostFound() {
                 icon: CircleCheck,
                 text: 'Recovery cases are tracked until the item is back in your hands',
               },
-            ].map((item) => (
-              <li key={item.text} className="flex items-start gap-3 text-sm text-ink">
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-mint text-brand-strong">
+            ].map((item, i) => (
+              <motion.li
+                key={item.text}
+                initial={reduce ? false : { opacity: 0, x: -16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: '-72px' }}
+                transition={{
+                  duration: 0.5,
+                  delay: reduce ? 0 : 0.15 + i * 0.08,
+                  ease: EASE_OUT,
+                }}
+                className="flex items-start gap-3 rounded-xl border border-line bg-white p-3 text-sm text-ink shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_14px_30px_-18px_rgba(16,27,43,0.3)]"
+              >
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-mint to-cyan/30 text-brand-strong">
                   <item.icon className="size-4" />
                 </span>
                 {item.text}
-              </li>
+              </motion.li>
             ))}
           </ul>
           <TryDemoButton />
@@ -156,9 +170,9 @@ function StageCycle() {
         {STAGES.map((s, i) => (
           <div
             key={s.key}
-            className="flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3"
+            className="card-lift flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-mint font-display text-xs font-bold text-brand-strong">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-mint to-cyan/30 font-display text-xs font-bold text-brand-strong">
               {i + 1}
             </span>
             <p className="text-sm font-medium text-ink">{s.label}</p>
@@ -199,13 +213,15 @@ function StageCycle() {
 
       <div className="flex items-center gap-2" role="tablist" aria-label="Demo stages">
         {STAGES.map((s, i) => (
-          <button
+          <motion.button
             key={s.key}
             type="button"
             role="tab"
             aria-selected={i === stage}
             aria-label={s.label}
             onClick={() => setStage(i)}
+            whileHover={reduce ? undefined : { scale: 1.35 }}
+            whileTap={reduce ? undefined : { scale: 0.9 }}
             className={cn(
               'h-2.5 rounded-full transition-all duration-300',
               i === stage ? 'w-7 bg-brand' : 'w-2.5 bg-line hover:bg-brand/40',
@@ -327,7 +343,7 @@ function StageScreen({ stage }: { stage: StageKey }) {
         </p>
       </div>
       <div className="w-full rounded-xl bg-secondary px-3 py-2.5 text-[11px] font-medium text-ink-soft">
-        Time from report to reunion: 26 hours
+        Time from report to reunion: <CountUp to={26} suffix=" hours" duration={1.1} />
       </div>
     </div>
   )

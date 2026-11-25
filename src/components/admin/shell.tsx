@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import {
   BarChart3,
+  Boxes,
   ClipboardList,
   History,
   LayoutDashboard,
@@ -24,12 +25,14 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { apiDelete, clearSessionToken } from '@/lib/use-api'
+import { PERMISSIONS } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import { AdminSession, useAdminSession } from './context'
 import OverviewView from './views/overview'
 import CustomersView from './views/customers'
 import QrsView from './views/qrs'
 import ProductsView from './views/products'
+import InventoryView from './views/inventory'
 import OrdersView from './views/orders'
 import PaymentsView from './views/payments'
 import SupportView from './views/support'
@@ -44,6 +47,7 @@ export type AdminViewKey =
   | 'customers'
   | 'qrs'
   | 'products'
+  | 'inventory'
   | 'orders'
   | 'payments'
   | 'support'
@@ -67,6 +71,7 @@ const NAV: NavItem[] = [
   { key: 'customers', label: 'Customers', icon: Users, permission: 'customers.view', group: 'Operate' },
   { key: 'qrs', label: 'QR Identities', icon: QrCode, permission: 'qrs.view', group: 'Operate' },
   { key: 'products', label: 'Products', icon: Package, permission: 'products.view', group: 'Operate' },
+  { key: 'inventory', label: 'Inventory', icon: Boxes, permission: PERMISSIONS.PRODUCTS_VIEW, group: 'Operate' },
   { key: 'orders', label: 'Orders', icon: ClipboardList, permission: 'orders.view', group: 'Operate' },
   { key: 'payments', label: 'Payments', icon: Wallet, permission: 'payments.view', group: 'Operate' },
   { key: 'support', label: 'Support', icon: LifeBuoy, permission: 'support.view', group: 'Operate' },
@@ -83,6 +88,7 @@ const VIEW_TITLES: Record<AdminViewKey, string> = {
   customers: 'Customers',
   qrs: 'QR Identities',
   products: 'Products',
+  inventory: 'Inventory',
   orders: 'Orders',
   payments: 'Payments',
   support: 'Support',
@@ -124,6 +130,8 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
         return <QrsView />
       case 'products':
         return <ProductsView />
+      case 'inventory':
+        return <InventoryView />
       case 'orders':
         return <OrdersView />
       case 'payments':

@@ -1,11 +1,13 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Loader2, PackageOpen, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ChevronDown, Loader2, PackageOpen, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   Dialog,
   DialogContent,
@@ -30,6 +32,27 @@ import { cn } from '@/lib/utils'
 import { useAdminSession } from '../context'
 import { AdminPageHeader, ConfirmDialog, fmtINR, LoadError, TableSkeleton } from '../kit'
 
+export interface DetailField {
+  label: string
+  key: string
+  type: 'text' | 'tel' | 'number' | 'select' | 'textarea' | 'date'
+  required?: boolean
+  placeholder?: string
+  help?: string
+  options?: string[]
+}
+
+const FIELD_TYPES: DetailField['type'][] = ['text', 'tel', 'number', 'select', 'textarea', 'date']
+const MAX_SCHEMA_FIELDS = 12
+
+function slugKey(label: string): string {
+  return label
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+}
+
 interface Product {
   id: string
   name: string
@@ -39,6 +62,8 @@ interface Product {
   price: number
   compareAt: number | null
   icon: string
+  image?: string | null
+  detailsSchema?: DetailField[] | null
   features: string[]
   active: boolean
   stock: number
@@ -54,6 +79,7 @@ interface FormState {
   priceRupees: string
   compareAtRupees: string
   icon: string
+  image: string
   features: string[]
   active: boolean
   stock: string
@@ -66,6 +92,7 @@ const EMPTY_FORM: FormState = {
   priceRupees: '',
   compareAtRupees: '',
   icon: 'qr-code',
+  image: '',
   features: [],
   active: true,
   stock: '999',
@@ -83,6 +110,12 @@ export default function ProductsView() {
   const [saving, setSaving] = useState(false)
   const [disableTarget, setDisableTarget] = useState<Product | null>(null)
 
+  // Customisation form builder (kept out of FormState so select option
+  // drafts survive comma keystrokes without cursor jumps).
+  const [schemaRows, setSchemaRows] = useState<DetailField[]>([])
+  const [optionDrafts, setOptionDrafts] = useState<string[]>([])
+  const [schemaOpen, setSchemaOpen] = useState(false)
+
   const products = data?.products ?? []
   const activeCount = useMemo(() => products.filter((p) => p.active).length, [products])
 
@@ -90,10 +123,14 @@ export default function ProductsView() {
     setEditing(null)
     setForm(EMPTY_FORM)
     setFeatureDraft('')
+    setSchemaRows([])
+    setOptionDrafts([])
+    setSchemaOpen(false)
     setDialogOpen(true)
   }
 
   function openEdit(p: Product) {
+    const schema = (p.detailsSchema ?? []).slice(0, MAX_SCHEMA_FIELDS)
     setEditing(p)
     setForm({
       name: p.name,
@@ -102,11 +139,15 @@ export default function ProductsView() {
       priceRupees: String(p.price / 100),
       compareAtRupees: p.compareAt != null ? String(p.compareAt / 100) : '',
       icon: p.icon,
+      image: p.image ?? '',
       features: [...p.features],
       active: p.active,
       stock: String(p.stock),
     })
     setFeatureDraft('')
+    setSchemaRows(schema.map((f) => ({ ...f, options: f.options ? [...f.options] : undefined })))
+    setOptionDrafts(schema.map((f) => (f.options ?? []).join(', ')))
+    setSchemaOpen(false)
     setDialogOpen(true)
   }
 
@@ -115,6 +156,58 @@ export default function ProductsView() {
     if (!value || form.features.length >= 8) return
     setForm((f) => ({ ...f, features: [...f.features, value] }))
     setFeatureDraft('')
+  }
+
+  function updateSchemaRow(idx: number, patch: Partial<DetailField>) {
+    setSchemaRows((rows) => rows.map((r, i) => (i === idx ? { ...r, ...patch } : r)))
+  }
+
+  /** Key follows the label until the admin edits it manually. */
+  function updateSchemaLabel(idx: number, label: string) {
+    setSchemaRows((rows) =>
+      rows.map((r, i) => {
+        if (i !== idx) return r
+        const next: DetailField = { ...r, label }
+        if (!r.key || r.key === slugKey(r.label)) next.key = slugKey(label)
+        return next
+      })
+    )
+  }
+
+  function updateOptionDraft(idx: number, draft: string) {
+    setOptionDrafts((drafts) => drafts.map((v, i) => (i === idx ? draft : v)))
+  }
+
+  function addSchemaRow() {
+    if (schemaRows.length >= MAX_SCHEMA_FIELDS) return
+    setSchemaRows((rows) => [...rows, { label: '', key: '', type: 'text', required: false }])
+    setOptionDrafts((drafts) => [...drafts, ''])
+  }
+
+  function removeSchemaRow(idx: number) {
+    setSchemaRows((rows) => rows.filter((_, i) => i !== idx))
+    setOptionDrafts((drafts) => drafts.filter((_, i) => i !== idx))
+  }
+
+  function buildDetailsSchema(): DetailField[] {
+    return schemaRows
+      .map((r, i) => ({
+        label: r.label.trim(),
+        key: slugKey(r.key || r.label),
+        type: r.type,
+        required: r.required,
+        placeholder: r.placeholder?.trim() || undefined,
+        help: r.help?.trim() || undefined,
+        options:
+          r.type === 'select'
+            ? (optionDrafts[i] ?? '')
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : undefined,
+      }))
+      .filter((r) => r.label && r.key)
+      .slice(0, MAX_SCHEMA_FIELDS)
   }
 
   function validate(): string | null {
@@ -131,6 +224,11 @@ export default function ProductsView() {
       toast.error(problem)
       return
     }
+    const detailsSchema = buildDetailsSchema()
+    if (detailsSchema.some((f) => f.type === 'select' && (f.options?.length ?? 0) === 0)) {
+      toast.error('Select fields need at least one option')
+      return
+    }
     setSaving(true)
     const payload = {
       name: form.name.trim(),
@@ -140,7 +238,9 @@ export default function ProductsView() {
       compareAt:
         form.compareAtRupees.trim() === '' ? null : Math.round(Number(form.compareAtRupees) * 100),
       icon: form.icon.trim() || 'qr-code',
+      image: form.image.trim() || null,
       features: form.features,
+      detailsSchema,
       active: form.active,
       stock: Math.max(0, Math.round(Number(form.stock) || 0)),
     }
@@ -322,6 +422,39 @@ export default function ProductsView() {
                 />
               </div>
             </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="p-image">Image URL</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="p-image"
+                  value={form.image}
+                  onChange={(e) => setForm((f) => ({ ...f, image: e.target.value }))}
+                  placeholder="/products/kids-wrist-band.png"
+                />
+                {form.image ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 shrink-0"
+                    onClick={() => setForm((f) => ({ ...f, image: '' }))}
+                  >
+                    <X className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Clear
+                  </Button>
+                ) : null}
+              </div>
+              {form.image.trim() ? (
+                <div className="flex items-center gap-2.5 rounded-lg border border-line bg-muted/30 p-2">
+                  {/* Admin-entered local path - plain img on purpose */}
+                  <img
+                    src={form.image}
+                    alt={`${form.name || 'Product'} preview`}
+                    className="h-14 w-14 rounded-md border border-line object-cover"
+                  />
+                  <p className="text-xs text-ink-soft">Live preview - shown on the storefront product card.</p>
+                </div>
+              ) : null}
+            </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="p-price">Price (INR)</Label>
@@ -389,6 +522,154 @@ export default function ProductsView() {
                 </Button>
               </div>
             </div>
+
+            {/* Customisation form builder */}
+            <Collapsible
+              open={schemaOpen}
+              onOpenChange={setSchemaOpen}
+              className="rounded-lg border border-line"
+            >
+              <CollapsibleTrigger asChild>
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between px-3.5 py-3 text-left"
+                  aria-expanded={schemaOpen}
+                >
+                  <span className="flex items-center gap-2 text-[13px] font-medium text-ink">
+                    <Settings2 className="h-4 w-4 text-brand" aria-hidden />
+                    Customisation form
+                    <span className="font-normal text-ink-soft">
+                      {schemaRows.length} field{schemaRows.length === 1 ? '' : 's'}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className={cn('h-4 w-4 text-ink-soft transition-transform', schemaOpen && 'rotate-180')}
+                    aria-hidden
+                  />
+                </button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="border-t border-line px-3.5 py-3">
+                <p className="text-xs text-ink-soft">
+                  Extra fields customers fill in when registering a QR for this product.
+                </p>
+                {schemaRows.length === 0 ? (
+                  <p className="mt-2 rounded-lg border border-dashed px-3 py-2.5 text-xs text-ink-soft">
+                    No custom fields yet - customers use the standard owner contact form.
+                  </p>
+                ) : (
+                  <ul className="mt-2 space-y-3">
+                    {schemaRows.map((row, idx) => (
+                      <li key={idx} className="space-y-2.5 rounded-lg border border-line bg-muted/30 p-3">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-bold text-ink-soft"
+                            aria-hidden
+                          >
+                            {idx + 1}
+                          </span>
+                          <Input
+                            aria-label={`Field ${idx + 1} label`}
+                            value={row.label}
+                            onChange={(e) => updateSchemaLabel(idx, e.target.value)}
+                            placeholder="Label e.g. Alternate phone"
+                            className="h-9 flex-1"
+                          />
+                          <button
+                            type="button"
+                            aria-label={`Remove field ${row.label || idx + 1}`}
+                            onClick={() => removeSchemaRow(idx)}
+                            className="rounded p-1.5 text-ink-soft hover:bg-red-50 hover:text-red-600"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden />
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1">
+                            <Label className="text-[11px] text-ink-soft">Key</Label>
+                            <Input
+                              aria-label={`Field ${idx + 1} key`}
+                              value={row.key}
+                              onChange={(e) => updateSchemaRow(idx, { key: e.target.value })}
+                              placeholder="alternate_phone"
+                              className="h-9 font-mono text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] text-ink-soft">Type</Label>
+                            <Select
+                              value={row.type}
+                              onValueChange={(v) => updateSchemaRow(idx, { type: v as DetailField['type'] })}
+                            >
+                              <SelectTrigger aria-label={`Field ${idx + 1} type`} className="h-9">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {FIELD_TYPES.map((t) => (
+                                  <SelectItem key={t} value={t}>
+                                    {t}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] text-ink-soft">Placeholder</Label>
+                            <Input
+                              aria-label={`Field ${idx + 1} placeholder`}
+                              value={row.placeholder ?? ''}
+                              onChange={(e) => updateSchemaRow(idx, { placeholder: e.target.value })}
+                              placeholder="Optional"
+                              className="h-9"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-[11px] text-ink-soft">Help text</Label>
+                            <Input
+                              aria-label={`Field ${idx + 1} help text`}
+                              value={row.help ?? ''}
+                              onChange={(e) => updateSchemaRow(idx, { help: e.target.value })}
+                              placeholder="Optional"
+                              className="h-9"
+                            />
+                          </div>
+                          {row.type === 'select' ? (
+                            <div className="col-span-2 space-y-1">
+                              <Label className="text-[11px] text-ink-soft">Options (comma-separated)</Label>
+                              <Input
+                                aria-label={`Field ${idx + 1} options`}
+                                value={optionDrafts[idx] ?? ''}
+                                onChange={(e) => updateOptionDraft(idx, e.target.value)}
+                                placeholder="Red, Blue, Black"
+                                className="h-9"
+                              />
+                            </div>
+                          ) : null}
+                        </div>
+                        <label className="flex items-center gap-2 text-xs text-ink-soft">
+                          <Checkbox
+                            checked={row.required === true}
+                            onCheckedChange={(v) => updateSchemaRow(idx, { required: v === true })}
+                            aria-label={`Field ${idx + 1} required`}
+                          />
+                          Required field
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 h-8 w-full border-dashed"
+                  onClick={addSchemaRow}
+                  disabled={schemaRows.length >= MAX_SCHEMA_FIELDS}
+                >
+                  <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  {schemaRows.length >= MAX_SCHEMA_FIELDS ? 'Maximum 12 fields' : 'Add field'}
+                </Button>
+              </CollapsibleContent>
+            </Collapsible>
 
             <div className="flex items-center justify-between rounded-lg border border-line px-3.5 py-3">
               <div>

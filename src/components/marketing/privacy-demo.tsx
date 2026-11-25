@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   EyeOff,
   HeartPulse,
@@ -113,6 +113,7 @@ const DEFAULT_STATE: Record<FieldKey, boolean> = {
 export default function PrivacyDemo() {
   const [fields, setFields] = useState<Record<FieldKey, boolean>>(DEFAULT_STATE)
   const [pending, setPending] = useState<Preset | null>(null)
+  const reduce = useReducedMotion()
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -158,7 +159,15 @@ export default function PrivacyDemo() {
         <div className="mt-12 grid gap-8 lg:grid-cols-2 lg:gap-10">
           {/* Owner controls */}
           <Reveal>
-            <div className="rounded-3xl border border-line bg-white p-6 shadow-[0_24px_60px_-32px_rgba(16,27,43,0.25)] sm:p-8">
+            <div className="relative">
+              {/* Soft glow behind the demo card */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-4 rounded-[2.4rem] bg-gradient-to-br from-brand/15 via-cyan/10 to-transparent opacity-80 blur-2xl"
+              />
+              {/* Gradient border ring */}
+              <div className="relative rounded-[calc(1.5rem+2px)] bg-gradient-to-br from-brand/55 via-cyan/35 to-line p-[2px] shadow-[0_24px_70px_-34px_rgba(18,184,166,0.5)]">
+                <div className="rounded-3xl border border-line/60 bg-white p-6 sm:p-8">
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-sm font-bold text-brand-strong">
                   AS
@@ -176,7 +185,10 @@ export default function PrivacyDemo() {
                 {FIELDS.map((field) => {
                   const on = fields[field.key]
                   return (
-                    <div key={field.key} className="flex items-center gap-4 py-4">
+                    <div
+                      key={field.key}
+                      className="-mx-3 flex items-center gap-4 rounded-xl px-3 py-4 transition-colors duration-300 hover:bg-mint/30"
+                    >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-semibold text-ink">{field.label}</p>
@@ -258,6 +270,8 @@ export default function PrivacyDemo() {
                     </motion.p>
                   )}
                 </AnimatePresence>
+                </div>
+                </div>
               </div>
             </div>
           </Reveal>
@@ -314,11 +328,19 @@ export default function PrivacyDemo() {
                           >
                             <span
                               className={cn(
-                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
+                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors duration-300',
                                 on ? 'bg-mint text-brand-strong' : 'bg-secondary text-ink-soft',
                               )}
                             >
-                              {on ? <meta.icon className="size-4" /> : <EyeOff className="size-4" />}
+                              <motion.span
+                                key={on ? 'on' : 'off'}
+                                initial={reduce ? false : { scale: 0.5, opacity: 0, rotate: -12 }}
+                                animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                                transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+                                className="flex"
+                              >
+                                {on ? <meta.icon className="size-4" /> : <EyeOff className="size-4" />}
+                              </motion.span>
                             </span>
                             <div className="min-w-0 flex-1">
                               <p className="text-[11px] font-medium uppercase tracking-wide text-ink-soft">
@@ -330,7 +352,18 @@ export default function PrivacyDemo() {
                                   on ? 'font-medium text-ink' : 'italic text-ink-soft/70',
                                 )}
                               >
-                                {on ? meta.value : 'Hidden'}
+                                <AnimatePresence mode="wait" initial={false}>
+                                  <motion.span
+                                    key={on ? 'visible' : 'hidden'}
+                                    initial={reduce ? false : { opacity: 0, y: 4 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={reduce ? undefined : { opacity: 0, y: -4 }}
+                                    transition={{ duration: 0.18 }}
+                                    className="block truncate"
+                                  >
+                                    {on ? meta.value : 'Hidden'}
+                                  </motion.span>
+                                </AnimatePresence>
                               </p>
                             </div>
                           </motion.div>
