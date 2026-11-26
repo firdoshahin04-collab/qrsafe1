@@ -21,7 +21,7 @@ import {
   UserRoundPlus,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Reveal } from '@/components/shared/reveal'
+import { Reveal, Reveal3D } from '@/components/shared/reveal'
 
 interface Step {
   n: string
@@ -68,9 +68,9 @@ export default function HowItWorks() {
   const reduce = useReducedMotion()
 
   return (
-    <section id="how-it-works" className="scroll-mt-24 bg-secondary/60">
+    <section id="how-it-works" className="aurora-mesh scroll-mt-24 bg-secondary/60">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <Reveal className="mx-auto max-w-2xl text-center">
+        <Reveal3D className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             How it works
           </span>
@@ -81,7 +81,7 @@ export default function HowItWorks() {
             One identity, one tag, one scan. Everything in between is designed to
             be obvious for the finder and private for you.
           </p>
-        </Reveal>
+        </Reveal3D>
 
         {reduce ? null : (
           <div className="hidden lg:block">

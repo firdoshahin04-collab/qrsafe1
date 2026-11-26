@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
-import { Reveal } from '@/components/shared/reveal'
+import { Reveal, Reveal3D } from '@/components/shared/reveal'
 
 type FieldKey = 'displayName' | 'category' | 'phone' | 'address' | 'medical'
 
@@ -141,20 +141,20 @@ export default function PrivacyDemo() {
   const sensitiveOn = FIELDS.filter((f) => f.sensitive && fields[f.key])
 
   return (
-    <section id="privacy" className="scroll-mt-24">
+    <section id="privacy" className="aurora-mesh scroll-mt-24">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <Reveal className="mx-auto max-w-2xl text-center">
+        <Reveal3D className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             Privacy controls
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            Your identity. <span className="text-gradient">Your rules.</span>
+            Your identity. <span className="text-aurora">Your rules.</span>
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
             Try it now - flip the switches and watch exactly what a stranger
             would see when they scan your QR.
           </p>
-        </Reveal>
+        </Reveal3D>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-2 lg:gap-10">
           {/* Owner controls */}

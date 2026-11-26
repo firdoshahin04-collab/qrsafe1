@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { apiGet } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
 import { CountUp } from '@/components/shared/counter'
-import { EASE_OUT, Reveal } from '@/components/shared/reveal'
+import { EASE_OUT, Reveal, Reveal3D } from '@/components/shared/reveal'
 import { QrPattern } from '@/components/shared/qr-pattern'
 import { cn } from '@/lib/utils'
 
@@ -41,14 +41,14 @@ export default function LostFound() {
   const reduce = useReducedMotion()
 
   return (
-    <section id="lost-found" className="scroll-mt-24 bg-secondary/60">
+    <section id="lost-found" className="aurora-mesh scroll-mt-24 bg-secondary/60">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-28">
-        <Reveal>
+        <Reveal3D>
           <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             Lost &amp; found
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            Lost becomes <span className="text-gradient-teal">found.</span>
+            Lost becomes <span className="text-aurora">found.</span>
           </h2>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft">
             When someone scans your QR, they reach you through secure, anonymous
@@ -90,7 +90,7 @@ export default function LostFound() {
             ))}
           </ul>
           <TryDemoButton />
-        </Reveal>
+        </Reveal3D>
 
         <Reveal delay={0.12} className="flex justify-center">
           <StageCycle />

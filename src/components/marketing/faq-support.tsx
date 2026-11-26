@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/accordion'
 import { apiPost } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
-import { Reveal } from '@/components/shared/reveal'
+import { Reveal, Reveal3D } from '@/components/shared/reveal'
 
 const FAQS = [
   {
@@ -79,14 +79,14 @@ export default function FaqSupport() {
     <section id="support" className="scroll-mt-24">
       <div className="mx-auto grid w-full max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8 lg:py-28">
         <div>
-          <Reveal>
+          <Reveal3D>
             <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
               FAQ
             </span>
             <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              Questions, answered honestly.
+              Questions, answered <span className="text-aurora">honestly.</span>
             </h2>
-          </Reveal>
+          </Reveal3D>
           <Reveal delay={0.1} className="mt-8">
             <Accordion
               type="single"

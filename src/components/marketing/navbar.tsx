@@ -6,6 +6,7 @@ import {
   motion,
   useMotionValueEvent,
   useScroll,
+  useSpring,
 } from 'framer-motion'
 import {
   ArrowRight,
@@ -107,8 +108,9 @@ export default function Navbar() {
   const navigate = useAppStore((s) => s.navigate)
   const user = useAppStore((s) => s.user)
 
-  const { scrollY } = useScroll()
+  const { scrollY, scrollYProgress } = useScroll()
   useMotionValueEvent(scrollY, 'change', (v) => setScrolled(v > 40))
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 26, mass: 0.4 })
 
   // Site-wide announcement banner (admin controlled via Settings).
   useEffect(() => {
@@ -296,6 +298,14 @@ export default function Navbar() {
           </Sheet>
         </div>
       </nav>
+      {/* Vibrant page-scroll progress bar hugging the nav bottom edge */}
+      <div className="mx-auto h-[3px] w-full max-w-7xl overflow-hidden rounded-full">
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: progress }}
+          className="scroll-progress h-full w-full rounded-full"
+        />
+      </div>
     </header>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, MapPin, ShieldCheck, Smartphone } from 'lucide-react'
+import { ArrowRight, ChevronDown, MapPin, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
 import HeroScene from './hero-scene'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { EASE_OUT } from '@/components/shared/reveal'
@@ -64,7 +64,8 @@ export default function Hero() {
 
           <div className="relative">
             <motion.div {...enter(0)}>
-              <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
+              <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong shadow-[0_8px_24px_-10px_rgba(18,184,166,0.5)]">
+                <Sparkles className="size-3.5" />
                 Smart Identity Ecosystem
               </span>
             </motion.div>
@@ -84,10 +85,10 @@ export default function Hero() {
                 <motion.span {...word(2)} className="mr-[0.26em] inline-block will-change-transform">
                   Your
                 </motion.span>
-                <motion.span {...word(3)} className="text-gradient mr-[0.26em] inline-block will-change-transform">
+                <motion.span {...word(3)} className="text-aurora mr-[0.26em] inline-block will-change-transform">
                   privacy
                 </motion.span>
-                <motion.span {...word(4)} className="text-gradient inline-block will-change-transform">
+                <motion.span {...word(4)} className="text-aurora inline-block will-change-transform">
                   protected.
                 </motion.span>
               </span>
@@ -102,18 +103,21 @@ export default function Hero() {
             </motion.p>
 
             <motion.div {...enter(0.24)} className="mt-8 flex flex-wrap items-center gap-3">
-              <button
+              <motion.button
                 type="button"
                 onClick={() => scrollToId('products')}
-                className="group inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-white shadow-[0_14px_30px_-12px_rgba(18,184,166,0.7)] transition-colors hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                whileHover={reduce ? undefined : { scale: 1.045, y: -2 }}
+                whileTap={reduce ? undefined : { scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+                className="group inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-6 text-sm font-semibold text-white glow-brand transition-shadow hover:shadow-[0_22px_54px_-14px_rgba(18,184,166,0.75)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 Explore the Platform
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </button>
+              </motion.button>
               <button
                 type="button"
                 onClick={() => scrollToId('how-it-works')}
-                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-xl border border-line bg-white/80 px-6 text-sm font-semibold text-ink shadow-xs transition-colors hover:border-brand/40 hover:bg-mint/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-xl border border-line bg-white/80 px-6 text-sm font-semibold text-ink shadow-xs transition-colors hover:border-violet/40 hover:text-violet hover:bg-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 See How It Works
               </button>
@@ -140,7 +144,7 @@ export default function Hero() {
                   initial={reduce ? false : { opacity: 0, y: 10, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.45, delay: reduce ? 0 : 0.42 + i * 0.07, ease: EASE_OUT }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-3 py-1.5 text-xs font-medium text-ink-soft"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-3 py-1.5 text-xs font-medium text-ink-soft transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:text-ink hover:shadow-md"
                 >
                   <chip.icon className="size-3.5 text-brand" />
                   {chip.label}
@@ -187,6 +191,23 @@ export default function Hero() {
           <HeroScene />
         </motion.div>
       </div>
+
+      {/* Scroll cue */}
+      <motion.div
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.1, duration: 0.6 }}
+        className="pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 lg:flex"
+        aria-hidden="true"
+      >
+        <motion.div
+          animate={reduce ? undefined : { y: [0, 7, 0] }}
+          transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white/70 text-ink-soft shadow-sm"
+        >
+          <ChevronDown className="size-4" />
+        </motion.div>
+      </motion.div>
     </section>
   )
 }

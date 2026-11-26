@@ -53,7 +53,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/shared/empty-state'
 import { useApi } from '@/lib/use-api'
 import { useAppStore, type CartLine } from '@/store/app-store'
-import { Reveal } from '@/components/shared/reveal'
+import { Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { cn } from '@/lib/utils'
 
 interface DetailField {
@@ -201,8 +201,22 @@ function PriceBlock({ product, size = 'md' }: { product: Product; size?: 'md' | 
 }
 
 function CategoryTag({ category }: { category: string }) {
+  const STYLES: Record<string, string> = {
+    PERSONAL: 'bg-violet/12 text-violet border-violet/25',
+    LOST_ITEM: 'bg-brand/12 text-brand-strong border-brand/25',
+    FAMILY: 'bg-cyan/15 text-cyan border-cyan/30',
+    EMERGENCY_CARD: 'bg-danger-soft/12 text-danger-soft border-danger-soft/25',
+    SENIOR: 'bg-gold/18 text-amber-600 border-gold/35',
+    CHILD: 'bg-coral/12 text-coral border-coral/25',
+    CUSTOM: 'bg-royal/12 text-royal border-royal/25',
+  }
   return (
-    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-strong">
+    <span
+      className={cn(
+        'inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]',
+        STYLES[category] ?? 'bg-mint text-brand-strong border-brand/25',
+      )}
+    >
       {CATEGORY_LABELS[category] ?? category}
     </span>
   )
@@ -231,12 +245,12 @@ export default function ProductEcosystem() {
   return (
     <section id="products" className="scroll-mt-24">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <Reveal className="max-w-2xl">
+        <Reveal3D className="max-w-2xl">
           <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             QRSafe Store
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
-            <span className="text-gradient">Everything you carry,</span>{' '}
+            <span className="text-aurora">Everything you carry,</span>{' '}
             <span className="text-ink">protected.</span>
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
@@ -244,7 +258,7 @@ export default function ProductEcosystem() {
             customise it, and check out in minutes - every order ships with access
             to the full QRSafe platform.
           </p>
-        </Reveal>
+        </Reveal3D>
 
         <Reveal delay={0.08} className="mt-6">
           <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-line bg-white px-4 py-2.5 text-xs font-medium text-ink-soft">
@@ -376,24 +390,25 @@ function ProductCard({
   const features = Array.isArray(product.features) ? product.features : []
 
   return (
-    <article className="card-lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white">
-      <div className="p-3 pb-0">
-        <div className="relative overflow-hidden rounded-xl border border-line bg-secondary">
-          <ProductImage product={product} />
-          {bestseller && (
-            <span className="absolute left-2 top-2 z-10 rounded-full bg-night/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-              Bestseller
-            </span>
-          )}
-          {outOfStock && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/65">
-              <span className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-sm">
-                Out of stock
+    <Tilt3D className="h-full rounded-2xl" max={7}>
+      <article className="card-lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white">
+        <div className="p-3 pb-0">
+          <div className="relative overflow-hidden rounded-xl border border-line bg-secondary">
+            <ProductImage product={product} />
+            {bestseller && (
+              <span className="absolute left-2 top-2 z-10 rounded-full bg-night/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                Bestseller
               </span>
-            </div>
-          )}
+            )}
+            {outOfStock && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/65">
+                <span className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-sm">
+                  Out of stock
+                </span>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <CategoryTag category={product.category} />
@@ -446,7 +461,8 @@ function ProductCard({
           {product.name} - view details{!commerceEnabled ? ' (store paused)' : ''}
         </span>
       </button>
-    </article>
+      </article>
+    </Tilt3D>
   )
 }
 

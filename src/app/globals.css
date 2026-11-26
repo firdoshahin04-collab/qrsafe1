@@ -41,7 +41,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  /* Brand palette (Intelligent Minimalism) */
+  /* Brand palette (Intelligent Minimalism + vibrant accents) */
   --color-brand: #12b8a6;
   --color-brand-strong: #0e9c8c;
   --color-cyan: #45cbe8;
@@ -54,6 +54,10 @@
   --color-warn: #f5a623;
   --color-danger-soft: #e65b65;
   --color-good: #1fae82;
+  --color-violet: #7c5cff;
+  --color-coral: #ff7a59;
+  --color-gold: #ffc24b;
+  --color-royal: #2f6bff;
 }
 
 :root {
@@ -160,6 +164,108 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/** Vibrant animated gradient text - slowly cycles through the accent palette. */
+.text-aurora {
+  background: linear-gradient(110deg, #12b8a6 0%, #45cbe8 22%, #7c5cff 48%, #ff7a59 72%, #12b8a6 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: aurora-cycle 9s ease-in-out infinite;
+}
+@keyframes aurora-cycle {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/** Cinematic sweep used once for hero headline words. */
+.shine-text {
+  background: linear-gradient(110deg, #101b2b 30%, #12b8a6 46%, #7c5cff 52%, #45cbe8 60%, #101b2b 74%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine-sweep 7s ease-in-out infinite;
+}
+@keyframes shine-sweep {
+  0%, 16% { background-position: 100% 50%; }
+  46%, 100% { background-position: 0% 50%; }
+}
+
+/** Rich aurora mesh for feature sections - violet + coral + teal wash. */
+.aurora-mesh {
+  background:
+    radial-gradient(46rem 26rem at 88% 4%, rgba(124, 92, 255, 0.13), transparent 58%),
+    radial-gradient(40rem 24rem at 4% 28%, rgba(255, 122, 89, 0.11), transparent 56%),
+    radial-gradient(44rem 30rem at 55% 108%, rgba(18, 184, 166, 0.14), transparent 62%),
+    inherit;
+}
+
+/** Deep-space night panel with violet/coral nebula - used for dark CTA panels. */
+.nebula-night {
+  background:
+    radial-gradient(38rem 24rem at 86% -6%, rgba(124, 92, 255, 0.32), transparent 55%),
+    radial-gradient(34rem 22rem at 6% 30%, rgba(69, 203, 232, 0.18), transparent 55%),
+    radial-gradient(30rem 20rem at 60% 110%, rgba(255, 122, 89, 0.14), transparent 60%),
+    linear-gradient(160deg, #0d1421 0%, #172235 100%);
+  color: #e9eef2;
+}
+
+/** Rotating conic gradient border (wrap in a p-[1.5px] rounded parent). */
+.conic-frame {
+  position: relative;
+  overflow: hidden;
+}
+.conic-frame::before {
+  content: "";
+  position: absolute;
+  inset: -120%;
+  background: conic-gradient(from 0deg, #12b8a6, #45cbe8, #7c5cff, #ff7a59, #12b8a6);
+  animation: conic-spin 7s linear infinite;
+}
+.conic-frame > *:not(.conic-frame-bg) {
+  position: relative;
+}
+.conic-frame-bg {
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background: var(--conic-frame-bg, #ffffff);
+  z-index: 0;
+}
+.conic-frame > *:not(.conic-frame-bg) {
+  z-index: 1;
+}
+@keyframes conic-spin {
+  to { transform: rotate(1turn); }
+}
+
+/** Soft moving glare for 3D tilt cards (position driven by CSS vars). */
+.tilt-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    30rem 30rem at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.35),
+    transparent 55%
+  );
+  opacity: var(--glare-o, 0);
+  transition: opacity 0.3s ease;
+}
+
+/** Brand glow shadows. */
+.glow-brand { box-shadow: 0 18px 44px -16px rgba(18, 184, 166, 0.55); }
+.glow-violet { box-shadow: 0 18px 44px -16px rgba(124, 92, 255, 0.5); }
+.glow-coral { box-shadow: 0 18px 44px -16px rgba(255, 122, 89, 0.45); }
+
+/** Page scroll progress bar (top). */
+.scroll-progress {
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #12b8a6, #45cbe8 45%, #7c5cff 80%, #ff7a59);
+  will-change: transform;
 }
 
 .surface-glass {

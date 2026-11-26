@@ -10,7 +10,7 @@ import {
   Type,
   type LucideIcon,
 } from 'lucide-react'
-import { Reveal } from '@/components/shared/reveal'
+import { Reveal, Reveal3D } from '@/components/shared/reveal'
 import { cn } from '@/lib/utils'
 
 interface MemberCard {
@@ -208,7 +208,7 @@ export default function FamilySafety() {
         </Reveal>
 
         <div>
-          <Reveal>
+          <Reveal3D>
             <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
               Family safety
             </span>
@@ -219,7 +219,7 @@ export default function FamilySafety() {
               One family dashboard, four very different needs. QRSafe adapts to
               each person - without ever weakening the privacy of the rest.
             </p>
-          </Reveal>
+          </Reveal3D>
 
           <div className="mt-8 space-y-6">
             {BENEFITS.map((b, i) => (
