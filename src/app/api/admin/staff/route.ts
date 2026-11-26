@@ -62,9 +62,10 @@ export async function POST(req: NextRequest) {
 
 const PATCH_SCHEMA = z.object({
   id: z.string(),
-  action: z.enum(['suspend', 'unsuspend', 'set_role', 'revoke_sessions', 'reset_password']),
+  action: z.enum(['suspend', 'unsuspend', 'set_role', 'revoke_sessions', 'reset_password', 'set_email']),
   role: z.enum(['SUPER_ADMIN', 'ORDER_MANAGER', 'CUSTOMER_SUPPORT', 'PRODUCT_MANAGER', 'FINANCE_MANAGER', 'OPERATIONS_MANAGER', 'SECURITY_REVIEWER']).optional(),
   password: z.string().min(12).max(72).optional(),
+  email: z.string().trim().toLowerCase().email().optional(),
 })
 
 export async function PATCH(req: NextRequest) {
@@ -74,7 +75,7 @@ export async function PATCH(req: NextRequest) {
 
   const parsed = await parseBody(req, PATCH_SCHEMA)
   if (parsed.error) return parsed.error
-  const { id, action, role, password } = parsed.data
+  const { id, action, role, password, email } = parsed.data
 
   const staff = await db.adminUser.findUnique({ where: { id } })
   if (!staff) return fail('Staff member not found', 404)
@@ -101,6 +102,14 @@ export async function PATCH(req: NextRequest) {
     case 'revoke_sessions': {
       await revokeAllAdminSessions(id)
       await audit({ actor: admin, action: 'STAFF_SESSIONS_REVOKED', target: staff.email })
+      break
+    }
+    case 'set_email': {
+      if (!email) return fail('New email required', 400)
+      if (await db.adminUser.findUnique({ where: { email } })) return fail('A staff account with this email already exists', 409)
+      await db.adminUser.update({ where: { id }, data: { email } })
+      await revokeAllAdminSessions(id)
+      await audit({ actor: admin, action: 'STAFF_EMAIL_CHANGED', target: staff.email, detail: { newEmail: email } })
       break
     }
     case 'reset_password': {

@@ -10,6 +10,7 @@ import {
   ShieldOff,
   ShieldPlus,
   UserCog,
+  UserPen,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -82,6 +83,8 @@ export default function StaffView() {
 
   const [resetTarget, setResetTarget] = useState<StaffRow | null>(null)
   const [resetPassword, setResetPassword] = useState('')
+  const [emailTarget, setEmailTarget] = useState<StaffRow | null>(null)
+  const [newEmail, setNewEmail] = useState('')
   const [suspendTarget, setSuspendTarget] = useState<StaffRow | null>(null)
   const [revokeTarget, setRevokeTarget] = useState<StaffRow | null>(null)
   const [matrixOpen, setMatrixOpen] = useState(true)
@@ -137,6 +140,22 @@ export default function StaffView() {
     await patchStaff(resetTarget.id, { action: 'reset_password', password: resetPassword }, `${resetTarget.email}'s password was reset`)
     setResetTarget(null)
     setResetPassword('')
+  }
+
+  async function changeEmailSubmit() {
+    if (!emailTarget) return
+    const email = newEmail.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error('Enter a valid email address')
+      return
+    }
+    if (email === emailTarget.email) {
+      toast.error('Choose a different email than the current one')
+      return
+    }
+    await patchStaff(emailTarget.id, { action: 'set_email', email }, `Login email changed to ${email}`)
+    setEmailTarget(null)
+    setNewEmail('')
   }
 
   return (
@@ -276,6 +295,19 @@ export default function StaffView() {
                           size="sm"
                           className="h-8 text-ink-soft hover:text-ink"
                           disabled={busyId === s.id}
+                          title="Change login email"
+                          onClick={() => {
+                            setEmailTarget(s)
+                            setNewEmail('')
+                          }}
+                        >
+                          <UserPen className="h-3.5 w-3.5" aria-hidden />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 text-ink-soft hover:text-ink"
+                          disabled={busyId === s.id}
                           title="Reset password"
                           onClick={() => {
                             setResetTarget(s)
@@ -390,6 +422,36 @@ export default function StaffView() {
             </Button>
             <Button onClick={addStaff} disabled={addBusy}>
               {addBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null} Create account
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Change email dialog */}
+      <Dialog open={!!emailTarget} onOpenChange={(open) => { if (!open) setEmailTarget(null) }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Change login email for {emailTarget?.email}</DialogTitle>
+            <DialogDescription>
+              They will use the new email at sign in. All their sessions are revoked immediately.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="new-staff-email">New login email</Label>
+            <Input
+              id="new-staff-email"
+              type="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder="name@qrsafe.in"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEmailTarget(null)}>
+              Cancel
+            </Button>
+            <Button onClick={changeEmailSubmit} disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())}>
+              Change email
             </Button>
           </DialogFooter>
         </DialogContent>
