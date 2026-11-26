@@ -29,7 +29,6 @@ import { BrandMark } from '@/components/shared/brand-mark'
 import { apiPost, apiSend, storeSessionToken } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 
-const DEMO_EMAIL = 'admin@qrsafe.in'
 
 interface Step1Response {
   admin?: unknown
@@ -263,17 +262,6 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
                 {submitting ? 'Verifying...' : 'Sign in securely'}
               </Button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail(DEMO_EMAIL)
-                  resetErrors()
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-line bg-mint/60 px-3 py-1.5 text-xs text-ink-soft transition-colors hover:border-brand/50"
-              >
-                <KeyRound className="h-3.5 w-3.5 text-brand-strong" aria-hidden />
-                Demo: {DEMO_EMAIL}
-              </button>
             </form>
           ) : (
             <form onSubmit={submitMfa} className="space-y-4" noValidate>

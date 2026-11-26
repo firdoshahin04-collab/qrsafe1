@@ -14,7 +14,6 @@ import { Input } from '@/components/ui/input'
 import { apiGet } from '@/lib/use-api'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { scrollToId } from '@/components/shared/scroll-to'
-import { useAppStore } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 
 const COLUMNS = [
@@ -100,7 +99,6 @@ function fmtDate(iso: string): string {
 
 export default function Footer() {
   const year = new Date().getFullYear()
-  const navigate = useAppStore((s) => s.navigate)
   const [trackOpen, setTrackOpen] = useState(false)
 
   return (
@@ -182,14 +180,6 @@ export default function Footer() {
             >
               help@qrsafe.in
             </a>
-            <span aria-hidden="true">|</span>
-            <button
-              type="button"
-              onClick={() => navigate('admin')}
-              className="text-[11px] text-ink-soft/70 transition-colors hover:text-ink"
-            >
-              Administrator access
-            </button>
           </div>
         </div>
       </div>

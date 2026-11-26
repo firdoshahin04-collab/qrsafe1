@@ -13,7 +13,6 @@ import ScanExperience from '@/components/scan/scan-experience'
  *
  * Deep links:
  *   /?scan=<opaque-token>  -> public scan experience (encoded inside physical QRs)
- *   /?view=admin           -> administrator entry
  *   /?view=dashboard       -> customer dashboard entry
  */
 export default function Page() {
@@ -38,8 +37,6 @@ export default function Page() {
         setAuthReady(true)
         if (scanParam) {
           openScan(scanParam, 'home')
-        } else if (viewParam === 'admin') {
-          navigate('admin')
         } else if (viewParam === 'auth') {
           navigate('auth')
         } else if (viewParam === 'dashboard' && d.user) {
@@ -49,7 +46,6 @@ export default function Page() {
       .catch(() => {
         setAuthReady(true)
         if (scanParam) openScan(scanParam, 'home')
-        else if (viewParam === 'admin') navigate('admin')
         else if (viewParam === 'auth') navigate('auth')
       })
   }, [])

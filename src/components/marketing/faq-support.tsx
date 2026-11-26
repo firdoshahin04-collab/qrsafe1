@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   CircleCheck,
   LifeBuoy,
@@ -20,6 +20,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { apiPost } from '@/lib/use-api'
+import { useAppStore } from '@/store/app-store'
 import { Reveal } from '@/components/shared/reveal'
 
 const FAQS = [
@@ -58,6 +59,22 @@ interface FormState {
 const EMPTY_FORM: FormState = { name: '', email: '', message: '' }
 
 export default function FaqSupport() {
+  const navigate = useAppStore((s) => s.navigate)
+  // Secret staff entry: rapid taps on the support email open the operations console.
+  const tapCount = useRef(0)
+  const lastTapAt = useRef(0)
+
+  const onSupportEmailTap = () => {
+    const now = Date.now()
+    if (now - lastTapAt.current > 2500) tapCount.current = 0
+    lastTapAt.current = now
+    tapCount.current += 1
+    if (tapCount.current >= 5) {
+      tapCount.current = 0
+      navigate('admin')
+    }
+  }
+
   return (
     <section id="support" className="scroll-mt-24">
       <div className="mx-auto grid w-full max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8 lg:py-28">
@@ -110,9 +127,11 @@ export default function FaqSupport() {
               </div>
             </div>
 
-            <a
-              href="mailto:support@qrsafe.in"
-              className="mt-5 flex items-center gap-3 rounded-xl border border-line bg-secondary/70 px-4 py-3 transition-colors hover:border-brand/40"
+            <button
+              type="button"
+              aria-label="Support email"
+              onClick={onSupportEmailTap}
+              className="mt-5 flex w-full cursor-pointer select-none items-center gap-3 rounded-xl border border-line bg-secondary/70 px-4 py-3 text-left transition-colors hover:border-brand/40"
             >
               <Mail className="size-4 shrink-0 text-brand" />
               <div>
@@ -121,7 +140,7 @@ export default function FaqSupport() {
                 </p>
                 <p className="text-sm font-semibold text-ink">support@qrsafe.in</p>
               </div>
-            </a>
+            </button>
 
             <ContactForm />
           </div>
