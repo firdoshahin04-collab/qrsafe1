@@ -109,16 +109,14 @@ function StepLayer({
   children: React.ReactNode
 }) {
   const seg = 1 / count
-  const opacity = useTransform(
-    progress,
-    [index * seg, index * seg + 0.055, (index + 1) * seg - 0.055, (index + 1) * seg],
-    [0, 1, 1, 0],
-  )
-  const y = useTransform(
-    progress,
-    [index * seg, index * seg + 0.055, (index + 1) * seg - 0.055, (index + 1) * seg],
-    [16, 0, 0, -16],
-  )
+  // The first step must be fully visible before any scrolling happens,
+  // otherwise the sticky story opens on a completely blank screen.
+  const first = index === 0
+  const stops = first
+    ? [0, seg - 0.055, seg]
+    : [index * seg, index * seg + 0.055, (index + 1) * seg - 0.055, (index + 1) * seg]
+  const opacity = useTransform(progress, stops, first ? [1, 1, 0] : [0, 1, 1, 0])
+  const y = useTransform(progress, stops, first ? [0, 0, -16] : [16, 0, 0, -16])
   return (
     <motion.div style={{ opacity, y }} className="absolute inset-0">
       {children}

@@ -167,7 +167,7 @@ export default function HeroScene() {
                       </div>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                      <span className="flex h-9 items-center justify-center rounded-lg bg-brand text-[11px] font-semibold text-white">
+                      <span className="flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-brand px-1 text-[10px] font-semibold text-white">
                         Report found
                       </span>
                       <span className="flex h-9 items-center justify-center rounded-lg border border-line bg-white text-[11px] font-semibold text-ink">

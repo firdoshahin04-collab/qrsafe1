@@ -1,5 +1,6 @@
 'use client'
 
+import { motion, useReducedMotion } from 'framer-motion'
 import {
   Baby,
   BadgeCheck,
@@ -75,6 +76,13 @@ const ACCENTS: Record<MemberCard['accent'], string> = {
   soft: 'bg-gradient-to-br from-accent to-mint text-accent-foreground',
 }
 
+const CONNECTORS = [
+  'M50 50 L10 8',
+  'M50 50 L90 8',
+  'M50 50 L10 92',
+  'M50 50 L90 92',
+]
+
 const BENEFITS: Array<{ icon: LucideIcon; title: string; text: string }> = [
   {
     icon: KeyRound,
@@ -94,8 +102,10 @@ const BENEFITS: Array<{ icon: LucideIcon; title: string; text: string }> = [
 ]
 
 export default function FamilySafety() {
+  const reduce = useReducedMotion()
+
   return (
-    <section id="family-safety" className="scroll-mt-24 bg-secondary/60">
+    <section id="family-safety" className="aurora-mesh scroll-mt-24 bg-secondary/60">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-28">
         <Reveal>
           <div className="relative">
@@ -106,28 +116,50 @@ export default function FamilySafety() {
               preserveAspectRatio="none"
               aria-hidden="true"
             >
-              {[
-                'M50 50 L10 8',
-                'M50 50 L90 8',
-                'M50 50 L10 92',
-                'M50 50 L90 92',
-              ].map((d) => (
-                <path
-                  key={d}
-                  d={d}
-                  fill="none"
-                  stroke="#12B8A6"
-                  strokeOpacity="0.35"
-                  strokeWidth="0.5"
-                  strokeDasharray="2 2"
-                  vectorEffect="non-scaling-stroke"
-                />
-              ))}
+              {CONNECTORS.map((d, i) =>
+                reduce ? (
+                  <path
+                    key={d}
+                    d={d}
+                    fill="none"
+                    stroke="#12B8A6"
+                    strokeOpacity="0.35"
+                    strokeWidth="0.5"
+                    strokeDasharray="2 2"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ) : (
+                  <motion.path
+                    key={d}
+                    d={d}
+                    fill="none"
+                    stroke="#12B8A6"
+                    strokeWidth="0.5"
+                    vectorEffect="non-scaling-stroke"
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: [0, 1, 1], opacity: [0, 0.45, 0] }}
+                    transition={{
+                      duration: 3.6,
+                      times: [0, 0.7, 1],
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                      delay: i * 0.5,
+                    }}
+                  />
+                ),
+              )}
             </svg>
 
             <div className="relative grid gap-5 sm:grid-cols-2 lg:gap-x-16 lg:gap-y-14">
               {CARDS.map((card, i) => (
                 <Reveal key={card.key} delay={0.08 * i}>
+                  {/* Idle float lives on an inner wrapper so the card keeps its own hover rotate/lift */}
+                  <div
+                    className={cn(
+                      'h-full',
+                      i % 2 === 0 ? 'float-slow' : 'float-slower [animation-delay:-2.5s]',
+                    )}
+                  >
                   <article
                     className={cn(
                       'card-lift group rounded-2xl border border-line bg-white p-5 transition-transform',
@@ -192,12 +224,13 @@ export default function FamilySafety() {
                       ))}
                     </div>
                   </article>
+                  </div>
                 </Reveal>
               ))}
 
               {/* Family hub */}
               <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
-                <div className="surface-glass flex h-16 w-16 items-center justify-center rounded-full shadow-[0_16px_36px_-14px_rgba(16,27,43,0.35)]">
+                <div className="surface-glass float-slow flex h-16 w-16 items-center justify-center rounded-full shadow-[0_16px_36px_-14px_rgba(16,27,43,0.35)]">
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white">
                     <ShieldCheck className="size-5" />
                   </span>

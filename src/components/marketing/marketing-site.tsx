@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Toaster } from '@/components/ui/sonner'
 import Navbar from './navbar'
+import MobileSignupBar from './mobile-signup-bar'
 import Hero from './hero'
 import HowItWorks from './how-it-works'
 import ProductEcosystem from './product-ecosystem'
@@ -68,6 +69,8 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
         <FinalCta />
       </main>
       <Footer />
+      {/* Thumb-reach signup CTA for logged-out mobile visitors. */}
+      <MobileSignupBar />
     </div>
   )
 }

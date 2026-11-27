@@ -64,14 +64,21 @@ export default function TrustSecurity() {
   return (
     <section id="security" className="nebula-night relative scroll-mt-24 overflow-hidden">
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="absolute -top-24 right-10 h-72 w-72 rounded-full bg-violet/20 blur-3xl" />
-        <div className="absolute bottom-0 left-10 h-72 w-72 rounded-full bg-brand/12 blur-3xl" />
+        <div className="float-slow absolute -top-24 right-10 h-72 w-72 rounded-full bg-violet/20 blur-3xl" />
+        <div className="float-slower absolute bottom-0 left-10 h-72 w-72 rounded-full bg-brand/12 blur-3xl" />
       </div>
 
       <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="max-w-2xl">
-          <span className="inline-flex items-center rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
-            Trust &amp; security
+          <span className="relative inline-flex">
+            {/* Faint radar pulse behind the eyebrow badge (decorative) */}
+            <span
+              aria-hidden="true"
+              className="ping-ring pointer-events-none absolute inset-0 rounded-full border border-violet/50"
+            />
+            <span className="relative inline-flex items-center rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
+              Trust &amp; security
+            </span>
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Security you never have to think about.

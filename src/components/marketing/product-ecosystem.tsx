@@ -139,6 +139,46 @@ const CATEGORY_LABELS: Record<string, string> = {
   CUSTOM: 'Organisations',
 }
 
+/** Per-category accent for the illustrated product tiles (vivid, not washed-out). */
+const TILE_ACCENTS: Record<string, { grad: string; icon: string; badge: string }> = {
+  PERSONAL: {
+    grad: 'from-white via-violet/10 to-violet/25',
+    icon: 'text-violet',
+    badge: 'shadow-[0_16px_32px_-14px_rgba(124,92,255,0.55)]',
+  },
+  LOST_ITEM: {
+    grad: 'from-white via-brand/10 to-brand/25',
+    icon: 'text-brand-strong',
+    badge: 'shadow-[0_16px_32px_-14px_rgba(18,184,166,0.6)]',
+  },
+  FAMILY: {
+    grad: 'from-white via-cyan/12 to-cyan/28',
+    icon: 'text-cyan',
+    badge: 'shadow-[0_16px_32px_-14px_rgba(69,203,232,0.55)]',
+  },
+  SENIOR: {
+    grad: 'from-white via-gold/12 to-gold/28',
+    icon: 'text-warn',
+    badge: 'shadow-[0_16px_32px_-14px_rgba(245,166,35,0.5)]',
+  },
+  EMERGENCY_CARD: {
+    grad: 'from-white via-coral/10 to-coral/25',
+    icon: 'text-coral',
+    badge: 'shadow-[0_16px_32px_-14px_rgba(255,122,89,0.55)]',
+  },
+  CHILD: {
+    grad: 'from-white via-gold/12 to-gold/28',
+    icon: 'text-warn',
+    badge: 'shadow-[0_16px_32px_-14px_rgba(245,166,35,0.5)]',
+  },
+  CUSTOM: {
+    grad: 'from-white via-warn/10 to-warn/25',
+    icon: 'text-warn',
+    badge: 'shadow-[0_16px_32px_-14px_rgba(245,166,35,0.5)]',
+  },
+}
+const DEFAULT_TILE = TILE_ACCENTS.LOST_ITEM
+
 function discountPct(product: Product): number {
   if (!product.compareAt || product.compareAt <= product.price) return 0
   return Math.round(((product.compareAt - product.price) / product.compareAt) * 100)
@@ -161,13 +201,28 @@ function ProductImage({
       />
     )
   }
+  const accent = TILE_ACCENTS[product.category] ?? DEFAULT_TILE
   return (
-    <div className="flex aspect-square w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-mint via-white to-cyan/20">
-      <ProductIcon
-        name={product.icon}
-        className={cn('size-12 text-brand-strong', iconClassName)}
-      />
-      <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-strong/70">
+    <div
+      className={cn(
+        'relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br',
+        accent.grad,
+      )}
+    >
+      {/* Faint blueprint grid so tiles read as engineered, not empty */}
+      <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
+      <span
+        className={cn(
+          'relative flex size-20 items-center justify-center rounded-2xl bg-white ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-105',
+          accent.badge,
+        )}
+      >
+        <ProductIcon
+          name={product.icon}
+          className={cn('size-12', accent.icon, iconClassName)}
+        />
+      </span>
+      <span className="relative mt-3.5 text-[10px] font-bold uppercase tracking-[0.22em] text-ink-soft/70">
         QRSafe
       </span>
     </div>
@@ -243,15 +298,15 @@ export default function ProductEcosystem() {
   }, [products, filter])
 
   return (
-    <section id="products" className="scroll-mt-24">
+    <section id="products" className="aurora-mesh scroll-mt-24 bg-secondary/40">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="max-w-2xl">
           <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             QRSafe Store
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
-            <span className="text-aurora">Everything you carry,</span>{' '}
-            <span className="text-ink">protected.</span>
+            <span className="text-ink">Everything you carry,</span>{' '}
+            <span className="text-gradient-teal">protected.</span>
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
             Physical QR tags paired with digital privacy controls. Pick a product,
@@ -363,7 +418,7 @@ function LoadingGrid() {
           key={i}
           className="min-h-[300px] rounded-2xl border border-line bg-white"
         >
-          <div className="shimmer m-3 aspect-square rounded-xl bg-secondary" />
+          <div className="shimmer m-3 aspect-square rounded-xl bg-gradient-to-br from-white via-brand/10 to-brand/20" />
           <div className="space-y-2 px-4 pb-4">
             <div className="shimmer h-3 w-1/3 rounded bg-secondary" />
             <div className="shimmer h-3.5 w-3/4 rounded bg-secondary" />

@@ -290,6 +290,15 @@ export default function Navbar() {
             </>
           ) : (
             <>
+              {/* Mobile: signup must be visible WITHOUT opening the menu -
+                  it is the #1 action a brand-new visitor needs to reach. */}
+              <Button
+                onClick={() => openAuth('register')}
+                className="inline-flex h-10 rounded-full bg-gradient-to-r from-brand to-brand-strong px-3.5 text-[13px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] sm:hidden"
+              >
+                <Sparkles className="size-3.5" />
+                Sign up
+              </Button>
               <Button
                 variant="ghost"
                 onClick={() => openAuth('signin')}
@@ -299,7 +308,7 @@ export default function Navbar() {
               </Button>
               <Button
                 onClick={() => openAuth('register')}
-                className="hidden h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] hover:bg-brand-strong sm:inline-flex"
+                className="shimmer hidden h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] sm:inline-flex"
               >
                 <Sparkles className="size-4" />
                 Create free account

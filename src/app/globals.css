@@ -166,9 +166,10 @@
   color: transparent;
 }
 
-/** Vibrant animated gradient text - slowly cycles through the accent palette. */
+/** Vibrant animated gradient text - slowly cycles through the accent palette.
+    Stays in the teal/cyan/violet range so it never muddies on light backgrounds. */
 .text-aurora {
-  background: linear-gradient(110deg, #12b8a6 0%, #45cbe8 22%, #7c5cff 48%, #ff7a59 72%, #12b8a6 100%);
+  background: linear-gradient(110deg, #0e9c8c 0%, #12b8a6 20%, #45cbe8 42%, #7c5cff 62%, #12b8a6 82%, #45cbe8 100%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -182,7 +183,7 @@
 
 /** Cinematic sweep used once for hero headline words. */
 .shine-text {
-  background: linear-gradient(110deg, #101b2b 30%, #12b8a6 46%, #7c5cff 52%, #45cbe8 60%, #101b2b 74%);
+  background: linear-gradient(110deg, #101b2b 30%, #0e9c8c 46%, #7c5cff 52%, #45cbe8 60%, #101b2b 74%);
   background-size: 240% 100%;
   -webkit-background-clip: text;
   background-clip: text;

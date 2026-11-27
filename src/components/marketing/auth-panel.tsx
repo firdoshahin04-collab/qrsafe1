@@ -62,8 +62,8 @@ export default function AuthPanel() {
       {/* Brand panel */}
       <div className="surface-night relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand/15 blur-3xl" />
-          <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-cyan/10 blur-3xl" />
+          <div className="float-slow absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand/15 blur-3xl" />
+          <div className="float-slower absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-cyan/10 blur-3xl" />
         </div>
 
         <div className="relative">
