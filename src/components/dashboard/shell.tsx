@@ -24,6 +24,7 @@ import {
   Bell,
   EyeOff,
   FolderOpen,
+  Home,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -43,6 +44,20 @@ import {
 } from 'lucide-react'
 import type { ActiveView, NavSection } from './types'
 import { timeAgo } from './ui'
+import { scrollToId } from '@/components/shared/scroll-to'
+
+/** One-tap sections shown as a sticky pill rail under the top bar on mobile
+ *  (so the sidebar sheet is never required for the common destinations). */
+const QUICK_PILLS: Array<{ id: ActiveView; label: string }> = [
+  { id: 'dashboard', label: 'Overview' },
+  { id: 'qrs', label: 'QR codes' },
+  { id: 'items', label: 'Items' },
+  { id: 'family', label: 'Family' },
+  { id: 'lost-found', label: 'Lost & found' },
+  { id: 'orders', label: 'Orders' },
+  { id: 'messages', label: 'Messages' },
+  { id: 'settings', label: 'Settings' },
+]
 
 const SECTIONS: Array<NavSection & { icon: LucideIcon }> = [
   { title: 'Overview', icon: LayoutDashboard, entries: [{ id: 'dashboard', label: 'Dashboard' }] },
@@ -253,6 +268,18 @@ export function DashboardShell({
     toast.success('Signed out')
   }, [setUser, navigate])
 
+  const backToSite = () => {
+    setMobileOpen(false)
+    navigate('home')
+  }
+
+  const shopProducts = () => {
+    setMobileOpen(false)
+    navigate('home')
+    // Let the marketing view mount, then glide to the product shelf.
+    window.setTimeout(() => scrollToId('products'), 160)
+  }
+
   const markAllRead = async () => {
     try {
       await apiPatch('/api/notifications', { all: true })
@@ -294,6 +321,23 @@ export function DashboardShell({
         <div className="border-t border-line p-3">
           <Button
             variant="ghost"
+            onClick={shopProducts}
+            aria-label="Browse QR products on the main site"
+            className="h-11 w-full justify-center gap-2 text-ink-soft"
+          >
+            <ShoppingBag className="size-4" aria-hidden />
+            {!collapsed ? <span className="text-sm">Shop QR products</span> : null}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={backToSite}
+            className="h-11 w-full justify-center gap-2 text-ink-soft"
+          >
+            <Home className="size-4" aria-hidden />
+            {!collapsed ? <span className="text-sm">Back to site</span> : null}
+          </Button>
+          <Button
+            variant="ghost"
             onClick={toggleCollapsed}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className="h-11 w-full justify-center gap-2 text-ink-soft"
@@ -326,6 +370,22 @@ export function DashboardShell({
                   }}
                   collapsed={false}
                 />
+                <div className="space-y-1 border-t border-line px-3 py-3">
+                  <Button
+                    variant="ghost"
+                    onClick={shopProducts}
+                    className="h-11 w-full justify-start gap-2 text-sm text-ink-soft"
+                  >
+                    <ShoppingBag className="size-4" aria-hidden /> Shop QR products
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={backToSite}
+                    className="h-11 w-full justify-start gap-2 text-sm text-ink-soft"
+                  >
+                    <Home className="size-4" aria-hidden /> Back to site
+                  </Button>
+                </div>
               </div>
             </SheetContent>
           </Sheet>
@@ -457,6 +517,35 @@ export function DashboardShell({
             </DropdownMenu>
           </div>
         </header>
+
+        {/* Mobile quick-access pill rail: the common sections, no sheet needed. */}
+        <div
+          role="navigation"
+          aria-label="Quick sections"
+          className="sticky top-16 z-30 flex gap-1.5 overflow-x-auto border-b border-line bg-background/90 px-3 py-2 backdrop-blur thin-scroll lg:hidden"
+        >
+          {QUICK_PILLS.map((pill) => {
+            const Icon = SECTION_ICON[pill.id] ?? LayoutDashboard
+            const isActive = active === pill.id
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => onNavigate(pill.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                  'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors',
+                  isActive
+                    ? 'border-brand bg-brand text-white shadow-[0_8px_20px_-8px_rgba(18,184,166,0.6)]'
+                    : 'border-line bg-card text-ink-soft hover:border-brand/40 hover:text-ink',
+                )}
+              >
+                <Icon className="size-3.5" aria-hidden />
+                {pill.label}
+              </button>
+            )
+          })}
+        </div>
 
         {/* Content */}
         <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">

@@ -23,7 +23,8 @@ export default function Page() {
   const scanToken = useAppStore((s) => s.scanToken)
   const user = useAppStore((s) => s.user)
   const authReady = useAppStore((s) => s.authReady)
-  const navigate = useAppStore((s) => s.navigate)
+  const openAuth = useAppStore((s) => s.openAuth)
+  const openDashboard = useAppStore((s) => s.openDashboard)
   const openScan = useAppStore((s) => s.openScan)
   const setUser = useAppStore((s) => s.setUser)
   const setAuthReady = useAppStore((s) => s.setAuthReady)
@@ -41,15 +42,18 @@ export default function Page() {
         if (scanParam) {
           openScan(scanParam, 'home')
         } else if (viewParam === 'auth') {
-          navigate('auth')
+          openAuth('signin')
+        } else if (viewParam === 'register') {
+          openAuth('register')
         } else if (viewParam === 'dashboard' && d.user) {
-          navigate('dashboard')
+          openDashboard()
         }
       })
       .catch(() => {
         setAuthReady(true)
         if (scanParam) openScan(scanParam, 'home')
-        else if (viewParam === 'auth') navigate('auth')
+        else if (viewParam === 'auth') openAuth('signin')
+        else if (viewParam === 'register') openAuth('register')
       })
   }, [])
 

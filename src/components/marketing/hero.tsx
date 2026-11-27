@@ -1,10 +1,12 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, ChevronDown, MapPin, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
+import { ArrowRight, ChevronDown, LayoutDashboard, MapPin, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
 import HeroScene from './hero-scene'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { EASE_OUT } from '@/components/shared/reveal'
+import { useAppStore } from '@/store/app-store'
+import { CountUp } from '@/components/shared/counter'
 
 const TRUST_CHIPS = [
   { icon: ShieldCheck, label: 'Privacy-first by design' },
@@ -20,8 +22,17 @@ const TRUST_MARQUEE = [
   'Free to start',
 ]
 
+const HERO_STATS = [
+  { to: 10000, suffix: '+', label: 'scans resolved' },
+  { to: 30, suffix: 's', label: 'to create an identity' },
+  { to: 100, suffix: '%', label: 'private by design' },
+]
+
 export default function Hero() {
   const reduce = useReducedMotion()
+  const user = useAppStore((s) => s.user)
+  const openAuth = useAppStore((s) => s.openAuth)
+  const openDashboard = useAppStore((s) => s.openDashboard)
 
   const enter = (delay: number) => ({
     initial: reduce ? (false as const) : ({ opacity: 0, y: 18 } as const),
@@ -106,13 +117,23 @@ export default function Hero() {
             <motion.div {...enter(0.24)} className="mt-8 flex flex-wrap items-center gap-3">
               <motion.button
                 type="button"
-                onClick={() => scrollToId('products')}
+                onClick={() => (user ? openDashboard() : openAuth('register'))}
                 whileHover={reduce ? undefined : { scale: 1.045, y: -2 }}
                 whileTap={reduce ? undefined : { scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 18 }}
                 className="group inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-6 text-sm font-semibold text-white glow-brand transition-shadow hover:shadow-[0_22px_54px_-14px_rgba(18,184,166,0.75)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
-                Explore the Platform
+                {user ? (
+                  <>
+                    <LayoutDashboard className="size-4" />
+                    Open Dashboard
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="size-4" />
+                    Create free account
+                  </>
+                )}
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
               </motion.button>
               <button
@@ -152,6 +173,28 @@ export default function Hero() {
                 </motion.li>
               ))}
             </motion.ul>
+
+            {/* Live count-up stats for instant trust */}
+            <motion.dl
+              {...enter(0.44)}
+              className="mt-8 grid max-w-md grid-cols-3 gap-3"
+              aria-label="Platform statistics"
+            >
+              {HERO_STATS.map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-2xl border border-line/80 bg-white/70 px-3.5 py-3 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md"
+                >
+                  <dt className="sr-only">{stat.label}</dt>
+                  <dd className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                    <CountUp to={stat.to} suffix={stat.suffix} />
+                  </dd>
+                  <dd className="mt-0.5 text-[11px] font-medium leading-tight text-ink-soft">
+                    {stat.label}
+                  </dd>
+                </div>
+              ))}
+            </motion.dl>
 
             {/* Infinite trust ticker */}
             <motion.div {...enter(0.48)} className="mt-10">

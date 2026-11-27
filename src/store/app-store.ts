@@ -41,7 +41,14 @@ interface AppState {
   user: SessionUser | null
   authReady: boolean
   cart: CartLine[]
+  /** Which tab the auth panel should open on (driven by the button that opened it). */
+  authMode: 'signin' | 'register'
+  /** Dashboard section to open on next dashboard mount (deep-link from navbar). */
+  pendingDashboardView: string | null
   navigate: (v: View) => void
+  openAuth: (mode?: 'signin' | 'register') => void
+  openDashboard: (view?: string) => void
+  consumePendingDashboardView: () => string | null
   openScan: (token: string, from?: View) => void
   exitScan: () => void
   setUser: (u: SessionUser | null) => void
@@ -67,9 +74,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   scanReturnView: 'home',
   user: null,
   authReady: false,
+  authMode: 'signin',
+  pendingDashboardView: null,
   cart: readCart(),
 
   navigate: (v) => set({ view: v }),
+  openAuth: (mode) => set({ view: 'auth', authMode: mode ?? 'signin' }),
+  openDashboard: (view) => set({ view: 'dashboard', pendingDashboardView: view ?? null }),
+  consumePendingDashboardView: () => {
+    const v = get().pendingDashboardView
+    if (v !== null) set({ pendingDashboardView: null })
+    return v
+  },
   openScan: (token, from) => set({ view: 'scan', scanToken: token, scanReturnView: from ?? get().view }),
   exitScan: () => set({ view: get().scanReturnView || 'home', scanToken: null }),
   setUser: (u) => set({ user: u }),

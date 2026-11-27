@@ -8,7 +8,9 @@ import { Reveal, Reveal3D } from '@/components/shared/reveal'
 import { QrPattern } from '@/components/shared/qr-pattern'
 
 export default function FinalCta() {
-  const navigate = useAppStore((s) => s.navigate)
+  const user = useAppStore((s) => s.user)
+  const openAuth = useAppStore((s) => s.openAuth)
+  const openDashboard = useAppStore((s) => s.openDashboard)
   const reduce = useReducedMotion()
 
   return (
@@ -63,10 +65,10 @@ export default function FinalCta() {
                   className="mt-8"
                 >
                   <Button
-                    onClick={() => navigate('auth')}
+                    onClick={() => (user ? openDashboard('qrs') : openAuth('register'))}
                     className="group h-12 min-w-[44px] rounded-xl bg-gradient-to-r from-brand via-brand-strong to-cyan px-8 text-base font-semibold text-white glow-brand hover:brightness-105"
                   >
-                    Create Your Identity
+                    {user ? 'Create a New QR Identity' : 'Create Your Free Identity'}
                     <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
                   </Button>
                 </motion.div>

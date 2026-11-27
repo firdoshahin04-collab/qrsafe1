@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, LoaderCircle, PackageSearch, Truck } from 'lucide-react'
+import { ArrowRight, ArrowUp, Check, LoaderCircle, PackageSearch, Sparkles, Truck } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -14,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { apiGet } from '@/lib/use-api'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { scrollToId } from '@/components/shared/scroll-to'
+import { useAppStore } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 
 const COLUMNS = [
@@ -100,9 +102,57 @@ function fmtDate(iso: string): string {
 export default function Footer() {
   const year = new Date().getFullYear()
   const [trackOpen, setTrackOpen] = useState(false)
+  const reduce = useReducedMotion()
+  const user = useAppStore((s) => s.user)
+  const openAuth = useAppStore((s) => s.openAuth)
+  const openDashboard = useAppStore((s) => s.openDashboard)
 
   return (
-    <footer className="mt-auto border-t border-line bg-white">
+    <footer className="relative mt-auto border-t border-line bg-white">
+      {/* Vibrant animated gradient hairline on the top edge */}
+      <div
+        aria-hidden="true"
+        className="scroll-progress absolute inset-x-0 -top-px h-[3px] w-full"
+      />
+
+      {/* Context-aware closing CTA strip */}
+      <div className="border-b border-line bg-gradient-to-r from-mint/70 via-white to-cyan/15">
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-40px' }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto flex w-full max-w-7xl flex-col items-start gap-3 px-4 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
+        >
+          <div>
+            <p className="font-display text-lg font-semibold tracking-tight text-ink">
+              {user ? 'Your identities are one tap away.' : 'Ready to make anything findable?'}
+            </p>
+            <p className="mt-0.5 text-sm text-ink-soft">
+              {user
+                ? 'Jump back into your dashboard to manage QRs, items and family safety.'
+                : 'Create a free account in under a minute - no card required.'}
+            </p>
+          </div>
+          <Button
+            onClick={() => (user ? openDashboard() : openAuth('register'))}
+            className="group h-11 shrink-0 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] hover:bg-brand-strong"
+          >
+            {user ? (
+              <>
+                Open Dashboard
+              </>
+            ) : (
+              <>
+                <Sparkles className="size-4" />
+                Create free account
+              </>
+            )}
+            <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+          </Button>
+        </motion.div>
+      </div>
+
       <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
@@ -180,6 +230,16 @@ export default function Footer() {
             >
               help@qrsafe.in
             </a>
+            <motion.button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              whileHover={reduce ? undefined : { y: -3 }}
+              whileTap={reduce ? undefined : { scale: 0.92 }}
+              aria-label="Back to top"
+              className="flex size-10 items-center justify-center rounded-full border border-line bg-white text-ink shadow-sm transition-colors hover:border-brand/50 hover:text-brand-strong"
+            >
+              <ArrowUp className="size-4" />
+            </motion.button>
           </div>
         </div>
       </div>

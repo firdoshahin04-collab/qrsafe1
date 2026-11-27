@@ -56,6 +56,7 @@ const PROMISES = [
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default function AuthPanel() {
+  const navigate = useAppStore((s) => s.navigate)
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-[1.05fr_1fr]">
       {/* Brand panel */}
@@ -66,10 +67,17 @@ export default function AuthPanel() {
         </div>
 
         <div className="relative">
-          <BrandWordmark
-            markClassName="h-8 w-8 text-white"
-            textClassName="text-xl font-semibold text-white"
-          />
+          <button
+            type="button"
+            onClick={() => navigate('home')}
+            aria-label="Back to QRSafe home"
+            className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-white/50"
+          >
+            <BrandWordmark
+              markClassName="h-8 w-8 text-white"
+              textClassName="text-xl font-semibold text-white"
+            />
+          </button>
         </div>
 
         <div className="relative max-w-md">
@@ -107,8 +115,10 @@ export default function AuthPanel() {
 }
 
 function AuthCard() {
-  const [mode, setMode] = useState<Mode>('signin')
+  const initialMode = useAppStore((s) => s.authMode)
+  const [mode, setMode] = useState<Mode>(initialMode === 'register' ? 'register' : 'signin')
   const [resetEmail, setResetEmail] = useState('')
+  const navigate = useAppStore((s) => s.navigate)
 
   return (
     <motion.div
@@ -118,8 +128,19 @@ function AuthCard() {
       className="w-full max-w-md"
     >
       <div className="mb-6 lg:hidden">
-        <BrandWordmark />
+        <button type="button" onClick={() => navigate('home')} aria-label="Back to QRSafe home">
+          <BrandWordmark />
+        </button>
       </div>
+
+      <button
+        type="button"
+        onClick={() => navigate('home')}
+        className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-ink-soft transition-colors hover:text-ink"
+      >
+        <ArrowRight className="size-3.5 rotate-180" />
+        Back to site
+      </button>
 
       <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
         Welcome to QRSafe
@@ -239,7 +260,9 @@ function SignInForm({ onForgot }: { onForgot: (email: string) => void }) {
       storeSessionToken(data.sessionToken)
       setUser(data.user)
       toast.success(`Welcome back, ${data.user.name}`)
-      navigate('dashboard')
+      // Land on the full site so every section stays reachable; the navbar
+      // now shows Dashboard + account quick links.
+      navigate('home')
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Could not sign you in. Please try again.')
     } finally {
@@ -369,7 +392,9 @@ function RegisterForm() {
       storeSessionToken(data.sessionToken)
       setUser(data.user)
       toast.success(`Welcome to QRSafe, ${data.user.name.split(' ')[0]}`)
-      navigate('dashboard')
+      // New users stay on the public site: everything remains browsable and
+      // the navbar exposes Dashboard / QR identities / Items one tap away.
+      navigate('home')
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Could not create your account. Please try again.')
     } finally {
@@ -535,7 +560,7 @@ function ResetForm({
       if (data.sessionToken) storeSessionToken(data.sessionToken)
       setUser(data.user)
       toast.success('Password updated. You are signed in!')
-      navigate('dashboard')
+      navigate('home')
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Could not reset your password. Please try again.')
     } finally {

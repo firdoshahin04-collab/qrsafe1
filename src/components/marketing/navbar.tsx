@@ -5,6 +5,7 @@ import {
   AnimatePresence,
   motion,
   useMotionValueEvent,
+  useReducedMotion,
   useScroll,
   useSpring,
 } from 'framer-motion'
@@ -14,11 +15,15 @@ import {
   Check,
   ChevronDown,
   Copy,
+  LayoutDashboard,
   LoaderCircle,
+  LogOut,
   Megaphone,
   Menu,
   Minus,
+  Package,
   Plus,
+  QrCode,
   ShoppingBag,
   Smartphone,
   Sparkles,
@@ -26,6 +31,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { EASE_OUT } from '@/components/shared/reveal'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -37,6 +43,8 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
@@ -50,7 +58,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { useAppStore, cartLineKey, type CartLine } from '@/store/app-store'
-import { apiGet, apiPost } from '@/lib/use-api'
+import { apiGet, apiPost, clearSessionToken } from '@/lib/use-api'
 import { BrandWordmark } from '@/components/shared/brand-mark'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { ProductIcon } from '@/components/marketing/product-ecosystem'
@@ -105,7 +113,10 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [announcement, setAnnouncement] = useState<string | null>(null)
   const [bannerHidden, setBannerHidden] = useState(true)
-  const navigate = useAppStore((s) => s.navigate)
+  const reduce = useReducedMotion()
+  const openAuth = useAppStore((s) => s.openAuth)
+  const openDashboard = useAppStore((s) => s.openDashboard)
+  const setUser = useAppStore((s) => s.setUser)
   const user = useAppStore((s) => s.user)
 
   const { scrollY, scrollYProgress } = useScroll()
@@ -160,6 +171,20 @@ export default function Navbar() {
     scrollToId(id)
   }
 
+  const logout = async () => {
+    setMobileOpen(false)
+    try {
+      await apiPost('/api/auth/logout')
+    } catch {
+      // Session may already be gone; clear locally regardless.
+    }
+    clearSessionToken()
+    setUser(null)
+    toast.success('Signed out')
+  }
+
+  const avatarInitial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U'
+
   return (
     <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-5">
       {announcement && !bannerHidden && (
@@ -181,8 +206,11 @@ export default function Navbar() {
           </button>
         </div>
       )}
-      <nav
+      <motion.nav
         aria-label="Primary"
+        initial={reduce ? false : { y: -20, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.55, ease: EASE_OUT }}
         className={cn(
           'mx-auto flex w-full max-w-7xl items-center gap-2 rounded-2xl px-3 py-2 transition-all duration-300 sm:px-4',
           scrolled
@@ -220,20 +248,64 @@ export default function Navbar() {
         <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
           <CartMenu />
 
-          <Button
-            variant="ghost"
-            onClick={() => navigate(user ? 'dashboard' : 'auth')}
-            className="hidden h-11 px-4 text-sm font-medium text-ink hover:bg-accent sm:inline-flex"
-          >
-            {user ? 'Dashboard' : 'Sign in'}
-          </Button>
-          <Button
-            onClick={() => navigate(user ? 'dashboard' : 'auth')}
-            className="hidden h-11 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] hover:bg-brand-strong sm:inline-flex"
-          >
-            Get Your QR Identity
-            <ArrowRight className="size-4" />
-          </Button>
+          {user ? (
+            <>
+              <Button
+                onClick={() => openDashboard()}
+                className="hidden h-11 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] hover:bg-brand-strong sm:inline-flex"
+              >
+                <LayoutDashboard className="size-4" />
+                Dashboard
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Account menu"
+                    className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-brand to-cyan text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(18,184,166,0.7)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    {avatarInitial}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60 rounded-2xl p-2">
+                  <div className="border-b border-line px-3 pb-2.5 pt-1">
+                    <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
+                    <p className="truncate text-xs text-ink-soft">{user.email}</p>
+                  </div>
+                  <div className="mt-1.5">
+                    <MenuRow icon={LayoutDashboard} label="Dashboard" onClick={() => openDashboard()} />
+                    <MenuRow icon={QrCode} label="QR identities" onClick={() => openDashboard('qrs')} />
+                    <MenuRow icon={Package} label="My items" onClick={() => openDashboard('items')} />
+                    <MenuRow icon={ShoppingBag} label="Orders" onClick={() => openDashboard('orders')} />
+                    <DropdownMenuSeparator />
+                    <MenuRow
+                      icon={LogOut}
+                      label="Sign out"
+                      danger
+                      onClick={() => void logout()}
+                    />
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="ghost"
+                onClick={() => openAuth('signin')}
+                className="hidden h-11 px-4 text-sm font-medium text-ink hover:bg-accent sm:inline-flex"
+              >
+                Sign in
+              </Button>
+              <Button
+                onClick={() => openAuth('register')}
+                className="hidden h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] hover:bg-brand-strong sm:inline-flex"
+              >
+                <Sparkles className="size-4" />
+                Create free account
+              </Button>
+            </>
+          )}
 
           {/* Mobile menu */}
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -274,30 +346,61 @@ export default function Navbar() {
                 ))}
               </div>
               <div className="mt-auto flex flex-col gap-2 border-t border-line px-4 py-4">
-                <Button
-                  variant="outline"
-                  className="h-11 w-full"
-                  onClick={() => {
-                    setMobileOpen(false)
-                    navigate(user ? 'dashboard' : 'auth')
-                  }}
-                >
-                  {user ? 'Dashboard' : 'Sign in'}
-                </Button>
-                <Button
-                  className="h-11 w-full bg-brand text-white hover:bg-brand-strong"
-                  onClick={() => {
-                    setMobileOpen(false)
-                    navigate(user ? 'dashboard' : 'auth')
-                  }}
-                >
-                  Get Your QR Identity
-                </Button>
+                {user ? (
+                  <>
+                    <Button
+                      className="h-11 w-full bg-brand text-white hover:bg-brand-strong"
+                      onClick={() => {
+                        setMobileOpen(false)
+                        openDashboard()
+                      }}
+                    >
+                      <LayoutDashboard className="size-4" />
+                      Open Dashboard
+                    </Button>
+                    <div className="mt-1 grid grid-cols-3 gap-2">
+                      <QuickPill icon={QrCode} label="QRs" onClick={() => { setMobileOpen(false); openDashboard('qrs') }} />
+                      <QuickPill icon={Package} label="Items" onClick={() => { setMobileOpen(false); openDashboard('items') }} />
+                      <QuickPill icon={ShoppingBag} label="Orders" onClick={() => { setMobileOpen(false); openDashboard('orders') }} />
+                    </div>
+                    <Button
+                      variant="outline"
+                      className="h-11 w-full text-danger-soft hover:bg-danger-soft/10"
+                      onClick={() => void logout()}
+                    >
+                      <LogOut className="size-4" />
+                      Sign out
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      className="h-11 w-full bg-gradient-to-r from-brand to-brand-strong text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] hover:bg-brand-strong"
+                      onClick={() => {
+                        setMobileOpen(false)
+                        openAuth('register')
+                      }}
+                    >
+                      <Sparkles className="size-4" />
+                      Create free account
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-11 w-full"
+                      onClick={() => {
+                        setMobileOpen(false)
+                        openAuth('signin')
+                      }}
+                    >
+                      Sign in
+                    </Button>
+                  </>
+                )}
               </div>
             </SheetContent>
           </Sheet>
         </div>
-      </nav>
+      </motion.nav>
       {/* Vibrant page-scroll progress bar hugging the nav bottom edge */}
       <div className="mx-auto h-[3px] w-full max-w-7xl overflow-hidden rounded-full">
         <motion.div
@@ -310,11 +413,59 @@ export default function Navbar() {
   )
 }
 
+/** Compact icon row used inside dropdown menus. */
+function MenuRow({
+  icon: Icon,
+  label,
+  onClick,
+  danger,
+}: {
+  icon: typeof QrCode
+  label: string
+  onClick: () => void
+  danger?: boolean
+}) {
+  return (
+    <DropdownMenuItem
+      onClick={onClick}
+      className={cn(
+        'cursor-pointer rounded-xl px-3 py-2.5 text-sm font-medium',
+        danger ? 'text-danger-soft focus:text-danger-soft' : 'text-ink',
+      )}
+    >
+      <Icon className={cn('size-4', danger ? 'text-danger-soft' : 'text-ink-soft')} />
+      {label}
+    </DropdownMenuItem>
+  )
+}
+
+/** Touch-friendly quick-access tile in the mobile menu. */
+function QuickPill({
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  icon: typeof QrCode
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-secondary/60 text-[11px] font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <Icon className="size-4 text-brand" />
+      {label}
+    </button>
+  )
+}
+
 /** Cart indicator with product lines, quantity steppers and checkout entry. */
 function CartMenu() {
   const cart = useAppStore((s) => s.cart)
   const user = useAppStore((s) => s.user)
-  const navigate = useAppStore((s) => s.navigate)
+  const openAuth = useAppStore((s) => s.openAuth)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const count = cart.reduce((acc, l) => acc + l.qty, 0)
@@ -323,7 +474,7 @@ function CartMenu() {
     if (cart.length === 0) return
     if (!user) {
       toast.error('Sign in to complete your order')
-      navigate('auth')
+      openAuth('signin')
       return
     }
     setCheckoutOpen(true)

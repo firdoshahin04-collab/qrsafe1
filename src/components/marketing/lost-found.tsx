@@ -102,7 +102,7 @@ export default function LostFound() {
 
 function TryDemoButton() {
   const openScan = useAppStore((s) => s.openScan)
-  const navigate = useAppStore((s) => s.navigate)
+  const openAuth = useAppStore((s) => s.openAuth)
   const [trying, setTrying] = useState(false)
 
   const tryDemo = async () => {
@@ -142,7 +142,7 @@ function TryDemoButton() {
       </Button>
       <button
         type="button"
-        onClick={() => navigate('auth')}
+        onClick={() => openAuth('register')}
         className="inline-flex h-11 items-center rounded-xl px-4 text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
       >
         Create an identity first

@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { DashboardShell } from './shell'
+import { useAppStore } from '@/store/app-store'
 import type { ActiveView, DashboardNav } from './types'
 
 import OverviewView from './views/overview'
@@ -26,7 +27,15 @@ import SupportView from './views/support'
 import InsightsView from './views/insights'
 
 export default function CustomerDashboard() {
-  const [active, setActive] = useState<ActiveView>('dashboard')
+  // Deep-link from the marketing navbar (e.g. "QR identities", "Items", "Orders"):
+  // seed the initial section from the pending value captured before mount.
+  const [active, setActive] = useState<ActiveView>(() => {
+    const pending = useAppStore.getState().pendingDashboardView
+    return (pending as ActiveView) || 'dashboard'
+  })
+  useEffect(() => {
+    useAppStore.setState({ pendingDashboardView: null })
+  }, [])
   const [qrDetailId, setQrDetailId] = useState<string | null>(null)
   const [caseDetailId, setCaseDetailId] = useState<string | null>(null)
   const [qrsQuery, setQrsQuery] = useState('')
