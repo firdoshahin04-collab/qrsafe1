@@ -1,12 +1,15 @@
 'use client'
 
 import { useEffect } from 'react'
+import dynamic from 'next/dynamic'
 import { useAppStore, View } from '@/store/app-store'
 import { apiGet } from '@/lib/use-api'
 import MarketingSite from '@/components/marketing/marketing-site'
-import CustomerDashboard from '@/components/dashboard/customer-dashboard'
-import AdminApp from '@/components/admin/admin-app'
-import ScanExperience from '@/components/scan/scan-experience'
+
+// Heavy, rarely-visited views are code-split so the landing page stays lean.
+const CustomerDashboard = dynamic(() => import('@/components/dashboard/customer-dashboard'))
+const AdminApp = dynamic(() => import('@/components/admin/admin-app'))
+const ScanExperience = dynamic(() => import('@/components/scan/scan-experience'))
 
 /**
  * QRSafe - single-route application shell.
@@ -73,7 +76,9 @@ export default function Page() {
     } catch {}
   }, [])
 
-  if (!authReady && !scanToken) {
+  // Only the dashboard needs to wait for session restoration; the landing page
+  // renders instantly so first paint is never blocked by the auth round-trip.
+  if (!authReady && view === 'dashboard') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">

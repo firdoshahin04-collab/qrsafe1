@@ -322,6 +322,11 @@
   60%, 100% { transform: translateX(120%); }
 }
 
+/* Mobile safety: never allow decorative layers to widen the page. */
+html, body {
+  overflow-x: clip;
+}
+
 @keyframes scan-sweep {
   0% { top: 6%; opacity: 0; }
   12% { opacity: 1; }

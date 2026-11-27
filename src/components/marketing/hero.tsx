@@ -40,10 +40,11 @@ export default function Hero() {
       <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
 
       <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-16 pt-28 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-6 lg:px-8 lg:pb-24 lg:pt-36">
-        <div className="relative">
-          {/* Slow animated gradient wash behind the headline (mint / cyan / brand) */}
+        <div className="relative min-w-0">
+          {/* Slow animated gradient wash behind the headline (mint / cyan / brand).
+              Hidden on small screens: large blurred layers are expensive to paint on phones. */}
           {!reduce && (
-            <div className="pointer-events-none absolute -inset-x-10 -top-12 bottom-0" aria-hidden="true">
+            <div className="pointer-events-none absolute -inset-x-10 -top-12 bottom-0 hidden sm:block" aria-hidden="true">
               <motion.div
                 className="absolute -left-6 top-0 h-72 w-72 rounded-full bg-brand/20 blur-[90px]"
                 animate={{ x: [0, 30, -14, 0], y: [0, -18, 12, 0], scale: [1, 1.12, 0.96, 1] }}
@@ -62,7 +63,7 @@ export default function Hero() {
             </div>
           )}
 
-          <div className="relative">
+          <div className="relative min-w-0">
             <motion.div {...enter(0)}>
               <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong shadow-[0_8px_24px_-10px_rgba(18,184,166,0.5)]">
                 <Sparkles className="size-3.5" />
@@ -72,7 +73,7 @@ export default function Hero() {
 
             <motion.h1
               {...enter(0.08)}
-              className="font-display mt-6 max-w-xl text-5xl font-semibold leading-[1.05] tracking-tight text-ink sm:text-6xl"
+              className="font-display mt-6 max-w-xl text-[2.5rem] font-semibold leading-[1.05] tracking-tight break-words text-ink sm:text-6xl"
             >
               <span className="block">
                 {['Everything', 'connected.'].map((w, i) => (
@@ -155,7 +156,7 @@ export default function Hero() {
             {/* Infinite trust ticker */}
             <motion.div {...enter(0.48)} className="mt-10">
               <div
-                className="overflow-hidden rounded-2xl border border-line/80 bg-white/60 py-3.5 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
+                className="min-w-0 overflow-hidden rounded-2xl border border-line/80 bg-white/60 py-3.5 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
                 aria-label="Trust highlights ticker"
               >
                 <motion.div

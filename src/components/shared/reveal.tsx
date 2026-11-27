@@ -177,7 +177,7 @@ export function AuroraBlobs({ variant = 'teal' }: { variant?: 'teal' | 'violet' 
 
   if (reduce) {
     return (
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden max-sm:hidden" aria-hidden="true">
         <div className={`absolute -left-24 top-4 h-72 w-72 rounded-full blur-3xl ${a}`} />
         <div className={`absolute -right-20 bottom-10 h-80 w-80 rounded-full blur-3xl ${b}`} />
       </div>
@@ -185,7 +185,7 @@ export function AuroraBlobs({ variant = 'teal' }: { variant?: 'teal' | 'violet' 
   }
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div className="pointer-events-none absolute inset-0 overflow-hidden max-sm:hidden" aria-hidden="true">
       <motion.div
         className={`absolute -left-24 top-4 h-72 w-72 rounded-full blur-3xl ${a}`}
         animate={{ x: [0, 34, -12, 0], y: [0, -20, 10, 0], scale: [1, 1.14, 0.95, 1] }}
