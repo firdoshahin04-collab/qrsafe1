@@ -21,9 +21,9 @@ import {
   UserRoundPlus,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { EASE_OUT, Parallax, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
-import { WordReveal } from '@/components/shared/scroll-fx'
-import { ScrollRotate } from '@/components/shared/scroll-3d'
+import { EASE_OUT, Parallax, Reveal3D, Tilt3D } from '@/components/shared/reveal'
+import { Stagger, StaggerItem, WordReveal } from '@/components/shared/scroll-fx'
+import { PerspectiveGrid, ScrollRotate } from '@/components/shared/scroll-3d'
 
 interface Step {
   n: string
@@ -70,12 +70,12 @@ export default function HowItWorks() {
   const reduce = useReducedMotion()
 
   return (
-    <section id="how-it-works" className="aurora-mesh relative scroll-mt-24 bg-secondary/60">
-      {/* Decorative depth behind the pinned stage - contained, non-interactive. */}
+    <section id="how-it-works" className="relative scroll-mt-24 py-24 sm:py-32">
+      {/* Decorative glow blobs behind the pinned stage - contained, non-interactive. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <Parallax speed={36} className="absolute inset-0">
-          <div className="absolute left-[2%] top-24 h-72 w-72 rounded-full bg-brand/10 blur-3xl sm:left-[6%] sm:h-96 sm:w-96" />
-          <div className="absolute right-[2%] top-[560px] h-64 w-64 rounded-full bg-violet/10 blur-3xl sm:right-[6%] sm:top-[820px] sm:h-80 sm:w-80" />
+          <div className="absolute left-[2%] top-24 h-72 w-72 rounded-full bg-brand/15 blur-[110px] sm:left-[6%] sm:h-96 sm:w-96" />
+          <div className="absolute right-[2%] top-[560px] h-64 w-64 rounded-full bg-violet/15 blur-[110px] sm:right-[6%] sm:top-[820px] sm:h-80 sm:w-80" />
         </Parallax>
       </div>
 
@@ -86,25 +86,26 @@ export default function HowItWorks() {
       >
         <span
           aria-hidden="true"
-          className="font-display block text-[9rem] font-bold leading-none tracking-tight text-brand/10 xl:text-[12rem]"
+          className="text-aurora text-glow-teal font-display block text-[9rem] font-bold leading-none tracking-tight opacity-25 xl:text-[12rem]"
         >
           06
         </span>
       </ScrollRotate>
 
-      <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+      <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal3D className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
-            <span aria-hidden="true" className="h-px w-8 bg-brand" />
+          <span className="glass-chip inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand">
+            <span aria-hidden="true" className="h-px w-8 bg-gradient-to-r from-brand to-cyan" />
             How it works
           </span>
-          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             <WordReveal text="From lost to found, in six calm steps." />
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-ink-soft">
+          <p className="mt-4 text-base leading-relaxed text-white/60">
             One identity, one tag, one scan. Everything in between is designed to
             be obvious for the finder and private for you.
           </p>
+          <div aria-hidden="true" className="fx-divider mx-auto mt-8 max-w-sm" />
         </Reveal3D>
 
         {reduce ? null : (
@@ -203,7 +204,7 @@ function StickyStory() {
                               : { scale: 1 }
                         }
                         transition={{ duration: 0.55, ease: EASE_OUT }}
-                        className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand font-display text-sm font-bold text-white shadow-sm"
+                        className="glass-chip neon-teal relative inline-flex h-11 w-11 items-center justify-center rounded-2xl font-display text-sm font-bold text-brand"
                       >
                         <motion.span
                           aria-hidden="true"
@@ -218,10 +219,10 @@ function StickyStory() {
                         />
                         {step.n}
                       </motion.span>
-                      <h3 className="font-display text-3xl font-semibold tracking-tight text-ink">
+                      <h3 className="font-display text-3xl font-semibold tracking-tight text-white">
                         {step.title}
                       </h3>
-                      <p className="max-w-md text-base leading-relaxed text-ink-soft">{step.copy}</p>
+                      <p className="max-w-md text-base leading-relaxed text-white/60">{step.copy}</p>
                     </div>
                   </StepSettle>
                 </StepLayer>
@@ -229,13 +230,13 @@ function StickyStory() {
             </div>
 
             <div className="mt-8 flex items-center gap-4" aria-hidden="true">
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
                 <motion.div
                   style={{ scaleX: progressScale }}
-                  className="h-full w-full origin-left rounded-full bg-brand"
+                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand to-cyan"
                 />
               </div>
-              <span className="font-display text-xs font-semibold tracking-wider text-ink-soft">
+              <span className="font-display text-xs font-semibold tracking-wider text-white/50">
                 {active + 1} / {STEPS.length}
               </span>
             </div>
@@ -244,13 +245,13 @@ function StickyStory() {
           {/* Right: the phone stays while screens swap */}
           <div className="flex justify-center">
             <Tilt3D max={5} glare={false}>
-              <div className="w-[260px] rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.35)]">
-                <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-background">
-                  <div className="flex items-center justify-between border-b border-line bg-white px-4 py-2.5">
-                    <span className="text-xs font-bold tracking-tight text-ink">
+              <div className="neon-teal w-[260px] rounded-[2.5rem] border border-white/15 bg-[#0c1524] p-2 shadow-[0_40px_80px_-34px_rgba(0,0,0,0.85)]">
+                <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-[#0a1424]">
+                  <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
+                    <span className="text-xs font-bold tracking-tight text-white">
                       QR<span className="text-brand">Safe</span>
                     </span>
-                    <span className="text-[10px] font-medium text-ink-soft">Secure preview</span>
+                    <span className="text-[10px] font-medium text-white/45">Secure preview</span>
                   </div>
                   <div className="absolute inset-x-0 bottom-0 top-[45px]">
                     {STEPS.map((_, i) => {
@@ -272,11 +273,11 @@ function StickyStory() {
                   {/* Scroll-synced progress hairline along the bottom edge */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-4 bottom-2 h-[3px] overflow-hidden rounded-full bg-line"
+                    className="pointer-events-none absolute inset-x-4 bottom-2 h-[3px] overflow-hidden rounded-full bg-white/10"
                   >
                     <motion.div
                       style={{ scaleX: progressScale }}
-                      className="h-full w-full origin-left rounded-full bg-brand"
+                      className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand to-cyan"
                     />
                   </div>
                 </div>
@@ -307,24 +308,24 @@ function PhoneStepScreen({
 }) {
   return (
     <div className="flex h-full flex-col gap-3 px-4 py-4">
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-soft">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-mint text-brand-strong">
+      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/45">
+        <span className="glass-chip flex h-7 w-7 items-center justify-center rounded-lg text-brand">
           <Icon className="size-3.5" />
         </span>
         {SCREEN_LABELS[index]}
       </div>
 
-      <div className="flex-1 rounded-2xl border border-line bg-white p-3.5">
+      <div className="flex-1 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5">
         {index === 0 && (
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-mint" />
-              <div className="h-2.5 w-24 rounded-full bg-secondary" />
+              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-brand/40 to-violet/40" />
+              <div className="h-2.5 w-24 rounded-full bg-white/10" />
             </div>
-            <div className="h-9 rounded-lg border border-line bg-background px-3 text-[11px] leading-9 text-ink-soft">
+            <div className="h-9 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-[11px] leading-9 text-white/55">
               Office Backpack
             </div>
-            <div className="h-9 rounded-lg bg-brand text-center text-[11px] font-semibold leading-9 text-white">
+            <div className="h-9 rounded-lg bg-gradient-to-r from-brand to-cyan text-center text-[11px] font-semibold leading-9 text-[#04121a]">
               Create identity
             </div>
           </div>
@@ -338,14 +339,19 @@ function PhoneStepScreen({
               { label: 'Home address', on: false },
             ].map((row) => (
               <div key={row.label} className="flex items-center justify-between">
-                <span className="text-[11px] font-medium text-ink">{row.label}</span>
+                <span className="text-[11px] font-medium text-white/70">{row.label}</span>
                 <span
                   className={cn(
                     'flex h-5 w-9 items-center rounded-full px-0.5',
-                    row.on ? 'justify-end bg-brand' : 'justify-start bg-input',
+                    row.on ? 'justify-end bg-brand' : 'justify-start bg-white/10',
                   )}
                 >
-                  <span className="h-4 w-4 rounded-full bg-white shadow-sm" />
+                  <span
+                    className={cn(
+                      'h-4 w-4 rounded-full',
+                      row.on ? 'bg-white' : 'bg-white/50',
+                    )}
+                  />
                 </span>
               </div>
             ))}
@@ -353,50 +359,52 @@ function PhoneStepScreen({
         )}
         {index === 2 && (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint text-brand-strong">
+            <span className="glass-chip flex h-12 w-12 items-center justify-center rounded-2xl text-brand">
               <QrCode className="size-6" />
             </span>
-            <p className="text-[11px] font-medium text-ink">Tag QR-7F3K is live</p>
-            <div className="h-1.5 w-28 rounded-full bg-secondary">
-              <div className="h-full w-3/4 rounded-full bg-good" />
+            <p className="text-[11px] font-medium text-white/75">Tag QR-7F3K is live</p>
+            <div className="h-1.5 w-28 rounded-full bg-white/10">
+              <div className="h-full w-3/4 rounded-full bg-brand" />
             </div>
-            <p className="text-[10px] text-ink-soft">Attach it to your bag</p>
+            <p className="text-[10px] text-white/45">Attach it to your bag</p>
           </div>
         )}
         {index === 3 && (
           <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-mint text-brand-strong">
+            <span className="glass-chip relative flex h-12 w-12 items-center justify-center rounded-2xl text-brand">
               <ScanLine className="size-6" />
               <span className="ping-ring absolute inset-0 rounded-2xl border-2 border-brand/40" />
             </span>
-            <p className="text-[11px] font-medium text-ink">Someone just scanned your QR</p>
-            <p className="text-[10px] text-ink-soft">Any camera, any phone, no app</p>
+            <p className="text-[11px] font-medium text-white/75">Someone just scanned your QR</p>
+            <p className="text-[10px] text-white/45">Any camera, any phone, no app</p>
           </div>
         )}
         {index === 4 && (
           <div className="space-y-3">
-            <div className="flex items-start gap-2.5 rounded-xl bg-night p-3 text-white">
-              <BellRing className="mt-0.5 size-4 text-warn" />
-              <div>
-                <p className="text-[11px] font-semibold">Your QR was scanned</p>
-                <p className="mt-0.5 text-[10px] text-white/60">Office Backpack - just now</p>
+            <div className="glass-strong rounded-xl p-3">
+              <div className="flex items-start gap-2.5">
+                <BellRing className="mt-0.5 size-4 text-coral" />
+                <div>
+                  <p className="text-[11px] font-semibold text-white">Your QR was scanned</p>
+                  <p className="mt-0.5 text-[10px] text-white/55">Office Backpack - just now</p>
+                </div>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-[10px] text-ink-soft">
-              <Check className="size-3.5 text-good" />
+            <div className="flex items-center gap-2 text-[10px] text-white/45">
+              <Check className="size-3.5 text-brand" />
               Location of the finder is never shared
             </div>
           </div>
         )}
         {index === 5 && (
           <div className="space-y-3">
-            <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-secondary px-3 py-2 text-[11px] text-ink">
+            <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-white/[0.07] px-3 py-2 text-[11px] text-white/75">
               Hi! I found this bag near Gate 3. Where can I drop it?
             </div>
-            <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-brand px-3 py-2 text-[11px] text-white">
+            <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-r from-brand to-cyan px-3 py-2 text-[11px] font-medium text-[#04121a]">
               Thank you! Could we meet at the metro gate at 6 PM?
             </div>
-            <p className="text-[10px] text-ink-soft">Numbers and addresses stay hidden</p>
+            <p className="text-[10px] text-white/45">Numbers and addresses stay hidden</p>
           </div>
         )}
       </div>
@@ -404,7 +412,7 @@ function PhoneStepScreen({
   )
 }
 
-/** Vertical step list - used on mobile and for reduced motion. */
+/** Vertical glass-card timeline - used on mobile and for reduced motion. */
 function MobileSteps({ className }: { className?: string }) {
   const reduce = useReducedMotion()
   const listRef = useRef<HTMLOListElement>(null)
@@ -418,7 +426,7 @@ function MobileSteps({ className }: { className?: string }) {
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28 })
 
   return (
-    <div className={cn('relative mx-auto max-w-2xl', className)}>
+    <PerspectiveGrid tilt={8} from={0.97} className={cn('relative mx-auto max-w-2xl', className)}>
       {!reduce && (
         <div
           aria-hidden="true"
@@ -426,38 +434,48 @@ function MobileSteps({ className }: { className?: string }) {
         >
           <motion.div
             style={{ scaleY: progress }}
-            className="h-full w-full origin-top rounded-full bg-brand"
+            className="h-full w-full origin-top rounded-full bg-gradient-to-b from-brand to-cyan"
           />
         </div>
       )}
-      <ol ref={listRef} className="relative space-y-0">
-        {STEPS.map((step, i) => {
-          const Icon = STEP_ICONS[i]
-          return (
-            <li key={step.n}>
-              <Reveal className="relative flex gap-4 pb-8 last:pb-0" delay={i * 0.05}>
-                <div className="flex flex-col items-center">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-mint text-brand-strong">
-                    <Icon className="size-5" />
-                  </span>
-                  {i < STEPS.length - 1 && (
-                    <span className="mt-2 w-px flex-1 border-l border-dashed border-line" />
-                  )}
-                </div>
-                <div className="pb-1 pt-1">
-                  <p className="text-xs font-semibold tracking-wider text-brand-strong">
-                    STEP {step.n}
-                  </p>
-                  <h3 className="font-display mt-1 text-lg font-semibold tracking-tight text-ink">
-                    {step.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{step.copy}</p>
-                </div>
-              </Reveal>
-            </li>
-          )
-        })}
-      </ol>
-    </div>
+      <Stagger className="relative">
+        <ol ref={listRef} className="relative space-y-0">
+          {STEPS.map((step, i) => {
+            const Icon = STEP_ICONS[i]
+            return (
+              <li key={step.n}>
+                <StaggerItem className="relative flex gap-4 pb-8 last:pb-0">
+                  <div className="flex flex-col items-center">
+                    <span className="glass-chip flex size-11 shrink-0 items-center justify-center rounded-xl text-brand">
+                      <Icon className="size-5" />
+                    </span>
+                    {i < STEPS.length - 1 && (
+                      <span className="mt-2 w-px flex-1 border-l border-dashed border-white/15" />
+                    )}
+                  </div>
+                  <Tilt3D max={4} glare={false} className="min-w-0 flex-1">
+                    <div className="glass glass-hover relative h-full overflow-hidden rounded-2xl p-4 sm:p-5">
+                      <span
+                        aria-hidden="true"
+                        className="text-aurora font-display pointer-events-none absolute -right-1 -top-3 select-none text-6xl font-bold leading-none"
+                      >
+                        {step.n}
+                      </span>
+                      <p className="text-xs font-semibold tracking-wider text-brand">
+                        STEP {step.n}
+                      </p>
+                      <h3 className="font-display mt-1 text-lg font-semibold tracking-tight text-white">
+                        {step.title}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-white/60">{step.copy}</p>
+                    </div>
+                  </Tilt3D>
+                </StaggerItem>
+              </li>
+            )
+          })}
+        </ol>
+      </Stagger>
+    </PerspectiveGrid>
   )
 }

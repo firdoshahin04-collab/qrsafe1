@@ -327,6 +327,148 @@
   60%, 100% { transform: translateX(120%); }
 }
 
+/* ===========================================================================
+   FX MODE — futuristic night-glass theme for the marketing shell.
+   body.fx-mode is toggled by the marketing site; dashboard / admin / scan
+   views never add it, so they keep the original light theme untouched.
+   =========================================================================== */
+body.fx-mode {
+  --background: #050b14;
+  --foreground: #eaf1f5;
+  --card: #0c1524;
+  --card-foreground: #eaf1f5;
+  --popover: #0c1524;
+  --popover-foreground: #eaf1f5;
+  --primary: #14d9c2;
+  --primary-foreground: #04121a;
+  --secondary: rgba(255, 255, 255, 0.07);
+  --secondary-foreground: #eaf1f5;
+  --muted: rgba(255, 255, 255, 0.06);
+  --muted-foreground: #94a4b5;
+  --accent: rgba(20, 217, 194, 0.14);
+  --accent-foreground: #7ee8d9;
+  --destructive: #ff7a7a;
+  --border: rgba(255, 255, 255, 0.09);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: #14d9c2;
+  background: #050b14;
+  color: #eaf1f5;
+}
+body.fx-mode ::selection {
+  background: rgba(20, 217, 194, 0.28);
+}
+/* Cosmic deep-space backdrop with layered aurora nebulas. */
+.fx-cosmos {
+  background:
+    radial-gradient(58rem 34rem at 12% -6%, rgba(20, 217, 194, 0.11), transparent 60%),
+    radial-gradient(52rem 36rem at 88% 4%, rgba(124, 92, 255, 0.12), transparent 62%),
+    radial-gradient(46rem 30rem at 70% 58%, rgba(69, 203, 232, 0.07), transparent 60%),
+    radial-gradient(40rem 28rem at 18% 88%, rgba(255, 122, 89, 0.05), transparent 58%),
+    linear-gradient(180deg, #050b14 0%, #071120 48%, #050b14 100%);
+}
+
+/* Dark glass surfaces */
+.glass {
+  background: rgba(255, 255, 255, 0.045);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 50px -24px rgba(0, 0, 0, 0.7);
+}
+.glass-strong {
+  background: rgba(13, 22, 38, 0.72);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px -28px rgba(0, 0, 0, 0.8);
+}
+.glass-chip {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.glass-hover {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s, box-shadow 0.4s, background 0.4s;
+}
+.glass-hover:hover {
+  border-color: rgba(20, 217, 194, 0.38);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 34px -6px rgba(20, 217, 194, 0.22), 0 22px 55px -26px rgba(0, 0, 0, 0.75);
+}
+
+/* Neon glow accents */
+.neon-teal { box-shadow: 0 0 26px -4px rgba(20, 217, 194, 0.5), 0 0 80px -18px rgba(20, 217, 194, 0.35); }
+.neon-violet { box-shadow: 0 0 26px -4px rgba(124, 92, 255, 0.55), 0 0 80px -18px rgba(124, 92, 255, 0.4); }
+.text-glow-teal { text-shadow: 0 0 22px rgba(20, 217, 194, 0.45); }
+.text-glow-violet { text-shadow: 0 0 22px rgba(124, 92, 255, 0.5); }
+
+/* Futuristic primary button — neon gradient with hover lift + glow. */
+.fx-btn-primary {
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold;
+  background: linear-gradient(120deg, #14d9c2 0%, #45cbe8 55%, #7c5cff 115%);
+  color: #04121a;
+  box-shadow: 0 10px 34px -10px rgba(20, 217, 194, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s;
+}
+.fx-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 44px -10px rgba(20, 217, 194, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.fx-btn-ghost {
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold text-white;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: background 0.25s, border-color 0.25s, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fx-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(20, 217, 194, 0.4);
+  transform: translateY(-2px);
+}
+
+/* Faint neon grid texture for the night shell. */
+.fx-grid {
+  background-image:
+    linear-gradient(rgba(148, 196, 214, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 196, 214, 0.055) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, black 35%, transparent 100%);
+}
+
+/* Star field — tiny twinkling dots. */
+.fx-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.2px 1.2px at 22% 18%, rgba(255, 255, 255, 0.7), transparent 100%),
+    radial-gradient(1px 1px at 68% 8%, rgba(255, 255, 255, 0.5), transparent 100%),
+    radial-gradient(1.4px 1.4px at 84% 34%, rgba(190, 240, 255, 0.65), transparent 100%),
+    radial-gradient(1px 1px at 8% 52%, rgba(255, 255, 255, 0.45), transparent 100%),
+    radial-gradient(1.2px 1.2px at 42% 72%, rgba(255, 255, 255, 0.55), transparent 100%),
+    radial-gradient(1px 1px at 92% 78%, rgba(200, 220, 255, 0.5), transparent 100%),
+    radial-gradient(1.3px 1.3px at 56% 42%, rgba(255, 255, 255, 0.4), transparent 100%),
+    radial-gradient(1px 1px at 32% 88%, rgba(255, 255, 255, 0.45), transparent 100%);
+  animation: star-twinkle 7s ease-in-out infinite alternate;
+}
+@keyframes star-twinkle {
+  0% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+/* Gradient hairline divider for dark sections. */
+.fx-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(20, 217, 194, 0.4) 30%, rgba(124, 92, 255, 0.4) 70%, transparent);
+}
+
+/* Gradient border card (use as wrapper with padding p-px). */
+.fx-border-glow {
+  background: linear-gradient(140deg, rgba(20, 217, 194, 0.55), rgba(124, 92, 255, 0.4) 50%, rgba(69, 203, 232, 0.3));
+}
+
 /* Mobile safety: never allow decorative layers to widen the page. */
 html, body {
   overflow-x: clip;
@@ -415,3 +557,12 @@ html.a11y-high-contrast .text-ink-soft {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* FX-mode utility remaps (kept at file end; uses :is() to survive minification). */
+body.fx-mode :is(.text-ink) { color: #eaf1f5 !important; }
+body.fx-mode :is(.text-ink-soft) { color: #94a4b5 !important; }
+body.fx-mode :is(.border-line) { border-color: rgba(255, 255, 255, 0.09) !important; }
+body.fx-mode :is(.bg-mint) { background-color: rgba(20, 217, 194, 0.12) !important; }
+body.fx-mode :is(.text-brand-strong) { color: #14d9c2 !important; }
+body.fx-mode :is([class*="bg-white/85"], [class*="bg-white/80"], [class*="bg-white/75"], [class*="bg-white/70"], [class*="bg-white/60"], [class*="bg-white/90"]) { background-color: rgba(13, 22, 38, 0.72) !important; }
+body.fx-mode :is(.bg-ink) { background-color: #0c1524 !important; }

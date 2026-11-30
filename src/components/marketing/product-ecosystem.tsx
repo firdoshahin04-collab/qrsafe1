@@ -151,7 +151,7 @@ const TILE_ACCENTS: Record<string, { grad: string; icon: string; badge: string }
   },
   LOST_ITEM: {
     grad: 'bg-brand/10',
-    icon: 'text-brand-strong',
+    icon: 'text-brand',
     badge: '',
   },
   FAMILY: {
@@ -161,7 +161,7 @@ const TILE_ACCENTS: Record<string, { grad: string; icon: string; badge: string }
   },
   SENIOR: {
     grad: 'bg-gold/15',
-    icon: 'text-warn',
+    icon: 'text-gold',
     badge: '',
   },
   EMERGENCY_CARD: {
@@ -171,12 +171,12 @@ const TILE_ACCENTS: Record<string, { grad: string; icon: string; badge: string }
   },
   CHILD: {
     grad: 'bg-gold/15',
-    icon: 'text-warn',
+    icon: 'text-gold',
     badge: '',
   },
   CUSTOM: {
-    grad: 'bg-warn/10',
-    icon: 'text-warn',
+    grad: 'bg-white/[0.06]',
+    icon: 'text-white/70',
     badge: '',
   },
 }
@@ -212,11 +212,11 @@ function ProductImage({
         accent.grad,
       )}
     >
-      {/* Faint blueprint grid so tiles read as engineered, not empty */}
-      <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
+      {/* Faint neon blueprint grid so tiles read as engineered, not empty */}
+      <div className="fx-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
       <span
         className={cn(
-          'relative flex size-20 items-center justify-center rounded-2xl bg-white ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-105',
+          'relative flex size-20 items-center justify-center rounded-2xl bg-white/[0.06] ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-105',
           accent.badge,
         )}
       >
@@ -225,7 +225,7 @@ function ProductImage({
           className={cn('size-12', accent.icon, iconClassName)}
         />
       </span>
-      <span className="relative mt-3.5 text-[10px] font-bold uppercase tracking-[0.22em] text-ink-soft/70">
+      <span className="relative mt-3.5 text-[10px] font-bold uppercase tracking-[0.22em] text-white/45">
         QRSafe
       </span>
     </div>
@@ -238,19 +238,19 @@ function PriceBlock({ product, size = 'md' }: { product: Product; size?: 'md' | 
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <span
         className={cn(
-          'font-display font-bold tracking-tight text-ink',
+          'font-display font-bold tracking-tight text-white',
           size === 'lg' ? 'text-2xl' : 'text-lg',
         )}
       >
         {inr(product.price)}
       </span>
       {product.compareAt && product.compareAt > product.price && (
-        <span className={cn('text-ink-soft line-through', size === 'lg' ? 'text-sm' : 'text-xs')}>
+        <span className={cn('text-white/40 line-through', size === 'lg' ? 'text-sm' : 'text-xs')}>
           {inr(product.compareAt)}
         </span>
       )}
       {pct > 0 && (
-        <span className="rounded-md bg-good/10 px-1.5 py-0.5 text-[11px] font-semibold text-good">
+        <span className="glass-chip neon-teal rounded-full px-2 py-0.5 text-[11px] font-semibold text-brand">
           {pct}% OFF
         </span>
       )}
@@ -260,19 +260,19 @@ function PriceBlock({ product, size = 'md' }: { product: Product; size?: 'md' | 
 
 function CategoryTag({ category }: { category: string }) {
   const STYLES: Record<string, string> = {
-    PERSONAL: 'bg-violet/12 text-violet border-violet/25',
-    LOST_ITEM: 'bg-brand/12 text-brand-strong border-brand/25',
+    PERSONAL: 'bg-violet/15 text-violet border-violet/30',
+    LOST_ITEM: 'bg-brand/12 text-brand border-brand/25',
     FAMILY: 'bg-cyan/15 text-cyan border-cyan/30',
-    EMERGENCY_CARD: 'bg-danger-soft/12 text-danger-soft border-danger-soft/25',
-    SENIOR: 'bg-gold/15 text-[#8a5a00] border-gold/30',
-    CHILD: 'bg-coral/12 text-coral border-coral/25',
-    CUSTOM: 'bg-secondary text-ink-soft border-line',
+    EMERGENCY_CARD: 'bg-coral/12 text-coral border-coral/25',
+    SENIOR: 'bg-gold/15 text-gold border-gold/30',
+    CHILD: 'bg-gold/12 text-gold border-gold/25',
+    CUSTOM: 'bg-white/[0.06] text-white/70 border-white/15',
   }
   return (
     <span
       className={cn(
-        'inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]',
-        STYLES[category] ?? 'bg-mint text-brand-strong border-brand/25',
+        'glass-chip inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]',
+        STYLES[category] ?? 'bg-brand/12 text-brand border-brand/25',
       )}
     >
       {CATEGORY_LABELS[category] ?? category}
@@ -282,7 +282,7 @@ function CategoryTag({ category }: { category: string }) {
 
 function FieldError({ message }: { message: string }) {
   return (
-    <p role="alert" className="text-[11px] font-medium text-danger-soft">
+    <p role="alert" className="text-[11px] font-medium text-coral">
       {message}
     </p>
   )
@@ -301,23 +301,33 @@ export default function ProductEcosystem() {
   }, [products, filter])
 
   return (
-    <section id="products" className="aurora-mesh relative scroll-mt-24 bg-secondary/40">
+    <section id="products" className="aurora-mesh relative scroll-mt-24">
       <AuroraBlobs variant="violet" />
+      {/* Decorative nebula glows - never interactive */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-32 top-24 size-96 rounded-full bg-brand/15 blur-[110px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-28 bottom-10 size-[26rem] rounded-full bg-violet/15 blur-[120px]"
+      />
       <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="max-w-2xl">
-          <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
-            <span aria-hidden="true" className="h-px w-8 bg-brand" />
+          <span className="glass-chip inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-brand shadow-[0_0_10px_rgba(20,217,194,0.8)]"
+            />
             QRSafe Store
           </span>
-          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
-            <span className="text-ink">
-              <WordReveal text="Everything you carry," />
-            </span>{' '}
-            <span className="text-brand-strong">
+          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            <WordReveal text="Everything you carry," />{' '}
+            <span className="text-aurora">
               <WordReveal text="protected." delay={0.18} />
             </span>
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-ink-soft">
+          <p className="mt-4 text-base leading-relaxed text-white/60">
             Physical QR tags paired with digital privacy controls. Pick a product,
             customise it, and check out in minutes - every order ships with access
             to the full QRSafe platform.
@@ -327,35 +337,35 @@ export default function ProductEcosystem() {
         {/* Trust strip: shipping / returns / checkout reassurance */}
         <Reveal delay={0.06} className="mt-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink-soft">
-              <Truck className="size-3.5 text-brand-strong" aria-hidden="true" />
+            <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/70">
+              <Truck className="size-3.5 text-brand" aria-hidden="true" />
               Free shipping
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink-soft">
-              <RotateCcw className="size-3.5 text-brand-strong" aria-hidden="true" />
+            <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/70">
+              <RotateCcw className="size-3.5 text-cyan" aria-hidden="true" />
               Easy returns
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink-soft">
-              <ShieldCheck className="size-3.5 text-brand-strong" aria-hidden="true" />
+            <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/70">
+              <ShieldCheck className="size-3.5 text-violet" aria-hidden="true" />
               Secure checkout
             </span>
           </div>
         </Reveal>
 
         <Reveal delay={0.1} className="mt-3">
-          <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-line bg-white px-4 py-2.5 text-xs font-medium text-ink-soft">
+          <div className="glass-chip inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full px-4 py-2.5 text-xs font-medium text-white/70">
             <span className="inline-flex items-center gap-1.5">
-              <Package className="size-3.5 text-brand-strong" />
+              <Package className="size-3.5 text-brand" />
               {products.length} products
             </span>
-            <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
+            <span className="h-1 w-1 rounded-full bg-white/20" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
-              <Star className="size-3.5 fill-warn text-warn" />
+              <Star className="size-3.5 fill-gold text-gold" />
               <Counter value={4.8} decimals={1} /> loved by families
             </span>
-            <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
+            <span className="h-1 w-1 rounded-full bg-white/20" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
-              <Truck className="size-3.5 text-brand-strong" />
+              <Truck className="size-3.5 text-brand" />
               Ships across India
             </span>
           </div>
@@ -369,10 +379,10 @@ export default function ProductEcosystem() {
               onClick={() => setFilter(f.key)}
               aria-pressed={filter === f.key}
               className={cn(
-                'inline-flex h-10 items-center rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                'glass-chip inline-flex h-10 items-center rounded-full px-4 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
                 filter === f.key
-                  ? 'border-brand bg-brand text-white'
-                  : 'border-line bg-white text-ink-soft hover:border-brand/40 hover:text-ink',
+                  ? 'border-brand/50 bg-brand/20 text-brand shadow-[0_0_18px_-4px_rgba(20,217,194,0.6)]'
+                  : 'text-white/60 hover:border-brand/40 hover:text-white',
               )}
             >
               {f.label}
@@ -445,13 +455,13 @@ function LoadingGrid() {
       {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}
-          className="min-h-[300px] rounded-2xl border border-line bg-white"
+          className="glass min-h-[300px] rounded-2xl"
         >
-          <div className="m-3 aspect-square animate-pulse rounded-xl bg-secondary" />
+          <div className="m-3 aspect-square animate-pulse rounded-xl bg-white/[0.06]" />
           <div className="space-y-2 px-4 pb-4">
-            <div className="h-3 w-1/3 animate-pulse rounded bg-secondary" />
-            <div className="h-3.5 w-3/4 animate-pulse rounded bg-secondary" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-secondary" />
+            <div className="h-3 w-1/3 animate-pulse rounded bg-white/[0.06]" />
+            <div className="h-3.5 w-3/4 animate-pulse rounded bg-white/[0.06]" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-white/[0.06]" />
           </div>
         </div>
       ))}
@@ -475,9 +485,9 @@ function ProductCard({
 
   return (
     <Tilt3D className="h-full rounded-2xl" max={7} glare>
-      <article className="card-lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white">
+      <article className="glass glass-hover group relative flex h-full flex-col overflow-hidden rounded-2xl">
         <div className="p-3 pb-0">
-          <div className="relative overflow-hidden rounded-xl border border-line bg-secondary">
+          <div className="relative overflow-hidden rounded-xl bg-gradient-to-b from-white/[0.08] to-transparent">
             <ProductImage product={product} />
             {bestseller && (
               <Float3D
@@ -486,14 +496,14 @@ function ProductCard({
                 rotate={2}
                 className="absolute left-2 top-2 z-10 w-fit"
               >
-                <span className="block rounded-full bg-night/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                <span className="glass-chip neon-teal block rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">
                   Bestseller
                 </span>
               </Float3D>
             )}
             {outOfStock && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/65">
-                <span className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-sm">
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
+                <span className="glass-chip rounded-full px-3 py-1.5 text-xs font-bold text-white">
                   Out of stock
                 </span>
               </div>
@@ -503,33 +513,33 @@ function ProductCard({
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <CategoryTag category={product.category} />
-        <h3 className="font-display line-clamp-2 text-sm font-semibold leading-snug tracking-tight text-ink">
+        <h3 className="font-display line-clamp-2 text-sm font-semibold leading-snug tracking-tight text-white">
           {product.name}
         </h3>
         <ul className="space-y-1">
           {features.slice(0, 2).map((f) => (
-            <li key={f} className="flex items-start gap-1.5 text-xs text-ink-soft">
-              <Check className="mt-0.5 size-3 shrink-0 text-good" />
+            <li key={f} className="flex items-start gap-1.5 text-xs text-white/60">
+              <Check className="mt-0.5 size-3 shrink-0 text-brand" />
               <span className="line-clamp-1">{f}</span>
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
           {product.stock > 0 && product.stock < 20 && (
-            <span className="text-[11px] font-medium text-warn">
+            <span className="text-[11px] font-medium text-gold">
               Only {product.stock} left
             </span>
           )}
           {product.includesQrs > 1 && (
-            <span className="text-[11px] text-ink-soft">
+            <span className="text-[11px] text-white/50">
               Includes {product.includesQrs} QR tags
             </span>
           )}
         </div>
-        <div className="mt-auto flex items-end justify-between gap-2 border-t border-line pt-3">
+        <div className="mt-auto flex items-end justify-between gap-2 border-t border-white/10 pt-3">
           <PriceBlock product={product} />
           <span
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-mint text-brand-strong transition-transform group-hover:translate-x-0.5"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand transition-transform group-hover:translate-x-0.5"
             aria-hidden="true"
           >
             <ArrowRight className="size-4" />
@@ -538,7 +548,7 @@ function ProductCard({
       </div>
 
       {!commerceEnabled && (
-        <span className="pointer-events-none absolute bottom-3 left-4 z-10 rounded-full bg-night/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
+        <span className="glass-chip pointer-events-none absolute bottom-3 left-4 z-10 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white/75">
           Store paused
         </span>
       )}
@@ -546,7 +556,7 @@ function ProductCard({
       <button
         type="button"
         onClick={onSelect}
-        className="absolute inset-0 z-20 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="absolute inset-0 z-20 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
       >
         <span className="sr-only">
           {product.name} - view details{!commerceEnabled ? ' (store paused)' : ''}
@@ -645,22 +655,22 @@ function ProductDialog({
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl p-0 sm:max-w-3xl">
+      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl border-white/10 p-0 sm:max-w-3xl">
         <div className="grid md:grid-cols-[0.9fr_1.1fr]">
           {/* Left: product visual */}
-          <div className="flex flex-col gap-4 bg-secondary/60 p-5 md:p-6">
-            <div className="relative overflow-hidden rounded-xl border border-line bg-white">
+          <div className="flex flex-col gap-4 bg-white/[0.04] p-5 md:p-6">
+            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.08] to-transparent">
               <ProductImage product={product} iconClassName="size-16" />
               {outOfStock && (
-                <div className="absolute inset-0 flex items-center justify-center bg-white/65">
-                  <span className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-bold text-ink shadow-sm">
+                <div className="absolute inset-0 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
+                  <span className="glass-chip rounded-full px-3 py-1.5 text-xs font-bold text-white">
                     Out of stock
                   </span>
                 </div>
               )}
             </div>
             {product.includesQrs > 1 && (
-              <p className="text-xs text-ink-soft">
+              <p className="text-xs text-white/50">
                 Includes {product.includesQrs} QR tags in the box.
               </p>
             )}
@@ -670,7 +680,7 @@ function ProductDialog({
           <div className="flex flex-col gap-4 p-5 md:p-6">
             <div>
               <CategoryTag category={product.category} />
-              <DialogTitle className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-ink">
+              <DialogTitle className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-white">
                 {product.name}
               </DialogTitle>
               <div className="mt-2.5 flex flex-wrap gap-2">
@@ -678,35 +688,35 @@ function ProductDialog({
                   className={cn(
                     'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold',
                     outOfStock
-                      ? 'bg-danger-soft/10 text-danger-soft'
-                      : 'bg-good/10 text-good',
+                      ? 'bg-coral/15 text-coral'
+                      : 'bg-brand/15 text-brand',
                   )}
                 >
                   <span
                     className={cn(
                       'h-1.5 w-1.5 rounded-full',
-                      outOfStock ? 'bg-danger-soft' : 'bg-good',
+                      outOfStock ? 'bg-coral' : 'bg-brand',
                     )}
                   />
                   {outOfStock ? 'Out of stock' : `In stock${product.stock < 20 ? ` - only ${product.stock} left` : ''}`}
                 </span>
                 {!commerceEnabled && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-warn/10 px-2.5 py-1 text-[11px] font-semibold text-warn">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-semibold text-gold">
                     Store paused
                   </span>
                 )}
               </div>
               <div className="mt-2.5 flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink">
-                  <Truck className="size-3.5 text-brand-strong" />
+                <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/70">
+                  <Truck className="size-3.5 text-brand" />
                   Free shipping
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink">
-                  <ShieldCheck className="size-3.5 text-brand-strong" />
+                <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/70">
+                  <ShieldCheck className="size-3.5 text-brand" />
                   Secure QR
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink">
-                  <BadgeCheck className="size-3.5 text-brand-strong" />
+                <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/70">
+                  <BadgeCheck className="size-3.5 text-brand" />
                   Quality checked
                 </span>
               </div>
@@ -714,20 +724,20 @@ function ProductDialog({
 
             <PriceBlock product={product} size="lg" />
             {pct > 0 && product.compareAt && (
-              <p className="-mt-2 text-[11px] font-medium text-good">
+              <p className="-mt-2 text-[11px] font-medium text-brand">
                 You save {inr(product.compareAt - product.price)}
               </p>
             )}
 
-            <DialogDescription className="text-sm leading-relaxed text-ink-soft">
+            <DialogDescription className="text-sm leading-relaxed text-white/60">
               {product.description}
             </DialogDescription>
 
             {features.length > 0 && (
               <ul className="space-y-1.5">
                 {features.slice(0, 5).map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm text-ink">
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-good" />
+                  <li key={f} className="flex items-start gap-2 text-sm text-white/70">
+                    <Check className="mt-0.5 size-3.5 shrink-0 text-brand" />
                     {f}
                   </li>
                 ))}
@@ -735,11 +745,11 @@ function ProductDialog({
             )}
 
             {schema.length > 0 && (
-              <div className="space-y-3 rounded-xl border border-line p-4">
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink">
+              <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-white">
                   Customise
                   {customised > 0 && (
-                    <span className="rounded-full bg-mint px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-brand-strong">
+                    <span className="rounded-full bg-brand/20 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-brand">
                       {customised} field{customised === 1 ? '' : 's'} filled
                     </span>
                   )}
@@ -757,22 +767,22 @@ function ProductDialog({
               </div>
             )}
 
-            <div className="mt-auto flex items-center justify-between rounded-xl border border-line bg-secondary/60 px-3 py-2.5">
-              <div className="flex items-center gap-1 rounded-lg border border-line bg-white px-1 py-0.5">
+            <div className="mt-auto flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+              <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.06] px-1 py-0.5">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-ink-soft hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   disabled={qty <= 1}
                 >
                   <Minus className="size-3.5" />
                 </button>
-                <span className="w-6 text-center text-sm font-semibold text-ink">{qty}</span>
+                <span className="w-6 text-center text-sm font-semibold text-white">{qty}</span>
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-ink-soft hover:bg-secondary disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                   onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
                   disabled={qty >= maxQty}
                 >
@@ -780,23 +790,23 @@ function ProductDialog({
                 </button>
               </div>
               <div className="text-right">
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-soft">
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/45">
                   Total
                 </span>
-                <span className="font-display text-lg font-bold tracking-tight text-ink">
+                <span className="font-display text-lg font-bold tracking-tight text-white">
                   {inr(product.price * qty)}
                 </span>
               </div>
             </div>
 
             {outOfStock ? (
-              <p className="rounded-xl border border-dashed border-line px-3 py-2.5 text-center text-xs font-medium text-ink-soft">
+              <p className="rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-center text-xs font-medium text-white/50">
                 Currently unavailable - check back soon.
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 <Button
-                  className="h-11 rounded-lg bg-ink text-white transition-colors hover:bg-ink/90"
+                  className="h-11 rounded-lg bg-brand text-[#04121a] shadow-[0_0_24px_-6px_rgba(20,217,194,0.6)] transition-colors hover:bg-brand/90"
                   onClick={handleAdd}
                   disabled={!commerceEnabled}
                 >
@@ -814,7 +824,7 @@ function ProductDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-11 rounded-lg text-ink transition-colors hover:bg-secondary hover:text-ink"
+                  className="h-11 rounded-lg border-white/15 text-white transition-colors hover:bg-white/10 hover:text-white"
                   onClick={handleBuyNow}
                   disabled={!commerceEnabled}
                 >
@@ -824,7 +834,7 @@ function ProductDialog({
               </div>
             )}
             {!outOfStock && !commerceEnabled && (
-              <p className="text-center text-[11px] text-ink-soft">
+              <p className="text-center text-[11px] text-white/50">
                 The store is temporarily paused - ordering opens again shortly.
               </p>
             )}
@@ -861,15 +871,15 @@ function DetailInput({
 
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-xs font-medium text-ink">
+      <Label htmlFor={id} className="text-xs font-medium text-white/80">
         {field.label}
-        {field.required && <span className="text-danger-soft"> *</span>}
+        {field.required && <span className="text-coral"> *</span>}
       </Label>
       {field.type === 'select' ? (
         <Select value={value} onValueChange={onChange}>
           <SelectTrigger
             id={id}
-            className="h-11 w-full rounded-xl bg-white data-[placeholder]:text-ink-soft"
+            className="h-11 w-full rounded-xl"
           >
             <SelectValue
               placeholder={field.placeholder || `Select ${field.label.toLowerCase()}`}
@@ -887,7 +897,7 @@ function DetailInput({
         <Textarea
           id={id}
           rows={3}
-          className="min-h-20 rounded-xl bg-white"
+          className="min-h-20 rounded-xl"
           placeholder={field.placeholder || undefined}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -896,7 +906,7 @@ function DetailInput({
         <Input
           id={id}
           type={inputType}
-          className="h-11 rounded-xl bg-white"
+          className="h-11 rounded-xl"
           inputMode={field.type === 'number' ? 'numeric' : field.type === 'tel' ? 'tel' : undefined}
           placeholder={field.placeholder || undefined}
           value={value}
@@ -906,7 +916,7 @@ function DetailInput({
       {error ? (
         <FieldError message={error} />
       ) : (
-        field.help && <p className="text-[11px] text-ink-soft">{field.help}</p>
+        field.help && <p className="text-[11px] text-white/50">{field.help}</p>
       )}
     </div>
   )

@@ -1,11 +1,11 @@
 'use client'
 
-import { motion, useReducedMotion } from 'framer-motion'
 import { BadgeCheck, Quote, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { SectionHeading } from '@/components/shared/section-heading'
-import { AuroraBlobs, Reveal } from '@/components/shared/reveal'
-import { Counter } from '@/components/shared/scroll-3d'
+import { AuroraBlobs, Reveal, Tilt3D } from '@/components/shared/reveal'
+import { Counter, GlowDivider, Marquee3D } from '@/components/shared/scroll-3d'
+import { ScrollScale } from '@/components/shared/scroll-fx'
 
 interface Testimonial {
   name: string
@@ -16,10 +16,10 @@ interface Testimonial {
 }
 
 const TONE_STYLES = {
-  brand: 'bg-ink/5 text-ink/70',
-  violet: 'bg-ink/5 text-ink/70',
-  coral: 'bg-ink/5 text-ink/70',
-  gold: 'bg-ink/5 text-ink/70',
+  brand: 'text-brand',
+  violet: 'text-violet',
+  coral: 'text-coral',
+  gold: 'text-gold',
 } as const
 
 const TOP_ROW: Testimonial[] = [
@@ -102,7 +102,10 @@ const STATS: Array<{ value: ReactNode; label: string }> = [
 
 function Stars() {
   return (
-    <div className="flex items-center gap-0.5" aria-label="5 out of 5 stars">
+    <div
+      className="flex items-center gap-0.5 drop-shadow-[0_0_6px_rgba(250,204,21,0.55)]"
+      aria-label="5 out of 5 stars"
+    >
       {Array.from({ length: 5 }).map((_, i) => (
         <Star key={i} className="size-3.5 fill-gold text-gold" aria-hidden="true" />
       ))}
@@ -118,52 +121,61 @@ function TestimonialCard({ t }: { t: Testimonial }) {
     .join('')
 
   return (
-    <figure className="w-[300px] shrink-0 rounded-2xl border border-line bg-white p-5 shadow-[0_14px_34px_-24px_rgba(16,27,43,0.3)] transition-all hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_22px_48px_-26px_rgba(16,27,43,0.35)] sm:w-[340px]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span
-            className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${TONE_STYLES[t.tone]}`}
-            aria-hidden="true"
-          >
-            {initials}
-          </span>
-          <figcaption className="min-w-0">
-            <p className="flex items-center gap-1 text-sm font-semibold text-ink">
-              {t.name}
-              <BadgeCheck className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
-            </p>
-            <p className="truncate text-xs text-ink-soft">
-              {t.role} · {t.city}
-            </p>
-          </figcaption>
+    <Tilt3D max={5} className="h-full">
+      <figure className="glass glass-hover flex h-full w-full flex-col rounded-2xl p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span
+              className="shrink-0 rounded-full bg-gradient-to-br from-brand to-violet p-0.5"
+              aria-hidden="true"
+            >
+              <span
+                className={`flex size-10 items-center justify-center rounded-full bg-[#0a1424] text-sm font-bold ${TONE_STYLES[t.tone]}`}
+              >
+                {initials}
+              </span>
+            </span>
+            <figcaption className="min-w-0">
+              <p className="flex items-center gap-1 text-sm font-semibold text-white">
+                {t.name}
+                <BadgeCheck className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
+              </p>
+              <p className="truncate text-xs text-white/45">
+                {t.role} · {t.city}
+              </p>
+            </figcaption>
+          </div>
+          <Quote className="size-5 shrink-0 text-brand/40" aria-hidden="true" />
         </div>
-        <Quote className="size-5 shrink-0 text-brand/30" aria-hidden="true" />
-      </div>
-      <Stars />
-      <blockquote className="mt-3 text-sm leading-relaxed text-ink-soft">“{t.quote}”</blockquote>
-    </figure>
+        <div className="mt-3">
+          <Stars />
+        </div>
+        <blockquote className="mt-3 text-sm leading-relaxed text-white/75">
+          “{t.quote}”
+        </blockquote>
+      </figure>
+    </Tilt3D>
   )
 }
 
 /**
- * Social-proof section: two counter-scrolling marquee rows of verified
- * customer stories, each resting on a static 3D tilt plane. Static grid
- * under reduced motion.
+ * Social-proof section: two counter-scrolling 3D marquee rows of verified
+ * customer stories, each resting on a tilted glass plane that scales in on
+ * scroll. Static single row under reduced motion.
  */
 export default function Testimonials() {
-  const reduce = useReducedMotion()
-
-  const marqueeProps = (reverse: boolean) =>
-    reduce
-      ? {}
-      : {
-          animate: { x: reverse ? ['-50%', '0%'] : ['0%', '-50%'] },
-          transition: { duration: reverse ? 42 : 38, ease: 'linear' as const, repeat: Infinity },
-        }
+  const topItems: ReactNode[] = TOP_ROW.map((t) => <TestimonialCard key={t.name} t={t} />)
+  const bottomItems: ReactNode[] = BOTTOM_ROW.map((t) => <TestimonialCard key={t.name} t={t} />)
 
   return (
     <section id="testimonials" className="relative overflow-hidden py-20 lg:py-28">
       <AuroraBlobs variant="teal" />
+      {/* Extra decorative glow blobs */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 max-sm:hidden">
+        <div className="absolute left-1/4 top-8 size-72 rounded-full bg-violet/10 blur-[110px]" />
+        <div className="absolute bottom-6 right-10 size-80 rounded-full bg-brand/15 blur-[110px]" />
+      </div>
+
       <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Loved across India"
@@ -174,43 +186,40 @@ export default function Testimonials() {
         />
       </div>
 
-      <div className="relative mt-12 space-y-5">
-        <div style={{ perspective: '1000px' }}>
-          <div
-            className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
-            style={{ transform: 'rotateX(7deg)', transformStyle: 'preserve-3d' }}
-            aria-label="Customer testimonials"
-          >
-            <motion.div className="flex w-max gap-5 px-5" {...marqueeProps(false)}>
-              {(reduce ? TOP_ROW : [...TOP_ROW, ...TOP_ROW]).map((t, i) => (
-                <TestimonialCard key={`top-${t.name}-${i}`} t={t} />
-              ))}
-            </motion.div>
+      <ScrollScale from={0.94} className="relative mt-12">
+        <div className="space-y-5">
+          <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            <Marquee3D
+              items={topItems}
+              ariaLabel="Customer testimonials"
+              itemClassName="w-[300px] shrink-0 px-2.5 sm:w-[340px]"
+              tilt={7}
+              duration={38}
+            />
+          </div>
+          <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            <Marquee3D
+              items={bottomItems}
+              reverse
+              itemClassName="w-[300px] shrink-0 px-2.5 sm:w-[340px]"
+              tilt={7}
+              duration={42}
+            />
           </div>
         </div>
-        <div style={{ perspective: '1000px' }}>
-          <div
-            className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
-            style={{ transform: 'rotateX(7deg)', transformStyle: 'preserve-3d' }}
-            aria-hidden={reduce ? undefined : 'true'}
-          >
-            <motion.div className="flex w-max gap-5 px-5" {...marqueeProps(true)}>
-              {(reduce ? BOTTOM_ROW : [...BOTTOM_ROW, ...BOTTOM_ROW]).map((t, i) => (
-                <TestimonialCard key={`bottom-${t.name}-${i}`} t={t} />
-              ))}
-            </motion.div>
-          </div>
-        </div>
-      </div>
+      </ScrollScale>
 
       {/* Aggregate proof strip */}
       <div className="relative mx-auto mt-12 w-full max-w-5xl px-4 sm:px-6">
+        <GlowDivider className="mb-10" />
         <Reveal>
-          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-white p-5 sm:grid-cols-4 sm:p-6">
+          <div className="glass glass-hover grid grid-cols-2 gap-3 rounded-2xl p-5 sm:grid-cols-4 sm:p-6">
             {STATS.map((s) => (
               <div key={s.label} className="text-center">
-                <p className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">{s.value}</p>
-                <p className="mt-1 text-[11px] font-medium text-ink-soft sm:text-xs">{s.label}</p>
+                <p className="font-display text-xl font-bold tracking-tight text-white text-glow-teal sm:text-2xl">
+                  {s.value}
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-white/45 sm:text-xs">{s.label}</p>
               </div>
             ))}
           </div>

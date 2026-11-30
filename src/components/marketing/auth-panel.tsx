@@ -22,6 +22,7 @@ import { apiPost, storeSessionToken } from '@/lib/use-api'
 import { useAppStore, type SessionUser } from '@/store/app-store'
 import { BrandWordmark } from '@/components/shared/brand-mark'
 import { EASE_OUT } from '@/components/shared/reveal'
+import { Float3D } from '@/components/shared/scroll-3d'
 
 interface AuthResponse {
   user: SessionUser
@@ -58,12 +59,15 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export default function AuthPanel() {
   const navigate = useAppStore((s) => s.navigate)
   return (
-    <div className="grid min-h-screen bg-background lg:grid-cols-[1.05fr_1fr]">
+    <div className="fx-cosmos grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       {/* Brand panel */}
-      <div className="surface-night relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
+      <div className="relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
+        {/* Neon grid texture + glow blobs (decorative) */}
+        <div className="fx-grid pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <div className="float-slow absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand/15 blur-3xl" />
-          <div className="float-slower absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-cyan/10 blur-3xl" />
+          <div className="float-slow absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand/20 blur-3xl" />
+          <div className="float-slower absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-violet/20 blur-3xl" />
+          <div className="absolute bottom-[18%] right-[10%] h-72 w-72 rounded-full bg-cyan/10 blur-[100px]" />
         </div>
 
         <div className="relative">
@@ -83,14 +87,16 @@ export default function AuthPanel() {
         <div className="relative max-w-md">
           <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-white xl:text-[2.75rem]">
             One QR. Everything connected.
-            <span className="block text-brand">Nothing over-shared.</span>
+            <span className="text-aurora block">Nothing over-shared.</span>
           </h1>
           <ul className="mt-10 space-y-5">
-            {PROMISES.map((p) => (
+            {PROMISES.map((p, i) => (
               <li key={p.title} className="flex gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-brand">
-                  <p.icon className="size-4.5" />
-                </span>
+                <Float3D y={i % 2 === 0 ? 6 : -6} rotate={i % 2 === 0 ? 1.5 : -1.5} duration={7 + i}>
+                  <span className="glass-chip flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-brand neon-teal">
+                    <p.icon className="size-4.5" />
+                  </span>
+                </Float3D>
                 <div>
                   <p className="text-sm font-semibold text-white">{p.title}</p>
                   <p className="mt-1 text-[13px] leading-relaxed text-white/55">{p.text}</p>
@@ -133,58 +139,60 @@ function AuthCard() {
         </button>
       </div>
 
-      <button
-        type="button"
-        onClick={() => navigate('home')}
-        className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-ink-soft transition-colors hover:text-ink"
-      >
-        <ArrowRight className="size-3.5 rotate-180" />
-        Back to site
-      </button>
+      <div className="glass-strong rounded-3xl p-6 sm:p-8">
+        <button
+          type="button"
+          onClick={() => navigate('home')}
+          className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-white/55 transition-colors hover:text-white"
+        >
+          <ArrowRight className="size-3.5 rotate-180" />
+          Back to site
+        </button>
 
-      <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
-        Welcome to QRSafe
-      </h2>
-      <p className="mt-1.5 text-sm text-ink-soft">
-        Sign in to manage your identities, or create an account in under a minute.
-      </p>
+        <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
+          Welcome to QRSafe
+        </h2>
+        <p className="mt-1.5 text-sm text-white/55">
+          Sign in to manage your identities, or create an account in under a minute.
+        </p>
 
-      {mode === 'forgot' ? (
-        <div className="mt-7">
-          <ResetForm
-            initialEmail={resetEmail}
-            onBack={() => setMode('signin')}
-          />
-        </div>
-      ) : (
-      <Tabs
-        value={mode}
-        onValueChange={(v) => setMode(v as Mode)}
-        className="mt-7"
-      >
-        <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-secondary p-1">
-          <TabsTrigger
-            value="signin"
-            className="h-9 rounded-lg text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-sm"
-          >
-            Sign in
-          </TabsTrigger>
-          <TabsTrigger
-            value="register"
-            className="h-9 rounded-lg text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-sm"
-          >
-            Create account
-          </TabsTrigger>
-        </TabsList>
+        {mode === 'forgot' ? (
+          <div className="mt-7">
+            <ResetForm
+              initialEmail={resetEmail}
+              onBack={() => setMode('signin')}
+            />
+          </div>
+        ) : (
+        <Tabs
+          value={mode}
+          onValueChange={(v) => setMode(v as Mode)}
+          className="mt-7"
+        >
+          <TabsList className="glass-chip grid h-11 w-full grid-cols-2 rounded-full p-1">
+            <TabsTrigger
+              value="signin"
+              className="h-9 rounded-full text-sm font-semibold text-white/60 data-[state=active]:bg-brand/20! data-[state=active]:text-brand!"
+            >
+              Sign in
+            </TabsTrigger>
+            <TabsTrigger
+              value="register"
+              className="h-9 rounded-full text-sm font-semibold text-white/60 data-[state=active]:bg-brand/20! data-[state=active]:text-brand!"
+            >
+              Create account
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="signin" className="mt-6">
-          <SignInForm onForgot={(email) => { setResetEmail(email); setMode('forgot') }} />
-        </TabsContent>
-        <TabsContent value="register" className="mt-6">
-          <RegisterForm />
-        </TabsContent>
-      </Tabs>
-      )}
+          <TabsContent value="signin" className="mt-6">
+            <SignInForm onForgot={(email) => { setResetEmail(email); setMode('forgot') }} />
+          </TabsContent>
+          <TabsContent value="register" className="mt-6">
+            <RegisterForm />
+          </TabsContent>
+        </Tabs>
+        )}
+      </div>
 
       <DemoHint onUseDemo={() => setMode('signin')} />
     </motion.div>
@@ -217,7 +225,7 @@ function PasswordInput({
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? 'Hide password' : 'Show password'}
-        className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-secondary hover:text-ink"
+        className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-lg text-white/55 transition-colors hover:bg-white/10 hover:text-white"
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -228,7 +236,7 @@ function PasswordInput({
 function FieldError({ message }: { message?: string }) {
   if (!message) return null
   return (
-    <p role="alert" className="text-[11px] font-medium text-danger-soft">
+    <p role="alert" className="text-[11px] font-medium text-coral">
       {message}
     </p>
   )
@@ -279,7 +287,7 @@ function SignInForm({ onForgot }: { onForgot: (email: string) => void }) {
       }}
     >
       <div className="space-y-1.5">
-        <Label htmlFor="si-email" className="text-xs font-medium text-ink">
+        <Label htmlFor="si-email" className="text-xs font-medium text-white/70">
           Email
         </Label>
         <Input
@@ -299,13 +307,13 @@ function SignInForm({ onForgot }: { onForgot: (email: string) => void }) {
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Label htmlFor="si-password" className="text-xs font-medium text-ink">
+          <Label htmlFor="si-password" className="text-xs font-medium text-white/70">
             Password
           </Label>
           <button
             type="button"
             onClick={() => onForgot(email)}
-            className="text-xs font-semibold text-brand-strong hover:underline"
+            className="text-xs font-semibold text-brand transition-colors hover:text-cyan"
           >
             Forgot password?
           </button>
@@ -325,7 +333,7 @@ function SignInForm({ onForgot }: { onForgot: (email: string) => void }) {
       {formError && (
         <p
           role="alert"
-          className="rounded-xl border border-danger-soft/40 bg-danger-soft/10 px-3 py-2 text-xs font-medium text-danger-soft"
+          className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
         >
           {formError}
         </p>
@@ -334,7 +342,7 @@ function SignInForm({ onForgot }: { onForgot: (email: string) => void }) {
       <Button
         type="submit"
         disabled={loading}
-        className="h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+        className="fx-btn-primary h-11 w-full disabled:opacity-60"
       >
         {loading ? (
           <>
@@ -411,7 +419,7 @@ function RegisterForm() {
       }}
     >
       <div className="space-y-1.5">
-        <Label htmlFor="rg-name" className="text-xs font-medium text-ink">
+        <Label htmlFor="rg-name" className="text-xs font-medium text-white/70">
           Full name
         </Label>
         <Input
@@ -429,7 +437,7 @@ function RegisterForm() {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rg-email" className="text-xs font-medium text-ink">
+        <Label htmlFor="rg-email" className="text-xs font-medium text-white/70">
           Email
         </Label>
         <Input
@@ -448,7 +456,7 @@ function RegisterForm() {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rg-password" className="text-xs font-medium text-ink">
+        <Label htmlFor="rg-password" className="text-xs font-medium text-white/70">
           Password
         </Label>
         <PasswordInput
@@ -460,13 +468,13 @@ function RegisterForm() {
           }}
           autoComplete="new-password"
         />
-        <p className="text-[11px] text-ink-soft">Minimum 8 characters.</p>
+        <p className="text-[11px] text-white/45">Minimum 8 characters.</p>
         <FieldError message={errors.password} />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rg-phone" className="text-xs font-medium text-ink">
-          Phone <span className="font-normal text-ink-soft">(optional)</span>
+        <Label htmlFor="rg-phone" className="text-xs font-medium text-white/70">
+          Phone <span className="font-normal text-white/45">(optional)</span>
         </Label>
         <Input
           id="rg-phone"
@@ -483,14 +491,14 @@ function RegisterForm() {
         <FieldError message={errors.phone} />
       </div>
 
-      <label className="flex items-start gap-2.5 rounded-xl bg-secondary/70 px-3.5 py-3">
+      <label className="glass-chip flex items-start gap-2.5 rounded-xl px-3.5 py-3">
         <Checkbox
           checked={consent}
           onCheckedChange={(v) => setConsent(v === true)}
           aria-label="Receive product updates"
           className="mt-0.5"
         />
-        <span className="text-xs leading-relaxed text-ink-soft">
+        <span className="text-xs leading-relaxed text-white/55">
           Send me product updates and safety tips. You can unsubscribe at any
           time.
         </span>
@@ -499,7 +507,7 @@ function RegisterForm() {
       {formError && (
         <p
           role="alert"
-          className="rounded-xl border border-danger-soft/40 bg-danger-soft/10 px-3 py-2 text-xs font-medium text-danger-soft"
+          className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
         >
           {formError}
         </p>
@@ -508,7 +516,7 @@ function RegisterForm() {
       <Button
         type="submit"
         disabled={loading}
-        className="h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+        className="fx-btn-primary h-11 w-full disabled:opacity-60"
       >
         {loading ? (
           <>
@@ -579,22 +587,22 @@ function ResetForm({
       <button
         type="button"
         onClick={onBack}
-        className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink"
+        className="flex items-center gap-1.5 text-xs font-semibold text-white/55 transition-colors hover:text-white"
       >
         <ArrowRight className="size-3.5 rotate-180" />
         Back to sign in
       </button>
 
       <div>
-        <h3 className="font-display text-lg font-semibold text-ink">Reset password</h3>
-        <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+        <h3 className="font-display text-lg font-semibold text-white">Reset password</h3>
+        <p className="mt-1 text-xs leading-relaxed text-white/50">
           Enter your registered email and choose a new password to regain
           access to your account.
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rs-email" className="text-xs font-medium text-ink">
+        <Label htmlFor="rs-email" className="text-xs font-medium text-white/70">
           Email
         </Label>
         <Input
@@ -613,7 +621,7 @@ function ResetForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rs-password" className="text-xs font-medium text-ink">
+        <Label htmlFor="rs-password" className="text-xs font-medium text-white/70">
           New password
         </Label>
         <PasswordInput
@@ -629,7 +637,7 @@ function ResetForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rs-confirm" className="text-xs font-medium text-ink">
+        <Label htmlFor="rs-confirm" className="text-xs font-medium text-white/70">
           Confirm new password
         </Label>
         <PasswordInput
@@ -647,7 +655,7 @@ function ResetForm({
       {formError && (
         <p
           role="alert"
-          className="rounded-xl border border-danger-soft/40 bg-danger-soft/10 px-3 py-2 text-xs font-medium text-danger-soft"
+          className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
         >
           {formError}
         </p>
@@ -656,7 +664,7 @@ function ResetForm({
       <Button
         type="submit"
         disabled={loading}
-        className="h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+        className="fx-btn-primary h-11 w-full disabled:opacity-60"
       >
         {loading ? (
           <>
@@ -692,22 +700,24 @@ function DemoHint({ onUseDemo }: { onUseDemo: () => void }) {
   }
 
   return (
-    <div className="mt-6 flex items-start gap-3 rounded-2xl border border-brand/25 bg-mint/60 px-4 py-3.5">
-      <Sparkles className="mt-0.5 size-4 shrink-0 text-brand-strong" />
-      <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold text-ink">Try the demo</p>
-        <p className="mt-0.5 font-mono text-[11px] leading-relaxed text-ink-soft">
-          demo@qrsafe.in / Demo@12345
-        </p>
+    <div className="fx-border-glow mt-6 rounded-2xl p-px">
+      <div className="flex items-start gap-3 rounded-[15px] bg-[#0a1424] px-4 py-3.5">
+        <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" />
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-white/90">Try the demo</p>
+          <p className="mt-0.5 font-mono text-[11px] leading-relaxed text-white/50">
+            demo@qrsafe.in / Demo@12345
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={setEmailAndFill}
+          className="h-9 shrink-0 rounded-lg border-brand/40 bg-white/10 text-xs font-semibold text-brand hover:bg-brand/20 hover:text-brand"
+        >
+          Fill
+        </Button>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={setEmailAndFill}
-        className="h-9 shrink-0 rounded-lg border-brand/40 bg-white text-xs font-semibold text-brand-strong hover:bg-mint"
-      >
-        Fill
-      </Button>
     </div>
   )
 }

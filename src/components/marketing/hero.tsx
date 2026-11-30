@@ -1,11 +1,12 @@
 'use client'
 
-import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, BellRing, ChevronDown, LayoutDashboard, MapPin, PlayCircle, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { useRef } from 'react'
+import { ArrowRight, BellRing, ChevronDown, Fingerprint, LayoutDashboard, MapPin, PlayCircle, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
 import HeroScene from './hero-scene'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { EASE_OUT, Tilt3D } from '@/components/shared/reveal'
-import { Float3D, Orbit3D, ScrollZoom } from '@/components/shared/scroll-3d'
+import { Float3D, Marquee3D, Orbit3D, ScrollZoom } from '@/components/shared/scroll-3d'
 import { useAppStore } from '@/store/app-store'
 import { CountUp } from '@/components/shared/counter'
 
@@ -35,6 +36,19 @@ export default function Hero() {
   const openAuth = useAppStore((s) => s.openAuth)
   const openDashboard = useAppStore((s) => s.openDashboard)
 
+  // Cinematic scroll exit: the whole hero sinks back into deep space,
+  // fading and de-blurring as the next section rises over it.
+  const sectionRef = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  })
+  const exitY = useTransform(scrollYProgress, [0, 1], [0, 120])
+  const exitScale = useTransform(scrollYProgress, [0, 1], [1, 0.94])
+  const exitOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0])
+  const exitBlur = useTransform(scrollYProgress, [0, 0.8], ['blur(0px)', 'blur(10px)'])
+  const sceneY = useTransform(scrollYProgress, [0, 1], [0, -70])
+
   const enter = (delay: number) => ({
     initial: reduce ? (false as const) : ({ opacity: 0, y: 18 } as const),
     animate: { opacity: 1, y: 0 },
@@ -44,21 +58,36 @@ export default function Hero() {
   const word = (i: number) => ({
     initial: reduce
       ? (false as const)
-      : ({ opacity: 0, y: '0.7em', filter: 'blur(6px)' } as const),
-    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
-    transition: { duration: 0.5, delay: reduce ? 0 : 0.12 + i * 0.05, ease: EASE_OUT },
+      : ({ opacity: 0, y: '0.7em', rotateX: -55, filter: 'blur(6px)' } as const),
+    animate: { opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' },
+    transition: { duration: 0.6, delay: reduce ? 0 : 0.12 + i * 0.06, ease: EASE_OUT },
   })
 
   return (
-    <section id="home" className="hero-mesh relative overflow-hidden">
-      <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
+    <section id="home" ref={sectionRef} className="relative overflow-hidden">
+      {/* Local nebula glows + perspective neon grid floor */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-32 left-1/2 h-[26rem] w-[46rem] -translate-x-1/2 rounded-full bg-brand/15 blur-[120px]" />
+        <div className="absolute right-[-8rem] top-24 h-72 w-72 rounded-full bg-violet/20 blur-[110px]" />
+        <div className="absolute bottom-[-6rem] left-[-6rem] h-80 w-80 rounded-full bg-cyan/10 blur-[110px]" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-64 opacity-80 bg-[linear-gradient(to_right,rgba(20,217,194,0.09)_1px,transparent_1px),linear-gradient(to_bottom,rgba(20,217,194,0.09)_1px,transparent_1px)] bg-[size:44px_44px] [transform:perspective(700px)_rotateX(62deg)] [transform-origin:center_top] [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
+      />
 
-      <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-16 pt-28 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-6 lg:px-8 lg:pb-24 lg:pt-36">
+      <motion.div
+        style={reduce ? undefined : { y: exitY, scale: exitScale, opacity: exitOpacity, filter: exitBlur }}
+        className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-20 pt-32 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-6 lg:px-8 lg:pb-28 lg:pt-40"
+      >
         <div className="relative min-w-0">
           <div className="relative min-w-0">
             <motion.div {...enter(0)}>
-              <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
-                <span aria-hidden="true" className="h-px w-8 bg-brand" />
+              <span className="glass-chip inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand">
+                <span aria-hidden="true" className="relative flex size-2">
+                  <span className="ping-ring absolute inline-flex h-full w-full rounded-full bg-brand" />
+                  <span className="relative inline-flex size-2 rounded-full bg-brand" />
+                </span>
                 <Sparkles className="size-3.5" aria-hidden="true" />
                 Smart Identity Ecosystem
               </span>
@@ -66,7 +95,8 @@ export default function Hero() {
 
             <motion.h1
               {...enter(0.08)}
-              className="font-display mt-6 max-w-xl text-[2.5rem] font-semibold leading-[1.05] tracking-tight break-words text-ink sm:text-6xl"
+              className="font-display mt-7 max-w-xl text-[2.6rem] font-semibold leading-[1.04] tracking-tight break-words text-white sm:text-6xl lg:text-[4.1rem]"
+              style={{ perspective: 800 }}
             >
               <span className="block">
                 {['Everything', 'connected.'].map((w, i) => (
@@ -79,10 +109,10 @@ export default function Hero() {
                 <motion.span {...word(2)} className="mr-[0.26em] inline-block will-change-transform">
                   Your
                 </motion.span>
-                <motion.span {...word(3)} className="mr-[0.26em] inline-block text-brand-strong will-change-transform">
+                <motion.span {...word(3)} className="text-aurora mr-[0.26em] inline-block will-change-transform">
                   privacy
                 </motion.span>
-                <motion.span {...word(4)} className="inline-block text-brand-strong will-change-transform">
+                <motion.span {...word(4)} className="text-aurora inline-block will-change-transform">
                   protected.
                 </motion.span>
               </span>
@@ -90,20 +120,20 @@ export default function Hero() {
 
             <motion.p
               {...enter(0.16)}
-              className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft"
+              className="mt-6 max-w-xl text-lg leading-relaxed text-white/65"
             >
               Give your belongings and emergency identity a smarter way to connect
               people with the information that matters.
             </motion.p>
 
-            <motion.div {...enter(0.24)} className="mt-8 flex flex-wrap items-center gap-3">
+            <motion.div {...enter(0.24)} className="mt-9 flex flex-wrap items-center gap-3">
               <motion.button
                 type="button"
                 onClick={() => (user ? openDashboard() : openAuth('register'))}
-                whileHover={reduce ? undefined : { scale: 1.045, y: -2 }}
+                whileHover={reduce ? undefined : { scale: 1.045 }}
                 whileTap={reduce ? undefined : { scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-                className="group inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-lg bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="fx-btn-primary group"
               >
                 {user ? (
                   <>
@@ -121,7 +151,7 @@ export default function Hero() {
               <button
                 type="button"
                 onClick={() => scrollToId('how-it-works')}
-                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-lg border border-line bg-white px-6 text-sm font-semibold text-ink shadow-xs transition-colors hover:border-ink/30 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="fx-btn-ghost"
               >
                 <PlayCircle className="size-4" aria-hidden="true" />
                 See How It Works
@@ -130,19 +160,19 @@ export default function Hero() {
 
             <motion.p
               {...enter(0.28)}
-              className="mt-3 flex items-center gap-1.5 text-xs text-ink-soft"
+              className="mt-4 flex items-center gap-1.5 text-xs text-white/50"
             >
               <Smartphone className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
               No app needed - works with any phone camera
             </motion.p>
 
-            <motion.div {...enter(0.32)} className="mt-7 flex items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mint text-brand-strong">
-                <ShieldCheck className="size-4.5" />
+            <motion.div {...enter(0.32)} className="mt-8 flex items-center gap-3">
+              <span className="glass-chip flex size-10 shrink-0 items-center justify-center rounded-xl text-brand neon-teal">
+                <ShieldCheck className="size-5" />
               </span>
-              <p className="text-sm text-ink">
+              <p className="text-sm text-white/85">
                 You decide exactly what a stranger sees{' '}
-                <span className="font-semibold">- nothing more.</span>
+                <span className="font-semibold text-white">- nothing more.</span>
               </p>
             </motion.div>
 
@@ -157,7 +187,7 @@ export default function Hero() {
                   initial={reduce ? false : { opacity: 0, y: 10, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.45, delay: reduce ? 0 : 0.42 + i * 0.07, ease: EASE_OUT }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-3 py-1.5 text-xs font-medium text-ink-soft transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:text-ink hover:shadow-md"
+                  className="glass-chip glass-hover inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/70 hover:text-white"
                 >
                   <chip.icon className="size-3.5 text-brand" />
                   {chip.label}
@@ -165,111 +195,116 @@ export default function Hero() {
               ))}
             </motion.ul>
 
-            {/* Live count-up stats for instant trust */}
+            {/* Live count-up stats in floating glass tiles */}
             <motion.dl
               {...enter(0.44)}
-              className="mt-8 grid max-w-md grid-cols-3 gap-3"
+              className="mt-9 grid max-w-md grid-cols-3 gap-3"
               aria-label="Platform statistics"
             >
-              {HERO_STATS.map((stat) => (
-                <div
+              {HERO_STATS.map((stat, i) => (
+                <motion.div
                   key={stat.label}
-                  className="rounded-2xl border border-line/80 bg-white/70 px-3.5 py-3 transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md"
+                  animate={reduce ? undefined : { y: [0, -5, 0] }}
+                  transition={{ duration: 5 + i, repeat: Infinity, ease: 'easeInOut', delay: i * 0.8 }}
+                  className="glass glass-hover rounded-2xl px-3.5 py-3.5"
                 >
                   <dt className="sr-only">{stat.label}</dt>
-                  <dd className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                  <dd className="font-display text-glow-teal text-xl font-bold tracking-tight text-white sm:text-2xl">
                     <CountUp to={stat.to} suffix={stat.suffix} />
                   </dd>
-                  <dd className="mt-0.5 text-[11px] font-medium leading-tight text-ink-soft">
+                  <dd className="mt-0.5 text-[11px] font-medium leading-tight text-white/50">
                     {stat.label}
                   </dd>
-                </div>
+                </motion.div>
               ))}
             </motion.dl>
-
-            {/* Infinite trust ticker */}
-            <motion.div {...enter(0.48)} className="mt-10">
-              <div
-                className="min-w-0 overflow-hidden rounded-2xl border border-line/80 bg-white/60 py-3.5 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
-                aria-label="Trust highlights ticker"
-              >
-                <motion.div
-                  className="flex w-max items-center"
-                  {...(reduce
-                    ? {}
-                    : {
-                        animate: { x: ['0%', '-50%'] },
-                        transition: { duration: 26, ease: 'linear', repeat: Infinity },
-                      })}
-                >
-                  {(reduce ? TRUST_MARQUEE : [...TRUST_MARQUEE, ...TRUST_MARQUEE]).map((t, i) => (
-                    <span
-                      key={`${t}-${i}`}
-                      className="inline-flex items-center gap-5 pr-5 text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft"
-                    >
-                      <span className="whitespace-nowrap">{t}</span>
-                      <span aria-hidden="true" className="size-1.5 rounded-full bg-brand/50" />
-                    </span>
-                  ))}
-                </motion.div>
-              </div>
-            </motion.div>
           </div>
         </div>
 
+        {/* 3D holographic scene: orbit rings + tilt mockup + neon chips */}
         <ScrollZoom from={0.9} blur={6}>
-          <motion.div
-            initial={reduce ? false : { opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, delay: 0.15, ease: EASE_OUT }}
-            className="relative isolate"
-          >
-            {/* Perspective grid floor - decorative, locked behind the mockup */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 opacity-70 bg-[linear-gradient(to_right,rgba(18,184,166,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(18,184,166,0.07)_1px,transparent_1px)] bg-[size:44px_44px] [transform:perspective(600px)_rotateX(58deg)] [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
-            />
-
-            {/* Rotating orbit rings centred behind the mockup */}
-            <Orbit3D
-              size={380}
-              rings={2}
-              duration={18}
-              className="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2"
-            />
-
-            {/* Floating status chips - decorative layer above the mockup */}
-            <Float3D
-              y={7}
-              rotate={1.4}
-              duration={6}
-              className="pointer-events-none absolute inset-0 z-20"
+          <motion.div style={reduce ? undefined : { y: sceneY }} className="relative isolate">
+            <motion.div
+              initial={reduce ? false : { opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.7, delay: 0.15, ease: EASE_OUT }}
+              className="relative isolate"
             >
+              {/* Holographic rings + deep glow behind the device */}
               <div
                 aria-hidden="true"
-                className="absolute -top-2 right-0 flex items-center gap-2 rounded-full border border-line bg-white/85 px-3.5 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur sm:-right-2"
-              >
-                <ShieldCheck className="size-4 text-brand" />
-                Scan verified
-              </div>
+                className="absolute left-1/2 top-1/2 -z-10 size-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/15 blur-[90px]"
+              />
               <div
                 aria-hidden="true"
-                className="absolute bottom-6 left-0 flex items-center gap-2 rounded-full border border-line bg-white/85 px-3.5 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur sm:-left-2 sm:bottom-20"
-              >
-                <BellRing className="size-4 text-violet" />
-                Family notified
-              </div>
-            </Float3D>
+                className="absolute left-1/2 top-1/2 -z-10 size-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet/10 blur-[110px]"
+              />
+              <Orbit3D
+                size={420}
+                rings={3}
+                duration={16}
+                className="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2"
+              />
 
-            {/* Mockup: scroll zoom > gentle float > mouse-follow tilt */}
-            <Float3D y={9} rotate={1.2} duration={7}>
-              <Tilt3D max={8} glare>
-                <HeroScene />
-              </Tilt3D>
-            </Float3D>
+              {/* Floating holographic status chips */}
+              <Float3D
+                y={8}
+                rotate={1.6}
+                duration={6}
+                className="pointer-events-none absolute inset-0 z-20"
+              >
+                <div
+                  aria-hidden="true"
+                  className="glass-strong absolute -top-2 right-0 flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white neon-teal sm:-right-2"
+                >
+                  <ShieldCheck className="size-4 text-brand" />
+                  Scan verified
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="glass-strong absolute bottom-6 left-0 flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white neon-violet sm:-left-2 sm:bottom-20"
+                >
+                  <BellRing className="size-4 text-violet" />
+                  Family notified
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="glass-strong absolute right-4 bottom-16 hidden items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white sm:flex"
+                >
+                  <Fingerprint className="size-4 text-cyan" />
+                  Identity sealed
+                </div>
+              </Float3D>
+
+              {/* Device mockup: scroll zoom > gentle float > mouse-follow tilt */}
+              <Float3D y={10} rotate={1.2} duration={7}>
+                <Tilt3D max={9} glare>
+                  <HeroScene />
+                </Tilt3D>
+              </Float3D>
+            </motion.div>
           </motion.div>
         </ScrollZoom>
-      </div>
+      </motion.div>
+
+      {/* 3D-tilted trust marquee along the hero base */}
+      <motion.div
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.9, duration: 0.8 }}
+        className="relative pb-10 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+      >
+        <Marquee3D
+          items={TRUST_MARQUEE.map((t) => (
+            <span key={t} className="glass-chip mx-2 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-brand shadow-[0_0_8px_rgba(20,217,194,0.9)]" />
+              <span className="whitespace-nowrap">{t}</span>
+            </span>
+          ))}
+          duration={42}
+          className="w-full overflow-hidden"
+        />
+      </motion.div>
 
       {/* Scroll cue */}
       <motion.div
@@ -282,7 +317,7 @@ export default function Hero() {
         <motion.div
           animate={reduce ? undefined : { y: [0, 7, 0] }}
           transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white/70 text-ink-soft shadow-sm"
+          className="glass-chip flex h-9 w-9 items-center justify-center rounded-full text-white/60"
         >
           <ChevronDown className="size-4" />
         </motion.div>

@@ -2,6 +2,13 @@
 
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion'
 import { useRef, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
+
+/** True when the caller already positioned the wrapper (absolute/fixed/etc). */
+function isPositioned(className?: string) {
+  return /\b(absolute|fixed|relative|sticky)\b/.test(className ?? '')
+}
+
 
 export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -156,7 +163,7 @@ export function Parallax({
   const y = useSpring(raw, { stiffness: 90, damping: 26, mass: 0.5 })
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
       <motion.div style={reduce ? undefined : { y }}>{children}</motion.div>
     </div>
   )

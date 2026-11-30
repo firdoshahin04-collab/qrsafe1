@@ -10,7 +10,14 @@ import {
 } from 'framer-motion'
 import { ArrowUp } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 import { EASE_OUT } from './reveal'
+
+/** True when the caller already positioned the wrapper (absolute/fixed/etc). */
+function isPositioned(className?: string) {
+  return /\b(absolute|fixed|relative|sticky)\b/.test(className ?? '')
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Scroll progress bar — thin brand-gradient line pinned to the top.  */
@@ -45,7 +52,7 @@ export function BackToTop() {
       initial={false}
       animate={visible ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 16, scale: 0.8 }}
       transition={{ duration: 0.3, ease: EASE_OUT }}
-      className="fixed bottom-[5.75rem] right-4 z-50 flex size-11 items-center justify-center rounded-full border border-line bg-white/90 text-ink shadow-[0_14px_34px_-12px_rgba(16,27,43,0.4)] backdrop-blur transition-colors hover:border-brand/50 hover:text-brand-strong sm:right-6 lg:bottom-6"
+      className="glass-strong fixed bottom-[5.75rem] right-4 z-50 flex size-11 items-center justify-center rounded-full text-white neon-teal transition-colors hover:text-brand sm:right-6 lg:bottom-6"
     >
       <ArrowUp className="size-4.5" />
     </motion.button>
@@ -121,7 +128,7 @@ export function ScrollScale({
   const springY = useSpring(y, { stiffness: 110, damping: 24, mass: 0.5 })
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
       <motion.div
         style={
           reduce
@@ -267,7 +274,7 @@ export function ParallaxX({
   const x = useSpring(raw, { stiffness: 90, damping: 26, mass: 0.5 })
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
       <motion.div style={reduce ? undefined : { x }}>{children}</motion.div>
     </div>
   )

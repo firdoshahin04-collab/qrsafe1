@@ -190,7 +190,7 @@ export default function Navbar() {
       {announcement && !bannerHidden && (
         <div
           role="status"
-          className="mx-auto mb-2 flex w-full max-w-7xl items-center gap-2.5 rounded-xl bg-ink px-3.5 py-2 text-white shadow-[0_10px_30px_-14px_rgba(16,27,43,0.5)]"
+          className="glass-strong mx-auto mb-2 flex w-full max-w-7xl items-center gap-2.5 rounded-xl px-3.5 py-2 text-white neon-teal"
         >
           <Megaphone className="size-4 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1 truncate text-xs font-semibold sm:text-[13px]">
@@ -214,7 +214,7 @@ export default function Navbar() {
         className={cn(
           'mx-auto flex w-full max-w-7xl items-center gap-2 rounded-2xl px-3 py-2 transition-[box-shadow,background-color,border-color,backdrop-filter] duration-300 sm:px-4',
           scrolled
-            ? 'border border-line/80 bg-white/85 shadow-[0_12px_40px_-18px_rgba(16,27,43,0.28)] backdrop-blur-xl'
+            ? 'glass-strong rounded-2xl'
             : 'border border-transparent bg-transparent',
         )}
       >
@@ -252,7 +252,7 @@ export default function Navbar() {
             <>
               <Button
                 onClick={() => openDashboard()}
-                className="hidden h-11 rounded-xl bg-brand px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] hover:bg-brand-strong sm:inline-flex"
+                className="hidden h-11 rounded-xl bg-gradient-to-r from-brand to-cyan px-4 text-sm font-semibold text-[#04121a] shadow-[0_10px_24px_-10px_rgba(20,217,194,0.8)] transition-transform hover:-translate-y-0.5 sm:inline-flex"
               >
                 <LayoutDashboard className="size-4" />
                 Dashboard

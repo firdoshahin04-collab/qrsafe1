@@ -21,6 +21,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { EASE_OUT } from './reveal'
 
+/** True when the caller already positioned the wrapper (absolute/fixed/etc). */
+function isPositioned(className?: string) {
+  return /\b(absolute|fixed|relative|sticky)\b/.test(className ?? '')
+}
+
+
 /* ------------------------------------------------------------------ */
 /* ScrollRotate — block starts rotated and levels out while scrolling. */
 /* ------------------------------------------------------------------ */
@@ -48,7 +54,7 @@ export function ScrollRotate({
   })
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
       <motion.div
         style={reduce ? undefined : { rotate, transformOrigin: origin }}
       >
@@ -118,13 +124,13 @@ export function PerspectiveGrid({
 
   if (reduce) {
     return (
-      <div ref={ref} className={className}>
+      <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
         {children}
       </div>
     )
   }
   return (
-    <div ref={ref} className={className} style={{ perspective: 1400 }}>
+    <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)} style={{ perspective: 1400 }}>
       <motion.div style={{ rotateX, scale, y, opacity, transformStyle: 'preserve-3d' }}>
         {children}
       </motion.div>
@@ -261,7 +267,7 @@ export function ScrollZoom({
   const filter = useTransform(p, [0, 1], [`blur(${blur}px)`, 'blur(0px)'])
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
       <motion.div style={reduce ? undefined : { scale, opacity, filter }}>
         {children}
       </motion.div>
@@ -358,7 +364,7 @@ function StackLayer({
   const rotateX = useTransform(scrollYProgress, [0, 0.8], [0, 7])
 
   return (
-    <div ref={ref} className="pb-20">
+    <div ref={ref} className="relative pb-20">
       <div className="sticky" style={{ top: stickyOffset + index * 18, zIndex: index + 1 }}>
         <motion.div
           className={cardClassName}

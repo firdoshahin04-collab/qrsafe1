@@ -21,8 +21,8 @@ import {
 } from '@/components/ui/accordion'
 import { apiPost } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
-import { Parallax, Reveal, Reveal3D } from '@/components/shared/reveal'
-import { Stagger, StaggerItem } from '@/components/shared/scroll-fx'
+import { Parallax, Reveal3D } from '@/components/shared/reveal'
+import { Stagger, StaggerItem, WordReveal } from '@/components/shared/scroll-fx'
 import { ScrollRotate } from '@/components/shared/scroll-3d'
 
 const FAQS = [
@@ -78,27 +78,31 @@ export default function FaqSupport() {
   }
 
   return (
-    <section
-      id="support"
-      className="relative scroll-mt-24 bg-gradient-to-b from-background via-mint/20 to-background"
-    >
-      {/* Soft decorative blob drifting with the scroll (contained, aria-hidden) */}
+    <section id="support" className="relative scroll-mt-24 overflow-hidden">
+      {/* Decorative glow blobs drifting with the scroll (contained, aria-hidden) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <Parallax speed={26} className="absolute -left-24 top-24 max-sm:hidden">
-          <div className="size-72 rounded-full bg-mint/50 blur-3xl" />
+          <div className="size-72 rounded-full bg-brand/15 blur-[110px]" />
+        </Parallax>
+        <Parallax speed={-18} className="absolute -right-16 bottom-16 max-sm:hidden">
+          <div className="size-80 rounded-full bg-violet/12 blur-[110px]" />
         </Parallax>
       </div>
+
       <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8 lg:py-28">
         <div>
           <Reveal3D>
-            <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
+            <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand">
               <span aria-hidden="true" className="h-px w-8 bg-brand" />
               FAQ
             </span>
-            <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              Questions, answered <span className="text-brand-strong">honestly.</span>
+            <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              <WordReveal text="Questions, answered" />{' '}
+              <span className="text-brand text-glow-teal">
+                <WordReveal text="honestly." delay={0.18} />
+              </span>
             </h2>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-ink-soft">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/60">
               Straight answers about privacy, orders, delivery and scans - the
               same way we would explain it to a friend.
             </p>
@@ -107,22 +111,18 @@ export default function FaqSupport() {
             <Accordion
               type="single"
               collapsible
-              className="rounded-2xl border border-line bg-white px-6"
+              className="space-y-3"
             >
-              {FAQS.map((faq, i) => (
-                <StaggerItem
-                  key={faq.q}
-                  y={18}
-                  className={i < FAQS.length - 1 ? 'border-b border-line' : undefined}
-                >
+              {FAQS.map((faq) => (
+                <StaggerItem key={faq.q} y={18}>
                   <AccordionItem
                     value={faq.q}
-                    className="rounded-xl px-2 transition-colors duration-300 hover:bg-mint/30"
+                    className="glass glass-hover rounded-2xl px-4 transition-all duration-300 data-[state=open]:border-brand/40 data-[state=open]:shadow-[0_0_24px_-8px_rgba(20,217,194,0.35)]"
                   >
-                    <AccordionTrigger className="py-5 text-left font-display text-[15px] font-semibold tracking-tight text-ink hover:no-underline hover:text-brand-strong">
+                    <AccordionTrigger className="py-5 text-left font-display text-[15px] font-semibold tracking-tight text-white hover:no-underline hover:text-brand data-[state=open]:text-brand [&>svg]:text-brand/70!">
                       {faq.q}
                     </AccordionTrigger>
-                    <AccordionContent className="pb-5 text-sm leading-relaxed text-ink-soft">
+                    <AccordionContent className="pb-5 text-sm leading-relaxed text-white/60">
                       {faq.a}
                     </AccordionContent>
                   </AccordionItem>
@@ -132,42 +132,52 @@ export default function FaqSupport() {
           </Stagger>
         </div>
 
-        <Reveal delay={0.15}>
-          <div className="rounded-2xl border border-line bg-white p-6 transition-colors duration-300 hover:border-brand/40 hover:shadow-md sm:p-8">
-            <div className="flex items-center gap-3">
-              <ScrollRotate from={5} className="shrink-0">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-brand-strong">
-                  <LifeBuoy className="size-5" />
-                </span>
-              </ScrollRotate>
-              <div>
-                <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
-                  Talk to a human.
-                </h3>
-                <p className="text-xs text-ink-soft">
-                  Real support, based in India. We reply within one business day.
-                </p>
-              </div>
-            </div>
+        <Reveal3D delay={0.15}>
+          <Stagger className="space-y-4" gap={0.08}>
+            {/* Support channel card */}
+            <StaggerItem y={24}>
+              <div className="glass glass-hover rounded-2xl p-6 sm:p-8">
+                <div className="flex items-center gap-3">
+                  <ScrollRotate from={5} className="shrink-0">
+                    <span className="glass-chip neon-teal flex h-11 w-11 items-center justify-center rounded-2xl text-brand">
+                      <LifeBuoy className="size-5" />
+                    </span>
+                  </ScrollRotate>
+                  <div>
+                    <h3 className="font-display text-lg font-semibold tracking-tight text-white">
+                      Talk to a human.
+                    </h3>
+                    <p className="text-xs text-white/45">
+                      Real support, based in India. We reply within one business day.
+                    </p>
+                  </div>
+                </div>
 
-            <button
-              type="button"
-              aria-label="Support email"
-              onClick={onSupportEmailTap}
-              className="mt-5 flex w-full cursor-pointer select-none items-center gap-3 rounded-lg border border-line bg-secondary/70 px-4 py-3 text-left transition-colors duration-300 hover:border-brand/40 hover:shadow-md"
-            >
-              <Mail className="size-4 shrink-0 text-brand" />
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-ink-soft">
-                  Support email
-                </p>
-                <p className="text-sm font-semibold text-ink">support@qrsafe.in</p>
+                <button
+                  type="button"
+                  aria-label="Support email"
+                  onClick={onSupportEmailTap}
+                  className="glass-chip mt-5 flex w-full cursor-pointer select-none items-center gap-3 rounded-full px-4 py-3 text-left transition-colors duration-300 hover:border-brand/40 hover:shadow-[0_0_24px_-8px_rgba(20,217,194,0.35)]"
+                >
+                  <Mail className="size-4 shrink-0 text-brand" />
+                  <div>
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-white/45">
+                      Support email
+                    </p>
+                    <p className="text-sm font-semibold text-brand">support@qrsafe.in</p>
+                  </div>
+                </button>
               </div>
-            </button>
+            </StaggerItem>
 
-            <ContactForm />
-          </div>
-        </Reveal>
+            {/* Enquiry form card */}
+            <StaggerItem y={24}>
+              <div className="glass glass-hover rounded-2xl p-6 sm:p-8">
+                <ContactForm />
+              </div>
+            </StaggerItem>
+          </Stagger>
+        </Reveal3D>
       </div>
     </section>
   )
@@ -219,7 +229,7 @@ function ContactForm() {
 
   return (
     <form
-      className="mt-6 space-y-4"
+      className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
         void submit()
@@ -227,56 +237,56 @@ function ContactForm() {
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="cs-name" className="text-xs font-medium text-ink">
+          <Label htmlFor="cs-name" className="text-xs font-medium text-white/70">
             Name
           </Label>
           <Input
             id="cs-name"
-            className="h-11"
+            className="h-11 rounded-xl border-white/10 bg-white/5 text-white placeholder:text-white/30"
             value={form.name}
             onChange={(e) => set('name')(e.target.value)}
             autoComplete="name"
           />
-          {errors.name && <p className="text-[11px] font-medium text-danger-soft">{errors.name}</p>}
+          {errors.name && <p className="text-[11px] font-medium text-coral">{errors.name}</p>}
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="cs-email" className="text-xs font-medium text-ink">
+          <Label htmlFor="cs-email" className="text-xs font-medium text-white/70">
             Email
           </Label>
           <Input
             id="cs-email"
             type="email"
-            className="h-11"
+            className="h-11 rounded-xl border-white/10 bg-white/5 text-white placeholder:text-white/30"
             value={form.email}
             onChange={(e) => set('email')(e.target.value)}
             autoComplete="email"
           />
           {errors.email && (
-            <p className="text-[11px] font-medium text-danger-soft">{errors.email}</p>
+            <p className="text-[11px] font-medium text-coral">{errors.email}</p>
           )}
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor="cs-message" className="text-xs font-medium text-ink">
+        <Label htmlFor="cs-message" className="text-xs font-medium text-white/70">
           Message
         </Label>
         <Textarea
           id="cs-message"
           rows={4}
-          className="min-h-24 resize-none"
+          className="min-h-24 resize-none rounded-xl border-white/10 bg-white/5 text-white placeholder:text-white/30"
           placeholder="How can we help?"
           value={form.message}
           onChange={(e) => set('message')(e.target.value)}
         />
         {errors.message && (
-          <p className="text-[11px] font-medium text-danger-soft">{errors.message}</p>
+          <p className="text-[11px] font-medium text-coral">{errors.message}</p>
         )}
       </div>
 
       {submitError && (
         <p
           role="alert"
-          className="rounded-xl border border-danger-soft/40 bg-danger-soft/10 px-3 py-2 text-xs font-medium text-danger-soft"
+          className="rounded-xl border border-coral/40 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
         >
           {submitError}
         </p>
@@ -285,7 +295,7 @@ function ContactForm() {
       <Button
         type="submit"
         disabled={submitting}
-        className="h-11 w-full rounded-lg bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-ink/90"
+        className="h-11 w-full rounded-xl bg-gradient-to-r from-brand to-cyan px-6 text-sm font-semibold text-[#04121a] shadow-[0_10px_34px_-10px_rgba(20,217,194,0.55)] transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_44px_-10px_rgba(20,217,194,0.7)] disabled:translate-y-0"
       >
         {submitting ? (
           <>

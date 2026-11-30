@@ -21,6 +21,7 @@ import { useRef } from 'react'
 import { useApi } from '@/lib/use-api'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { QrPattern } from '@/components/shared/qr-pattern'
+import { Float3D } from '@/components/shared/scroll-3d'
 
 interface DemoQr {
   available?: boolean
@@ -30,10 +31,11 @@ interface DemoQr {
 }
 
 /**
- * Signature homepage visual: CSS-3D scene with a floating phone showing a
- * real public-profile preview, a genuine QR identity tag (fetched live),
- * an emergency card and ambient depth. Mouse + scroll parallax, fully
- * static when prefers-reduced-motion is set.
+ * Signature homepage visual: CSS-3D scene with a floating holographic phone
+ * showing a real public-profile preview, a genuine QR identity tag (fetched
+ * live, gradient-border glass card), an inline emergency chip and ambient
+ * depth. Mouse + scroll parallax, fully static when prefers-reduced-motion
+ * is set.
  */
 export default function HeroScene() {
   const reduce = useReducedMotion()
@@ -60,7 +62,6 @@ export default function HeroScene() {
   const phoneY = useTransform(scrollYProgress, [0, 1], [26, -34])
   const tagY = useTransform(scrollYProgress, [0, 1], [58, -66])
   const tagRotate = useTransform(scrollYProgress, [0, 1], [-4, 3])
-  const emerY = useTransform(scrollYProgress, [0, 1], [72, -80])
   const phoneRotate = useTransform(scrollYProgress, [0, 1], [0, -4])
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -87,9 +88,15 @@ export default function HeroScene() {
       onPointerLeave={handlePointerLeave}
       aria-hidden="false"
     >
+      {/* Teal nebula glow behind the device */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/15 blur-[110px]"
+      />
+
       {/* Ambient rings behind the phone */}
-      <div className="pointer-events-none absolute left-1/2 top-1/2 -ml-[210px] -mt-[210px] h-[420px] w-[420px] rounded-full border border-brand/15" />
-      <div className="pointer-events-none absolute left-1/2 top-1/2 -ml-[265px] -mt-[265px] h-[530px] w-[530px] rounded-full border border-line/70" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 -ml-[210px] -mt-[210px] h-[420px] w-[420px] rounded-full border border-brand/25" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 -ml-[265px] -mt-[265px] h-[530px] w-[530px] rounded-full border border-white/10" />
       {!reduce && (
         <div className="ping-ring pointer-events-none absolute left-1/2 top-1/2 -ml-[210px] -mt-[210px] h-[420px] w-[420px] rounded-full border-2 border-brand/30" />
       )}
@@ -103,62 +110,79 @@ export default function HeroScene() {
           className="absolute left-1/2 top-8 -ml-[120px] sm:top-6 sm:-ml-[126px]"
         >
           <motion.div style={reduce ? undefined : { rotate: phoneRotate }}>
-            <div className="w-[240px] rounded-[2.6rem] border border-line bg-gradient-to-b from-white to-secondary p-[7px] shadow-[0_48px_90px_-32px_rgba(16,27,43,0.4)] sm:w-[252px]">
-              <div className="relative overflow-hidden rounded-[2.25rem] bg-white">
+            <div className="neon-teal w-[240px] rounded-[2.6rem] border border-white/15 bg-[#0c1524] p-[7px] shadow-[0_48px_90px_-32px_rgba(0,0,0,0.85)] sm:w-[252px]">
+              <div className="relative overflow-hidden rounded-[2.25rem] bg-gradient-to-b from-[#0a1424] to-[#0d1a2e]">
                 {/* status bar */}
                 <div className="flex items-center justify-between px-5 pb-1 pt-3">
-                  <span className="text-[10px] font-semibold text-ink">9:41</span>
-                  <div className="h-5 w-20 rounded-full bg-ink" />
-                  <span className="flex items-center gap-1 text-ink">
+                  <span className="text-[10px] font-semibold text-white/70">9:41</span>
+                  <div className="h-5 w-20 rounded-full bg-black/60" />
+                  <span className="flex items-center gap-1 text-white/60">
                     <Signal className="h-3 w-3" />
                     <Wifi className="h-3 w-3" />
                   </span>
                 </div>
                 {/* url bar */}
-                <div className="mx-4 mt-2 flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5">
-                  <Lock className="h-3 w-3 text-good" />
-                  <span className="truncate text-[10px] font-medium text-ink-soft">
+                <div className="glass-chip mx-4 mt-2 flex items-center gap-1.5 rounded-full px-3 py-1.5">
+                  <Lock className="h-3 w-3 text-brand" />
+                  <span className="truncate text-[10px] font-medium text-white/60">
                     qrsafe.in/id/QR-7F3K
                   </span>
                 </div>
 
                 {/* mini public profile */}
-                <div className="px-4 pb-6 pt-4">
-                  <div className="rounded-2xl border border-line bg-background p-4">
+                <div className="px-4 pb-5 pt-4">
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-mint text-sm font-bold text-brand-strong">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-violet/30 text-sm font-bold text-brand ring-1 ring-white/15">
                         SI
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-ink">
+                        <p className="truncate text-sm font-semibold text-white">
                           {data?.available ? 'Sample Identity' : 'Your Identity'}
                         </p>
-                        <span className="mt-0.5 inline-flex rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground">
+                        <span className="glass-chip mt-0.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium text-brand">
                           Bag
                         </span>
                       </div>
                     </div>
                     <div className="mt-3 space-y-1.5">
-                      <div className="flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-[11px] text-ink-soft">
+                      <div className="flex items-center gap-2 rounded-lg bg-white/[0.05] px-2.5 py-2 text-[11px] text-white/60">
                         <ShieldCheck className="h-3.5 w-3.5 text-brand" />
                         Owner contact hidden - message securely
                       </div>
-                      <div className="flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-[11px] text-ink-soft">
+                      <div className="flex items-center gap-2 rounded-lg bg-white/[0.05] px-2.5 py-2 text-[11px] text-white/60">
                         <MapPin className="h-3.5 w-3.5 text-brand" />
                         Meeting point chosen by owner
                       </div>
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                      <span className="flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-brand px-1 text-[10px] font-semibold text-white">
+                      <span className="flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-gradient-to-r from-brand to-cyan px-1 text-[10px] font-semibold text-[#04121a]">
                         Report found
                       </span>
-                      <span className="flex h-9 items-center justify-center rounded-lg border border-line bg-white text-[11px] font-semibold text-ink">
+                      <span className="glass-chip flex h-9 items-center justify-center rounded-lg text-[11px] font-semibold text-white/80">
                         Message owner
                       </span>
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-ink-soft">
-                    <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-good" />
+
+                  {/* Emergency identity - inline chip inside the screen */}
+                  <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-coral/15 text-coral">
+                      <BellRing className="size-3.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-semibold text-white">
+                        Emergency Identity
+                      </p>
+                      <p className="mt-0.5 flex items-center gap-1 text-[10px] text-white/50">
+                        <MessageCircle className="h-3 w-3" />
+                        Tap for guardians
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-white/45">
+                    <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-brand" />
                     Owner notified of this view
                   </div>
                 </div>
@@ -167,64 +191,49 @@ export default function HeroScene() {
           </motion.div>
         </motion.div>
 
-        {/* QR identity tag - real, fetched QR */}
+        {/* QR identity tag - real, fetched QR, gradient-border glass card */}
         <motion.div
           style={reduce ? undefined : { y: tagY, rotate: tagRotate, z: 70 }}
           className="absolute -left-2 top-40 sm:left-2 sm:top-44"
         >
-          <div className="w-[142px] rounded-2xl border border-line bg-white p-3 shadow-[0_24px_48px_-20px_rgba(16,27,43,0.35)]">
-            <div className="relative overflow-hidden rounded-xl border border-line/70">
-              {qrImage ? (
-                <img
-                  src={qrImage}
-                  alt="Sample QRSafe QR code"
-                  className="block h-auto w-full"
-                />
-              ) : (
-                <QrPattern
-                  seed="qrsafe-demo"
-                  className="block aspect-square w-full"
-                  label="Sample QRSafe QR code placeholder"
-                />
-              )}
-              {!reduce && (
-                <div className="scan-beam absolute left-0 top-0 h-7 w-full bg-brand/40" />
-              )}
+          <Float3D y={6} rotate={1.2} duration={7}>
+            <div className="fx-border-glow w-[142px] rounded-2xl p-px shadow-[0_24px_48px_-20px_rgba(0,0,0,0.75)]">
+              <div className="rounded-[15px] bg-[#0a1424] p-3">
+                <div className="relative overflow-hidden rounded-xl bg-white p-1.5">
+                  {qrImage ? (
+                    <img
+                      src={qrImage}
+                      alt="Sample QRSafe QR code"
+                      className="block h-auto w-full"
+                    />
+                  ) : (
+                    <QrPattern
+                      seed="qrsafe-demo"
+                      className="block aspect-square w-full"
+                      label="Sample QRSafe QR code placeholder"
+                    />
+                  )}
+                  {!reduce && (
+                    <div className="scan-beam absolute left-0 top-0 h-7 w-full bg-brand/40" />
+                  )}
+                </div>
+                <div className="mt-2.5 flex items-center gap-1.5">
+                  <BrandMark className="h-4 w-4 text-brand" />
+                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white">
+                    QRSafe
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[10px] leading-snug text-white/50">
+                  Scan to help return this item
+                </p>
+              </div>
             </div>
-            <div className="mt-2.5 flex items-center gap-1.5">
-              <BrandMark className="h-4 w-4 text-brand" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink">
-                QRSafe
-              </span>
-            </div>
-            <p className="mt-0.5 text-[10px] leading-snug text-ink-soft">
-              Scan to help return this item
-            </p>
-          </div>
-        </motion.div>
-
-        {/* Emergency identity card */}
-        <motion.div
-          style={reduce ? undefined : { y: emerY, z: 55 }}
-          className="absolute bottom-14 right-0 sm:bottom-16 sm:right-2"
-        >
-          <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-night px-4 py-3 shadow-[0_24px_48px_-20px_rgba(13,20,33,0.55)]">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-danger-soft/15 text-danger-soft">
-              <BellRing className="size-4" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-white">Emergency Identity</p>
-              <p className="mt-0.5 flex items-center gap-1 text-[11px] text-white/55">
-                <MessageCircle className="h-3 w-3" />
-                Tap for guardians
-              </p>
-            </div>
-          </div>
+          </Float3D>
         </motion.div>
       </motion.div>
 
       {/* Soft realistic shadow under the phone */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -ml-28 h-9 w-56 rounded-[50%] bg-ink/15 blur-2xl" />
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -ml-28 h-9 w-56 rounded-[50%] bg-black/60 blur-2xl" />
     </div>
   )
 }

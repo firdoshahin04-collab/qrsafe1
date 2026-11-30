@@ -10,9 +10,10 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react'
-import { Reveal } from '@/components/shared/reveal'
-import { ScrollScale, SlideIn, WordReveal } from '@/components/shared/scroll-fx'
-import { Orbit3D, ScrollStack } from '@/components/shared/scroll-3d'
+import { AuroraBlobs, Reveal, Tilt3D } from '@/components/shared/reveal'
+import { ScrollScale } from '@/components/shared/scroll-fx'
+import { SlideIn, WordReveal } from '@/components/shared/scroll-fx'
+import { Float3D, Orbit3D, PerspectiveGrid, ScrollStack } from '@/components/shared/scroll-3d'
 import { cn } from '@/lib/utils'
 
 interface TrustItem {
@@ -27,54 +28,66 @@ const ITEMS: TrustItem[] = [
     icon: KeyRound,
     title: 'Opaque tokens',
     text: 'Every QR carries a random opaque token with no personal data baked in. Guessing a valid identity is computationally impractical.',
-    accent: 'bg-brand/15 text-brand',
+    accent: 'text-brand',
   },
   {
     icon: ServerCog,
     title: 'Server-side privacy enforcement',
     text: 'Hidden fields are stripped on our servers before a scan page is served - never merely hidden in the browser.',
-    accent: 'bg-violet/20 text-violet',
+    accent: 'text-violet',
   },
   {
     icon: CirclePause,
     title: 'Pause or revoke instantly',
     text: 'Freeze any identity in one tap. Scans stop resolving immediately; reactivate whenever you like.',
-    accent: 'bg-coral/18 text-coral',
+    accent: 'text-coral',
   },
   {
     icon: BadgeCheck,
     title: 'Verified domain indicator',
     text: 'Scans resolve only on qrsafe.in. The page shows a verified badge so finders know it is genuine.',
-    accent: 'bg-cyan/18 text-cyan',
+    accent: 'text-cyan',
   },
   {
     icon: Lock,
     title: 'Session security',
     text: 'Hashed tokens, short-lived sessions and rate-limited endpoints throughout the platform.',
-    accent: 'bg-gold/18 text-gold',
+    accent: 'text-gold',
   },
 ]
 
-const STACK_CARD_CLASS = 'rounded-2xl border border-line bg-white p-6 shadow-sm'
+const STACK_CARD_CLASS = 'glass glass-hover rounded-2xl p-6'
 
 function TrustCard({ item }: { item: TrustItem }) {
   return (
-    <div className="flex items-start gap-4 sm:gap-5">
-      <span
-        className={cn(
-          'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12',
-          item.accent,
-        )}
-      >
-        <item.icon className="size-5 sm:size-6" />
-      </span>
-      <div>
-        <h3 className="font-display text-lg font-semibold tracking-tight text-ink sm:text-xl">
-          {item.title}
-        </h3>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">{item.text}</p>
+    <Tilt3D max={5} className="h-full">
+      <div className="flex items-start gap-4 sm:gap-5">
+        <span
+          className={cn(
+            'glass-chip flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12',
+            item.accent,
+          )}
+        >
+          <item.icon className="size-5 sm:size-6" />
+        </span>
+        <div>
+          <h3 className="font-display text-lg font-semibold tracking-tight text-white sm:text-xl">
+            {item.title}
+          </h3>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{item.text}</p>
+        </div>
       </div>
-    </div>
+    </Tilt3D>
+  )
+}
+
+/** Small glowing glass badge floating around the shield hero. */
+function FloatBadge({ label }: { label: string }) {
+  return (
+    <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-white/80">
+      <span className="pulse-dot size-1.5 rounded-full bg-brand" aria-hidden="true" />
+      {label}
+    </span>
   )
 }
 
@@ -82,12 +95,19 @@ export default function TrustSecurity() {
   const stackCards = ITEMS.map((item) => <TrustCard key={item.title} item={item} />)
 
   return (
-    <section id="security" className="relative scroll-mt-24 bg-ink">
+    <section id="security" className="relative scroll-mt-24 overflow-hidden">
+      <AuroraBlobs variant="violet" />
+      {/* Decorative glow blobs */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 max-sm:hidden">
+        <div className="absolute -left-20 top-40 size-72 rounded-full bg-brand/15 blur-[110px]" />
+        <div className="absolute right-0 bottom-24 size-80 rounded-full bg-violet/12 blur-[110px]" />
+      </div>
+
       <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between">
           <SlideIn from="left" className="max-w-2xl">
-            <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-white/70">
-              <span aria-hidden="true" className="h-px w-8 bg-white/40" />
+            <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand">
+              <span aria-hidden="true" className="h-px w-8 bg-brand" />
               Trust &amp; security
             </span>
             <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
@@ -99,19 +119,31 @@ export default function TrustSecurity() {
             </p>
           </SlideIn>
 
-          {/* Decorative shield panel with a live radar pulse, wrapped by an orbit ring (scroll-scaled) */}
+          {/* Decorative shield hero: neon shield tile inside a 3D orbit ring,
+              wrapped by an scroll-scaled plane, with floating glass badges. */}
           <ScrollScale from={0.9} className="mx-auto shrink-0 lg:mx-0">
             <div className="relative grid size-60 place-items-center">
+              <div
+                aria-hidden="true"
+                className="absolute inset-4 rounded-full bg-brand/15 blur-[110px]"
+              />
               <Orbit3D
                 size={240}
                 rings={1}
                 duration={15}
                 className="pointer-events-none absolute inset-0"
               />
-              <div
-                aria-hidden="true"
-                className="relative z-10 flex size-28 items-center justify-center rounded-3xl border border-white/10 bg-white/5"
-              >
+              <div className="absolute -right-2 top-0 z-20 hidden sm:block">
+                <Float3D y={8} duration={5}>
+                  <FloatBadge label="AES encrypted" />
+                </Float3D>
+              </div>
+              <div className="absolute -left-4 bottom-2 z-20 hidden sm:block">
+                <Float3D y={10} rotate={-2} duration={6} delay={1.2}>
+                  <FloatBadge label="Audit chain" />
+                </Float3D>
+              </div>
+              <div className="neon-teal relative z-10 flex size-28 items-center justify-center rounded-3xl border border-white/10 bg-white/5 backdrop-blur-xl">
                 <span className="ping-ring pointer-events-none absolute inset-0 rounded-3xl border border-brand/40" />
                 <span className="pulse-dot absolute right-3.5 top-3.5 size-2 rounded-full bg-brand" />
                 <ShieldCheck className="size-12 text-brand" />
@@ -120,17 +152,20 @@ export default function TrustSecurity() {
           </ScrollScale>
         </div>
 
-        {/* Sticky stacking panels: each card pins and the next folds over it while scrolling */}
-        <ScrollStack
-          cards={stackCards}
-          className="mx-auto mt-14 w-full max-w-3xl"
-          cardClassName={STACK_CARD_CLASS}
-          stickyOffset={104}
-        />
+        {/* Sticky stacking glass panels: each card pins and the next folds over
+            it while scrolling; the whole stack flattens out of a 3D wall. */}
+        <PerspectiveGrid className="mx-auto mt-14 w-full max-w-3xl">
+          <ScrollStack
+            cards={stackCards}
+            className="w-full"
+            cardClassName={STACK_CARD_CLASS}
+            stickyOffset={104}
+          />
+        </PerspectiveGrid>
 
         <Reveal delay={0.2} className="mt-8">
-          <p className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs leading-relaxed text-white/50">
-            <Info className="mt-0.5 size-3.5 shrink-0" />
+          <p className="glass-chip flex items-start gap-2.5 rounded-xl px-4 py-3 text-xs leading-relaxed text-white/50">
+            <Info className="mt-0.5 size-3.5 shrink-0 text-brand" />
             No system is absolutely secure. QRSafe is engineered to minimise
             what can ever leak.
           </p>

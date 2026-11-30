@@ -18,7 +18,7 @@ import FinalCta from './final-cta'
 import Footer from './footer'
 import AuthPanel from './auth-panel'
 import { ScrollProgress, BackToTop } from '@/components/shared/scroll-fx'
-import { Ticker, GlowDivider } from '@/components/shared/scroll-3d'
+import { Ticker } from '@/components/shared/scroll-3d'
 
 const TICKER_ITEMS = [
   'Lost & Found QR',
@@ -50,7 +50,30 @@ function ToastHost() {
   return <Toaster position="bottom-right" closeButton />
 }
 
+/**
+ * Fixed cosmic backdrop: aurora nebulas + twinkling stars + neon grid.
+ * Sits behind every marketing section; purely decorative.
+ */
+function CosmosBackdrop() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 fx-cosmos">
+      <div className="fx-stars absolute inset-0" />
+      <div className="fx-grid absolute inset-0" />
+      {/* Horizon glow line that anchors the deep-space look */}
+      <div className="fx-divider absolute left-0 right-0 top-[38%] opacity-40" />
+    </div>
+  )
+}
+
 export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
+  // Flip the document into futuristic night mode for the full marketing
+  // experience (including portal-mounted dialogs/sheets). Dashboard, admin
+  // and scan views never activate it.
+  useEffect(() => {
+    document.body.classList.add('fx-mode')
+    return () => document.body.classList.remove('fx-mode')
+  }, [])
+
   if (authOnly) {
     return (
       <>
@@ -61,8 +84,9 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="fx-shell relative flex min-h-screen flex-col text-[#eaf1f5]">
       <ToastHost />
+      <CosmosBackdrop />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -73,19 +97,25 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
       <ScrollProgress />
       <main id="main" className="flex-1">
         <Hero />
-        <Ticker items={TICKER_ITEMS} className="border-y border-line/60 bg-white/60" />
+        <Ticker
+          items={TICKER_ITEMS}
+          className="border-y border-white/[0.07] bg-white/[0.03] backdrop-blur-md [&_span]:text-white/55"
+        />
         <HowItWorks />
-        <GlowDivider className="mx-auto max-w-6xl" />
+        <div className="fx-divider mx-auto max-w-6xl" aria-hidden="true" />
         <ProductEcosystem />
         <SignupBanner />
         <LostFound />
         <PrivacyDemo />
         <FamilySafety />
-        <GlowDivider className="mx-auto max-w-6xl" />
+        <div className="fx-divider mx-auto max-w-6xl" aria-hidden="true" />
         <Testimonials />
         <TrustSecurity />
         <FaqSupport />
-        <Ticker items={TICKER_ITEMS} className="border-y border-line/60 bg-white/60" />
+        <Ticker
+          items={TICKER_ITEMS}
+          className="border-y border-white/[0.07] bg-white/[0.03] backdrop-blur-md [&_span]:text-white/55 [&_.bg-brand]:bg-cyan"
+        />
         <FinalCta />
       </main>
       <Footer />
