@@ -9,9 +9,11 @@ import {
   KeyRound,
   ShieldCheck,
   Type,
+  Users,
   type LucideIcon,
 } from 'lucide-react'
-import { Reveal, Reveal3D } from '@/components/shared/reveal'
+import { SectionHeading } from '@/components/shared/section-heading'
+import { ClipReveal, ScrollScale, SlideIn, Stagger, StaggerItem } from '@/components/shared/scroll-fx'
 import { cn } from '@/lib/utils'
 
 interface MemberCard {
@@ -107,8 +109,9 @@ export default function FamilySafety() {
   return (
     <section id="family-safety" className="aurora-mesh scroll-mt-24 bg-secondary/60">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-28">
-        <Reveal>
-          <div className="relative">
+        <ScrollScale from={0.9}>
+          <ClipReveal className="-m-4 p-4">
+            <div className="relative">
             {/* Connector diagram behind the cards (desktop only) */}
             <svg
               className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
@@ -150,9 +153,9 @@ export default function FamilySafety() {
               )}
             </svg>
 
-            <div className="relative grid gap-5 sm:grid-cols-2 lg:gap-x-16 lg:gap-y-14">
+            <Stagger className="relative grid gap-5 sm:grid-cols-2 lg:gap-x-16 lg:gap-y-14">
               {CARDS.map((card, i) => (
-                <Reveal key={card.key} delay={0.08 * i}>
+                <StaggerItem key={card.key}>
                   {/* Idle float lives on an inner wrapper so the card keeps its own hover rotate/lift */}
                   <div
                     className={cn(
@@ -162,7 +165,7 @@ export default function FamilySafety() {
                   >
                   <article
                     className={cn(
-                      'card-lift group rounded-2xl border border-line bg-white p-5 transition-transform',
+                      'group rounded-2xl border border-line bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg',
                       card.rotate,
                       'lg:hover:rotate-0',
                     )}
@@ -225,7 +228,7 @@ export default function FamilySafety() {
                     </div>
                   </article>
                   </div>
-                </Reveal>
+                </StaggerItem>
               ))}
 
               {/* Family hub */}
@@ -236,27 +239,26 @@ export default function FamilySafety() {
                   </span>
                 </div>
               </div>
+            </Stagger>
             </div>
-          </div>
-        </Reveal>
+          </ClipReveal>
+        </ScrollScale>
 
         <div>
-          <Reveal3D>
-            <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
-              Family safety
-            </span>
-            <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              Safety that fits every family member.
-            </h2>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-ink-soft">
-              One family dashboard, four very different needs. QRSafe adapts to
-              each person - without ever weakening the privacy of the rest.
-            </p>
-          </Reveal3D>
+          <SlideIn from="left">
+            <SectionHeading
+              align="left"
+              eyebrow="Family Safety"
+              icon={Users}
+              title="Safety that fits every"
+              highlight="family member."
+              subtitle="One family dashboard, four very different needs. QRSafe adapts to each person - without ever weakening the privacy of the rest."
+            />
+          </SlideIn>
 
           <div className="mt-8 space-y-6">
             {BENEFITS.map((b, i) => (
-              <Reveal key={b.title} delay={0.1 + i * 0.06}>
+              <SlideIn key={b.title} from="left" delay={0.1 + i * 0.08}>
                 <div className="flex gap-4">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-gradient-to-br from-mint to-white text-brand">
                     <b.icon className="size-4.5" />
@@ -268,7 +270,7 @@ export default function FamilySafety() {
                     <p className="mt-1 text-sm leading-relaxed text-ink-soft">{b.text}</p>
                   </div>
                 </div>
-              </Reveal>
+              </SlideIn>
             ))}
           </div>
         </div>

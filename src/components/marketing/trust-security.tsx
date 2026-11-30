@@ -7,9 +7,17 @@ import {
   KeyRound,
   Lock,
   ServerCog,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react'
-import { Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
+import { Reveal, Tilt3D } from '@/components/shared/reveal'
+import {
+  ScrollScale,
+  SlideIn,
+  Stagger,
+  StaggerItem,
+  WordReveal,
+} from '@/components/shared/scroll-fx'
 import { cn } from '@/lib/utils'
 
 interface TrustItem {
@@ -69,29 +77,43 @@ export default function TrustSecurity() {
       </div>
 
       <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <Reveal3D className="max-w-2xl">
-          <span className="relative inline-flex">
-            {/* Faint radar pulse behind the eyebrow badge (decorative) */}
-            <span
-              aria-hidden="true"
-              className="ping-ring pointer-events-none absolute inset-0 rounded-full border border-violet/50"
-            />
-            <span className="relative inline-flex items-center rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
-              Trust &amp; security
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between">
+          <SlideIn from="left" className="max-w-2xl">
+            <span className="relative inline-flex">
+              {/* Faint radar pulse behind the eyebrow badge (decorative) */}
+              <span
+                aria-hidden="true"
+                className="ping-ring pointer-events-none absolute inset-0 rounded-full border border-violet/50"
+              />
+              <span className="relative inline-flex items-center rounded-full border border-brand/40 bg-brand/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
+                Trust &amp; security
+              </span>
             </span>
-          </span>
-          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            Security you never have to think about.
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-white/60">
-            The less we collect, the less can ever leak. QRSafe is engineered
-            around that single idea.
-          </p>
-        </Reveal3D>
+            <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              <WordReveal text="Security you never have to think about." />
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-white/60">
+              The less we collect, the less can ever leak. QRSafe is engineered
+              around that single idea.
+            </p>
+          </SlideIn>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-6">
-          {ITEMS.map((item, i) => (
-            <Reveal key={item.title} delay={0.06 * i} className={item.span}>
+          {/* Decorative shield panel with a live radar pulse (scroll-scaled) */}
+          <ScrollScale from={0.9} className="shrink-0">
+            <div
+              aria-hidden="true"
+              className="relative flex size-28 items-center justify-center rounded-3xl border border-white/10 bg-white/[0.04]"
+            >
+              <span className="ping-ring pointer-events-none absolute inset-0 rounded-3xl border border-brand/40" />
+              <span className="pulse-dot absolute right-3.5 top-3.5 size-2 rounded-full bg-brand" />
+              <ShieldCheck className="size-12 text-brand" />
+            </div>
+          </ScrollScale>
+        </div>
+
+        <Stagger className="mt-12 grid gap-4 md:grid-cols-6" gap={0.08}>
+          {ITEMS.map((item) => (
+            <StaggerItem key={item.title} className={item.span} y={30}>
               <Tilt3D className="h-full rounded-2xl" max={6}>
                 <div
                   className={cn(
@@ -128,9 +150,9 @@ export default function TrustSecurity() {
                   </div>
                 </div>
               </Tilt3D>
-            </Reveal>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
 
         <Reveal delay={0.2} className="mt-8">
           <p className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-relaxed text-white/50">

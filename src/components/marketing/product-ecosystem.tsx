@@ -21,6 +21,7 @@ import {
   Plane,
   Plus,
   QrCode,
+  RotateCcw,
   ScanLine,
   ShieldCheck,
   Siren,
@@ -54,6 +55,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { useApi } from '@/lib/use-api'
 import { useAppStore, type CartLine } from '@/store/app-store'
 import { Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
+import { Stagger, StaggerItem, WordReveal } from '@/components/shared/scroll-fx'
 import { cn } from '@/lib/utils'
 
 interface DetailField {
@@ -197,7 +199,7 @@ function ProductImage({
         src={product.image}
         alt={product.name}
         loading="lazy"
-        className="aspect-square w-full object-cover"
+        className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
       />
     )
   }
@@ -205,7 +207,7 @@ function ProductImage({
   return (
     <div
       className={cn(
-        'relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br',
+        'relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br transition-transform duration-300 group-hover:scale-105',
         accent.grad,
       )}
     >
@@ -247,7 +249,7 @@ function PriceBlock({ product, size = 'md' }: { product: Product; size?: 'md' | 
         </span>
       )}
       {pct > 0 && (
-        <span className="rounded-md bg-good/10 px-1.5 py-0.5 text-[11px] font-bold text-good">
+        <span className="rounded-md bg-good/10 px-1.5 py-0.5 text-[11px] font-bold text-good transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110">
           {pct}% OFF
         </span>
       )}
@@ -305,8 +307,12 @@ export default function ProductEcosystem() {
             QRSafe Store
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
-            <span className="text-ink">Everything you carry,</span>{' '}
-            <span className="text-gradient-teal">protected.</span>
+            <span className="text-ink">
+              <WordReveal text="Everything you carry," />
+            </span>{' '}
+            <span className="text-gradient-teal">
+              <WordReveal text="protected." delay={0.18} />
+            </span>
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
             Physical QR tags paired with digital privacy controls. Pick a product,
@@ -315,7 +321,25 @@ export default function ProductEcosystem() {
           </p>
         </Reveal3D>
 
-        <Reveal delay={0.08} className="mt-6">
+        {/* Trust strip: shipping / returns / checkout reassurance */}
+        <Reveal delay={0.06} className="mt-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-mint px-3.5 py-1.5 text-xs font-semibold text-brand-strong">
+              <Truck className="size-3.5" aria-hidden="true" />
+              Free shipping
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-soft">
+              <RotateCcw className="size-3.5 text-brand-strong" aria-hidden="true" />
+              Easy returns
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-soft">
+              <ShieldCheck className="size-3.5 text-brand-strong" aria-hidden="true" />
+              Secure checkout
+            </span>
+          </div>
+        </Reveal>
+
+        <Reveal delay={0.1} className="mt-3">
           <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-line bg-white px-4 py-2.5 text-xs font-medium text-ink-soft">
             <span className="inline-flex items-center gap-1.5">
               <Package className="size-3.5 text-brand-strong" />
@@ -375,22 +399,22 @@ export default function ProductEcosystem() {
             />
           )}
           {!loading && !error && visible.length > 0 && (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-4">
+            <Stagger
+              key={filter}
+              gap={0.06}
+              className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-4"
+            >
               {visible.map((product, i) => (
-                <Reveal
-                  key={product.id}
-                  delay={0.04 * Math.min(i, 8)}
-                  className="h-full"
-                >
+                <StaggerItem key={product.id} y={30} className="h-full">
                   <ProductCard
                     product={product}
                     bestseller={i === 0}
                     commerceEnabled={commerceEnabled}
                     onSelect={() => setActive(product)}
                   />
-                </Reveal>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           )}
         </div>
       </div>
@@ -445,7 +469,7 @@ function ProductCard({
   const features = Array.isArray(product.features) ? product.features : []
 
   return (
-    <Tilt3D className="h-full rounded-2xl" max={7}>
+    <Tilt3D className="h-full rounded-2xl" max={6}>
       <article className="card-lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white">
         <div className="p-3 pb-0">
           <div className="relative overflow-hidden rounded-xl border border-line bg-secondary">

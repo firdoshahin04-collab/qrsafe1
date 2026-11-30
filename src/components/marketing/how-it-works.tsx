@@ -21,7 +21,8 @@ import {
   UserRoundPlus,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Reveal, Reveal3D } from '@/components/shared/reveal'
+import { EASE_OUT, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
+import { WordReveal } from '@/components/shared/scroll-fx'
 
 interface Step {
   n: string
@@ -75,7 +76,7 @@ export default function HowItWorks() {
             How it works
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            From lost to found, in six calm steps.
+            <WordReveal text="From lost to found, in six calm steps." />
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
             One identity, one tag, one scan. Everything in between is designed to
@@ -125,6 +126,7 @@ function StepLayer({
 }
 
 function StickyStory() {
+  const reduce = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -147,9 +149,31 @@ function StickyStory() {
               {STEPS.map((step, i) => (
                 <StepLayer key={step.n} index={i} count={STEPS.length} progress={scrollYProgress}>
                   <div className="flex flex-col gap-4">
-                    <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand font-display text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(18,184,166,0.8)]">
+                    {/* Step badge: spring pulse + glow ring each time the step becomes active */}
+                    <motion.span
+                      animate={
+                        reduce
+                          ? undefined
+                          : active === i
+                            ? { scale: [1, 1.12, 1] }
+                            : { scale: 1 }
+                      }
+                      transition={{ duration: 0.55, ease: EASE_OUT }}
+                      className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand font-display text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(18,184,166,0.8)]"
+                    >
+                      <motion.span
+                        aria-hidden="true"
+                        initial={{ opacity: 0 }}
+                        animate={
+                          reduce
+                            ? undefined
+                            : { opacity: active === i ? [0, 0.9, 0] : 0 }
+                        }
+                        transition={{ duration: 0.9, ease: EASE_OUT }}
+                        className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-brand/60"
+                      />
                       {step.n}
-                    </span>
+                    </motion.span>
                     <h3 className="font-display text-3xl font-semibold tracking-tight text-ink">
                       {step.title}
                     </h3>
@@ -174,31 +198,43 @@ function StickyStory() {
 
           {/* Right: the phone stays while screens swap */}
           <div className="flex justify-center">
-            <div className="w-[260px] rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.35)]">
-              <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-background">
-                <div className="flex items-center justify-between border-b border-line bg-white px-4 py-2.5">
-                  <span className="text-xs font-bold tracking-tight text-ink">
-                    QR<span className="text-brand">Safe</span>
-                  </span>
-                  <span className="text-[10px] font-medium text-ink-soft">Secure preview</span>
-                </div>
-                <div className="absolute inset-x-0 bottom-0 top-[45px]">
-                  {STEPS.map((_, i) => {
-                    const Icon = STEP_ICONS[i]
-                    return (
-                      <StepLayer
-                        key={i}
-                        index={i}
-                        count={STEPS.length}
-                        progress={scrollYProgress}
-                      >
-                        <PhoneStepScreen index={i} icon={Icon} />
-                      </StepLayer>
-                    )
-                  })}
+            <Tilt3D max={5} glare={false}>
+              <div className="w-[260px] rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.35)]">
+                <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-background">
+                  <div className="flex items-center justify-between border-b border-line bg-white px-4 py-2.5">
+                    <span className="text-xs font-bold tracking-tight text-ink">
+                      QR<span className="text-brand">Safe</span>
+                    </span>
+                    <span className="text-[10px] font-medium text-ink-soft">Secure preview</span>
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 top-[45px]">
+                    {STEPS.map((_, i) => {
+                      const Icon = STEP_ICONS[i]
+                      return (
+                        <StepLayer
+                          key={i}
+                          index={i}
+                          count={STEPS.length}
+                          progress={scrollYProgress}
+                        >
+                          <PhoneStepScreen index={i} icon={Icon} />
+                        </StepLayer>
+                      )
+                    })}
+                  </div>
+                  {/* Scroll-synced progress hairline along the bottom edge */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-4 bottom-2 h-[3px] overflow-hidden rounded-full bg-line"
+                  >
+                    <motion.div
+                      style={{ scaleX: progressScale }}
+                      className="h-full w-full origin-left rounded-full bg-brand"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            </Tilt3D>
           </div>
         </div>
       </div>

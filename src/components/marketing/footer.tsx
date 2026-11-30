@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowRight, ArrowUp, Check, LoaderCircle, PackageSearch, Sparkles, Truck } from 'lucide-react'
+import { ArrowRight, Check, LoaderCircle, PackageSearch, Send, Sparkles, Truck } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -15,6 +16,8 @@ import { Input } from '@/components/ui/input'
 import { apiGet } from '@/lib/use-api'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { scrollToId } from '@/components/shared/scroll-to'
+import { Stagger, StaggerItem } from '@/components/shared/scroll-fx'
+import { Reveal } from '@/components/shared/reveal'
 import { useAppStore } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 
@@ -154,8 +157,8 @@ export default function Footer() {
       </div>
 
       <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+        <Stagger className="grid gap-10 lg:grid-cols-12" gap={0.08}>
+          <StaggerItem y={18} className="lg:col-span-5">
             <div className="flex items-center gap-2">
               <BrandMark className="h-7 w-7 text-ink" />
               <span className="font-display text-lg font-semibold tracking-tight text-ink">
@@ -169,31 +172,49 @@ export default function Footer() {
               <span className="h-1.5 w-1.5 rounded-full bg-good" />
               Made in India
             </span>
-          </div>
+          </StaggerItem>
 
           {COLUMNS.map((col) => (
-            <nav key={col.title} className="lg:col-span-2" aria-label={col.title}>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink">
-                {col.title}
-              </p>
-              <ul className="mt-4 space-y-2.5">
-                {col.links.map((link) => (
-                  <li key={link.label}>
-                    <button
-                      type="button"
-                      onClick={() => scrollToId(link.id)}
-                      className="text-sm text-ink-soft transition-colors hover:text-brand-strong"
-                    >
-                      {link.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+            <StaggerItem key={col.title} y={18} className="lg:col-span-2">
+              <nav aria-label={col.title}>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink">
+                  {col.title}
+                </p>
+                <ul className="mt-4 space-y-2.5">
+                  {col.links.map((link) => (
+                    <li key={link.label}>
+                      <button
+                        type="button"
+                        onClick={() => scrollToId(link.id)}
+                        className="inline-flex items-center text-sm text-ink-soft transition-[color,transform] duration-200 hover:text-brand-strong motion-safe:hover:translate-x-1"
+                      >
+                        {link.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </StaggerItem>
           ))}
 
           <div className="lg:col-span-1" aria-hidden="true" />
-        </div>
+        </Stagger>
+
+        <Reveal delay={0.08} className="mt-10">
+          <div className="rounded-3xl border border-line bg-gradient-to-br from-mint/50 via-white to-cyan/10 p-6 sm:p-8">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+              <div className="max-w-sm">
+                <p className="font-display text-lg font-semibold tracking-tight text-ink">
+                  Stay in the loop
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                  Product updates, safety tips and offers. No spam.
+                </p>
+              </div>
+              <NewsletterForm />
+            </div>
+          </div>
+        </Reveal>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-line pt-6 sm:flex-row sm:items-center">
           <p className="text-xs text-ink-soft">
@@ -230,22 +251,66 @@ export default function Footer() {
             >
               help@qrsafe.in
             </a>
-            <motion.button
-              type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              whileHover={reduce ? undefined : { y: -3 }}
-              whileTap={reduce ? undefined : { scale: 0.92 }}
-              aria-label="Back to top"
-              className="flex size-10 items-center justify-center rounded-full border border-line bg-white text-ink shadow-sm transition-colors hover:border-brand/50 hover:text-brand-strong"
-            >
-              <ArrowUp className="size-4" />
-            </motion.button>
           </div>
         </div>
       </div>
 
       <TrackOrderDialog open={trackOpen} onOpenChange={setTrackOpen} />
     </footer>
+  )
+}
+
+function NewsletterForm() {
+  const [email, setEmail] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const subscribe = () => {
+    const clean = email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      setError('Enter a valid email address')
+      return
+    }
+    setError(null)
+    setEmail('')
+    toast.success('Subscribed! Watch your inbox for updates.')
+  }
+
+  return (
+    <form
+      className="w-full max-w-md"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault()
+        subscribe()
+      }}
+    >
+      <div className="flex gap-2">
+        <Input
+          type="email"
+          aria-label="Email address"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            setError(null)
+          }}
+          className="h-11 flex-1"
+          autoComplete="email"
+        />
+        <Button
+          type="submit"
+          className="h-11 shrink-0 rounded-xl bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-strong"
+        >
+          <Send className="size-4" />
+          Subscribe
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-[11px] font-medium text-danger-soft">
+          {error}
+        </p>
+      )}
+    </form>
   )
 }
 

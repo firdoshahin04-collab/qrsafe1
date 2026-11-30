@@ -214,7 +214,7 @@ export default function Navbar() {
         className={cn(
           'mx-auto flex w-full max-w-7xl items-center gap-2 rounded-2xl px-3 py-2 transition-all duration-300 sm:px-4',
           scrolled
-            ? 'surface-glass shadow-[0_14px_36px_-14px_rgba(16,27,43,0.28)]'
+            ? 'border border-line/80 bg-white/85 shadow-[0_12px_40px_-18px_rgba(16,27,43,0.28)] backdrop-blur-xl'
             : 'border border-transparent bg-transparent',
         )}
       >
@@ -294,7 +294,7 @@ export default function Navbar() {
                   it is the #1 action a brand-new visitor needs to reach. */}
               <Button
                 onClick={() => openAuth('register')}
-                className="inline-flex h-10 rounded-full bg-gradient-to-r from-brand to-brand-strong px-3.5 text-[13px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] sm:hidden"
+                className="inline-flex h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-4 text-[13px] font-bold text-white glow-brand sm:hidden"
               >
                 <Sparkles className="size-3.5" />
                 Sign up
@@ -302,13 +302,13 @@ export default function Navbar() {
               <Button
                 variant="ghost"
                 onClick={() => openAuth('signin')}
-                className="hidden h-11 px-4 text-sm font-medium text-ink hover:bg-accent sm:inline-flex"
+                className="hidden h-11 px-4 text-sm font-semibold text-brand-strong hover:bg-mint/70 hover:underline sm:inline-flex"
               >
                 Sign in
               </Button>
               <Button
                 onClick={() => openAuth('register')}
-                className="shimmer hidden h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] sm:inline-flex"
+                className="shimmer hidden h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-5 text-sm font-semibold text-white glow-brand sm:inline-flex"
               >
                 <Sparkles className="size-4" />
                 Create free account
@@ -336,6 +336,32 @@ export default function Navbar() {
                   </div>
                 </SheetTitle>
               </SheetHeader>
+              {/* Auth-first: the signup CTA leads the sheet - it is the #1
+                  action for brand-new visitors, ahead of navigation links. */}
+              {!user && (
+                <div className="flex flex-col gap-2 px-4">
+                  <Button
+                    className="h-12 w-full rounded-xl bg-gradient-to-r from-brand to-brand-strong text-[15px] font-semibold text-white glow-brand"
+                    onClick={() => {
+                      setMobileOpen(false)
+                      openAuth('register')
+                    }}
+                  >
+                    <Sparkles className="size-4" />
+                    Create free account
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false)
+                      openAuth('signin')
+                    }}
+                    className="inline-flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold text-brand-strong transition-colors hover:bg-mint hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    Already have an account? Sign in
+                  </button>
+                </div>
+              )}
               <div className="flex flex-col gap-1 px-3 py-4">
                 {LINKS.map((link) => (
                   <button
@@ -354,58 +380,33 @@ export default function Navbar() {
                   </button>
                 ))}
               </div>
-              <div className="mt-auto flex flex-col gap-2 border-t border-line px-4 py-4">
-                {user ? (
-                  <>
-                    <Button
-                      className="h-11 w-full bg-brand text-white hover:bg-brand-strong"
-                      onClick={() => {
-                        setMobileOpen(false)
-                        openDashboard()
-                      }}
-                    >
-                      <LayoutDashboard className="size-4" />
-                      Open Dashboard
-                    </Button>
-                    <div className="mt-1 grid grid-cols-3 gap-2">
-                      <QuickPill icon={QrCode} label="QRs" onClick={() => { setMobileOpen(false); openDashboard('qrs') }} />
-                      <QuickPill icon={Package} label="Items" onClick={() => { setMobileOpen(false); openDashboard('items') }} />
-                      <QuickPill icon={ShoppingBag} label="Orders" onClick={() => { setMobileOpen(false); openDashboard('orders') }} />
-                    </div>
-                    <Button
-                      variant="outline"
-                      className="h-11 w-full text-danger-soft hover:bg-danger-soft/10"
-                      onClick={() => void logout()}
-                    >
-                      <LogOut className="size-4" />
-                      Sign out
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      className="h-11 w-full bg-gradient-to-r from-brand to-brand-strong text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] hover:bg-brand-strong"
-                      onClick={() => {
-                        setMobileOpen(false)
-                        openAuth('register')
-                      }}
-                    >
-                      <Sparkles className="size-4" />
-                      Create free account
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="h-11 w-full"
-                      onClick={() => {
-                        setMobileOpen(false)
-                        openAuth('signin')
-                      }}
-                    >
-                      Sign in
-                    </Button>
-                  </>
-                )}
-              </div>
+              {user && (
+                <div className="mt-auto flex flex-col gap-2 border-t border-line px-4 py-4">
+                  <Button
+                    className="h-11 w-full bg-brand text-white hover:bg-brand-strong"
+                    onClick={() => {
+                      setMobileOpen(false)
+                      openDashboard()
+                    }}
+                  >
+                    <LayoutDashboard className="size-4" />
+                    Open Dashboard
+                  </Button>
+                  <div className="mt-1 grid grid-cols-3 gap-2">
+                    <QuickPill icon={QrCode} label="QRs" onClick={() => { setMobileOpen(false); openDashboard('qrs') }} />
+                    <QuickPill icon={Package} label="Items" onClick={() => { setMobileOpen(false); openDashboard('items') }} />
+                    <QuickPill icon={ShoppingBag} label="Orders" onClick={() => { setMobileOpen(false); openDashboard('orders') }} />
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="h-11 w-full text-danger-soft hover:bg-danger-soft/10"
+                    onClick={() => void logout()}
+                  >
+                    <LogOut className="size-4" />
+                    Sign out
+                  </Button>
+                </div>
+              )}
             </SheetContent>
           </Sheet>
         </div>

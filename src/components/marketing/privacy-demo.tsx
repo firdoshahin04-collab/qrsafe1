@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
+  Eye,
   EyeOff,
   HeartPulse,
   Lock,
@@ -16,7 +17,9 @@ import {
 } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
-import { Reveal, Reveal3D } from '@/components/shared/reveal'
+import { Reveal, Tilt3D } from '@/components/shared/reveal'
+import { SectionHeading } from '@/components/shared/section-heading'
+import { ParallaxX, ScrollScale, SlideIn, Stagger, StaggerItem } from '@/components/shared/scroll-fx'
 
 type FieldKey = 'displayName' | 'category' | 'phone' | 'address' | 'medical'
 
@@ -143,28 +146,25 @@ export default function PrivacyDemo() {
   return (
     <section id="privacy" className="aurora-mesh scroll-mt-24">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <Reveal3D className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
-            Privacy controls
-          </span>
-          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            Your identity. <span className="text-aurora">Your rules.</span>
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-ink-soft">
-            Try it now - flip the switches and watch exactly what a stranger
-            would see when they scan your QR.
-          </p>
-        </Reveal3D>
+        <SectionHeading
+          eyebrow="Privacy Control"
+          icon={Eye}
+          title="Your identity."
+          highlight="Your rules."
+          subtitle="Try it now - flip the switches and watch exactly what a stranger would see when they scan your QR."
+        />
 
         <div className="mt-12 grid gap-8 lg:grid-cols-2 lg:gap-10">
           {/* Owner controls */}
-          <Reveal>
+          <SlideIn from="left">
             <div className="relative">
-              {/* Soft glow behind the demo card */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -inset-4 rounded-[2.4rem] bg-gradient-to-br from-brand/15 via-cyan/10 to-transparent opacity-80 blur-2xl"
-              />
+              {/* Soft glow behind the demo card - drifts subtly on scroll */}
+              <ParallaxX speed={24} className="pointer-events-none absolute -inset-4 grid">
+                <div
+                  aria-hidden="true"
+                  className="h-full w-full rounded-[2.4rem] bg-gradient-to-br from-brand/15 via-cyan/10 to-transparent opacity-80 blur-2xl"
+                />
+              </ParallaxX>
               {/* Gradient border ring */}
               <div className="relative rounded-[calc(1.5rem+2px)] bg-gradient-to-br from-brand/55 via-cyan/35 to-line p-[2px] shadow-[0_24px_70px_-34px_rgba(18,184,166,0.5)]">
                 <div className="rounded-3xl border border-line/60 bg-white p-6 sm:p-8">
@@ -181,11 +181,11 @@ export default function PrivacyDemo() {
                 </span>
               </div>
 
-              <div className="mt-6 divide-y divide-line">
+              <Stagger className="mt-6 divide-y divide-line">
                 {FIELDS.map((field) => {
                   const on = fields[field.key]
                   return (
-                    <div
+                    <StaggerItem
                       key={field.key}
                       className="-mx-3 flex items-center gap-4 rounded-xl px-3 py-4 transition-colors duration-300 hover:bg-mint/30"
                     >
@@ -206,10 +206,10 @@ export default function PrivacyDemo() {
                         aria-label={`Share ${field.label}`}
                         className="data-[state=checked]:bg-brand"
                       />
-                    </div>
+                    </StaggerItem>
                   )
                 })}
-              </div>
+              </Stagger>
 
               <AnimatePresence>
                 {sensitiveOn.length > 0 && (
@@ -274,14 +274,14 @@ export default function PrivacyDemo() {
                 </div>
               </div>
             </div>
-          </Reveal>
+          </SlideIn>
 
           {/* Finder preview */}
-          <Reveal delay={0.1}>
-            <div className="mx-auto w-full max-w-sm">
-              <p className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
-                What a finder sees - updates live
-              </p>
+          <ScrollScale from={0.9} className="mx-auto w-full max-w-sm">
+            <p className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
+              What a finder sees - updates live
+            </p>
+            <Tilt3D max={6} className="rounded-[2.5rem]">
               <div className="rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.3)]">
                 <div className="overflow-hidden rounded-[2.15rem] bg-white">
                   <div className="flex items-center gap-2 bg-secondary px-4 py-2.5">
@@ -382,8 +382,8 @@ export default function PrivacyDemo() {
                   </div>
                 </div>
               </div>
-            </div>
-          </Reveal>
+            </Tilt3D>
+          </ScrollScale>
         </div>
 
         <Reveal delay={0.15} className="mx-auto mt-12 max-w-3xl">

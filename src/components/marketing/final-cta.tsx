@@ -1,11 +1,18 @@
 'use client'
 
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, HeartHandshake, ShieldCheck, Zap } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store/app-store'
-import { Reveal, Reveal3D } from '@/components/shared/reveal'
+import { EASE_OUT, Reveal, Reveal3D } from '@/components/shared/reveal'
+import { ScrollScale, WordReveal } from '@/components/shared/scroll-fx'
 import { QrPattern } from '@/components/shared/qr-pattern'
+
+const TRUST_CHIPS = [
+  { icon: ShieldCheck, label: 'Privacy-first' },
+  { icon: Zap, label: 'Instant alerts' },
+  { icon: HeartHandshake, label: 'Human support' },
+]
 
 export default function FinalCta() {
   const user = useAppStore((s) => s.user)
@@ -17,7 +24,7 @@ export default function FinalCta() {
     <section className="hero-mesh relative overflow-hidden">
       <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 lg:py-28">
-        <Reveal>
+        <ScrollScale from={0.9}>
           {/* Deep-space nebula panel framed by a rotating conic gradient */}
           <div className="conic-frame rounded-[2.5rem] p-[1.5px] shadow-[0_48px_100px_-44px_rgba(124,92,255,0.5)]">
             <div className="conic-frame-bg rounded-[calc(2.5rem-1.5px)]" style={{ ['--conic-frame-bg' as string]: '#0d1421' }} />
@@ -44,12 +51,18 @@ export default function FinalCta() {
                 </div>
               </Reveal3D>
 
-              <Reveal delay={0.08}>
-                <h2 className="font-display mt-10 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
-                  Make every connection{' '}
-                  <span className="text-aurora">more meaningful.</span>
-                </h2>
-              </Reveal>
+              <h2 className="font-display mt-10 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
+                <WordReveal text="Make every connection" delay={0.05} />{' '}
+                <motion.span
+                  initial={reduce ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-64px' }}
+                  transition={{ duration: 0.6, delay: reduce ? 0 : 0.35, ease: EASE_OUT }}
+                  className="text-aurora"
+                >
+                  more meaningful.
+                </motion.span>
+              </h2>
 
               <Reveal delay={0.14}>
                 <p className="mt-5 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
@@ -75,11 +88,28 @@ export default function FinalCta() {
                 <p className="mt-4 text-xs text-white/50">
                   Free to start - no card required.
                 </p>
+                <p className="mt-1.5 text-xs text-white/50">
+                  Join free. No hidden charges. Cancel anytime.
+                </p>
+              </Reveal>
+
+              <Reveal delay={0.26}>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                  {TRUST_CHIPS.map(({ icon: Icon, label }) => (
+                    <span
+                      key={label}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/80 backdrop-blur"
+                    >
+                      <Icon className="size-3.5 text-cyan" aria-hidden="true" />
+                      {label}
+                    </span>
+                  ))}
+                </div>
               </Reveal>
             </div>
             </div>
           </div>
-        </Reveal>
+        </ScrollScale>
       </div>
     </section>
   )

@@ -7,14 +7,17 @@ import MobileSignupBar from './mobile-signup-bar'
 import Hero from './hero'
 import HowItWorks from './how-it-works'
 import ProductEcosystem from './product-ecosystem'
+import SignupBanner from './signup-banner'
 import LostFound from './lost-found'
 import PrivacyDemo from './privacy-demo'
 import FamilySafety from './family-safety'
 import TrustSecurity from './trust-security'
+import Testimonials from './testimonials'
 import FaqSupport from './faq-support'
 import FinalCta from './final-cta'
 import Footer from './footer'
 import AuthPanel from './auth-panel'
+import { ScrollProgress, BackToTop } from '@/components/shared/scroll-fx'
 
 /**
  * Guards against double toaster viewports: sonner is documented as mounted
@@ -57,13 +60,16 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
         Skip to content
       </a>
       <Navbar />
+      <ScrollProgress />
       <main id="main" className="flex-1">
         <Hero />
         <HowItWorks />
         <ProductEcosystem />
+        <SignupBanner />
         <LostFound />
         <PrivacyDemo />
         <FamilySafety />
+        <Testimonials />
         <TrustSecurity />
         <FaqSupport />
         <FinalCta />
@@ -71,6 +77,7 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
       <Footer />
       {/* Thumb-reach signup CTA for logged-out mobile visitors. */}
       <MobileSignupBar />
+      <BackToTop />
     </div>
   )
 }

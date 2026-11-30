@@ -18,7 +18,14 @@ import { Button } from '@/components/ui/button'
 import { apiGet } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
 import { CountUp } from '@/components/shared/counter'
-import { EASE_OUT, Reveal, Reveal3D } from '@/components/shared/reveal'
+import {
+  ClipReveal,
+  ScrollScale,
+  SlideIn,
+  Stagger,
+  StaggerItem,
+} from '@/components/shared/scroll-fx'
+import { SectionHeading } from '@/components/shared/section-heading'
 import { QrPattern } from '@/components/shared/qr-pattern'
 import { cn } from '@/lib/utils'
 
@@ -38,24 +45,18 @@ const STAGES = [
 type StageKey = (typeof STAGES)[number]['key']
 
 export default function LostFound() {
-  const reduce = useReducedMotion()
-
   return (
     <section id="lost-found" className="aurora-mesh scroll-mt-24 bg-secondary/60">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-28">
-        <Reveal3D>
-          <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
-            Lost &amp; found
-          </span>
-          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            Lost becomes <span className="text-aurora">found.</span>
-          </h2>
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft">
-            When someone scans your QR, they reach you through secure, anonymous
-            messaging. No phone numbers are exchanged and no personal data is
-            exposed - just a simple conversation that gets your things home.
-          </p>
-          <ul className="mt-6 space-y-3">
+        <SlideIn from="left">
+          <SectionHeading
+            align="left"
+            eyebrow="Lost & found"
+            title="Lost becomes"
+            highlight="found."
+            subtitle="When someone scans your QR, they reach you through secure, anonymous messaging. No phone numbers are exchanged and no personal data is exposed - just a simple conversation that gets your things home."
+          />
+          <Stagger className="mt-6 space-y-3">
             {[
               {
                 icon: ShieldCheck,
@@ -69,32 +70,29 @@ export default function LostFound() {
                 icon: CircleCheck,
                 text: 'Recovery cases are tracked until the item is back in your hands',
               },
-            ].map((item, i) => (
-              <motion.li
+            ].map((item) => (
+              <StaggerItem
                 key={item.text}
-                initial={reduce ? false : { opacity: 0, x: -16 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: '-72px' }}
-                transition={{
-                  duration: 0.5,
-                  delay: reduce ? 0 : 0.15 + i * 0.08,
-                  ease: EASE_OUT,
-                }}
                 className="flex items-start gap-3 rounded-xl border border-line bg-white p-3 text-sm text-ink shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_14px_30px_-18px_rgba(16,27,43,0.3)]"
               >
                 <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-mint to-cyan/30 text-brand-strong">
                   <item.icon className="size-4" />
                 </span>
                 {item.text}
-              </motion.li>
+              </StaggerItem>
             ))}
-          </ul>
+          </Stagger>
           <TryDemoButton />
-        </Reveal3D>
+        </SlideIn>
 
-        <Reveal delay={0.12} className="flex justify-center">
-          <StageCycle />
-        </Reveal>
+        <SlideIn from="right" delay={0.12} className="flex justify-center">
+          <ScrollScale from={0.9}>
+            {/* ClipReveal box gets a little padding so the phone's drop shadow is not clipped away */}
+            <ClipReveal className="px-2 pb-6">
+              <StageCycle />
+            </ClipReveal>
+          </ScrollScale>
+        </SlideIn>
       </div>
     </section>
   )
@@ -166,9 +164,9 @@ function StageCycle() {
 
   if (reduce) {
     return (
-      <div className="w-full max-w-sm space-y-3">
+      <Stagger className="w-full max-w-sm space-y-3">
         {STAGES.map((s, i) => (
-          <div
+          <StaggerItem
             key={s.key}
             className="card-lift flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3"
           >
@@ -176,9 +174,9 @@ function StageCycle() {
               {i + 1}
             </span>
             <p className="text-sm font-medium text-ink">{s.label}</p>
-          </div>
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
     )
   }
 

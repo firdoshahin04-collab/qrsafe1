@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, ChevronDown, LayoutDashboard, MapPin, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
+import { ArrowRight, ChevronDown, LayoutDashboard, MapPin, PlayCircle, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
 import HeroScene from './hero-scene'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { EASE_OUT } from '@/components/shared/reveal'
@@ -41,8 +41,10 @@ export default function Hero() {
   })
 
   const word = (i: number) => ({
-    initial: reduce ? (false as const) : ({ opacity: 0, y: '0.7em' } as const),
-    animate: { opacity: 1, y: 0 },
+    initial: reduce
+      ? (false as const)
+      : ({ opacity: 0, y: '0.7em', filter: 'blur(6px)' } as const),
+    animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
     transition: { duration: 0.5, delay: reduce ? 0 : 0.12 + i * 0.05, ease: EASE_OUT },
   })
 
@@ -139,11 +141,20 @@ export default function Hero() {
               <button
                 type="button"
                 onClick={() => scrollToId('how-it-works')}
-                className="inline-flex h-11 min-w-[44px] items-center justify-center rounded-xl border border-line bg-white/80 px-6 text-sm font-semibold text-ink shadow-xs transition-colors hover:border-violet/40 hover:text-violet hover:bg-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl border border-line bg-white/80 px-6 text-sm font-semibold text-ink shadow-xs transition-colors hover:border-violet/40 hover:text-violet hover:bg-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
+                <PlayCircle className="size-4" aria-hidden="true" />
                 See How It Works
               </button>
             </motion.div>
+
+            <motion.p
+              {...enter(0.28)}
+              className="mt-3 flex items-center gap-1.5 text-xs text-ink-soft"
+            >
+              <Smartphone className="size-3.5 shrink-0 text-brand" aria-hidden="true" />
+              No app needed - works with any phone camera
+            </motion.p>
 
             <motion.div {...enter(0.32)} className="mt-7 flex items-center gap-2.5">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mint text-brand-strong">

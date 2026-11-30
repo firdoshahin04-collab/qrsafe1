@@ -22,6 +22,7 @@ import {
 import { apiPost } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
 import { AuroraBlobs, Reveal, Reveal3D } from '@/components/shared/reveal'
+import { Stagger, StaggerItem } from '@/components/shared/scroll-fx'
 
 const FAQS = [
   {
@@ -95,32 +96,37 @@ export default function FaqSupport() {
               same way we would explain it to a friend.
             </p>
           </Reveal3D>
-          <Reveal delay={0.1} className="mt-8">
+          <Stagger className="mt-8" gap={0.06}>
             <Accordion
               type="single"
               collapsible
               className="rounded-2xl border border-line bg-white px-6"
             >
               {FAQS.map((faq, i) => (
-                <AccordionItem
+                <StaggerItem
                   key={faq.q}
-                  value={faq.q}
-                  className={`${i < FAQS.length - 1 ? 'border-line' : 'border-b-0'} rounded-xl px-2 transition-colors duration-300 hover:bg-mint/30`}
+                  y={18}
+                  className={i < FAQS.length - 1 ? 'border-b border-line' : undefined}
                 >
-                  <AccordionTrigger className="py-5 text-left font-display text-[15px] font-semibold tracking-tight text-ink hover:no-underline hover:text-brand-strong">
-                    {faq.q}
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-5 text-sm leading-relaxed text-ink-soft">
-                    {faq.a}
-                  </AccordionContent>
-                </AccordionItem>
+                  <AccordionItem
+                    value={faq.q}
+                    className="rounded-xl px-2 transition-colors duration-300 hover:bg-mint/30"
+                  >
+                    <AccordionTrigger className="py-5 text-left font-display text-[15px] font-semibold tracking-tight text-ink hover:no-underline hover:text-brand-strong">
+                      {faq.q}
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-5 text-sm leading-relaxed text-ink-soft">
+                      {faq.a}
+                    </AccordionContent>
+                  </AccordionItem>
+                </StaggerItem>
               ))}
             </Accordion>
-          </Reveal>
+          </Stagger>
         </div>
 
         <Reveal delay={0.15}>
-          <div className="rounded-3xl border border-line bg-white p-6 shadow-[0_24px_60px_-32px_rgba(16,27,43,0.25)] sm:p-8">
+          <div className="rounded-3xl border border-line bg-white p-6 shadow-[0_24px_60px_-32px_rgba(16,27,43,0.25)] transition-all duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-[0_34px_72px_-30px_rgba(16,27,43,0.35)] sm:p-8">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-brand-strong">
                 <LifeBuoy className="size-5" />
@@ -139,7 +145,7 @@ export default function FaqSupport() {
               type="button"
               aria-label="Support email"
               onClick={onSupportEmailTap}
-              className="mt-5 flex w-full cursor-pointer select-none items-center gap-3 rounded-xl border border-line bg-secondary/70 px-4 py-3 text-left transition-colors hover:border-brand/40"
+              className="mt-5 flex w-full cursor-pointer select-none items-center gap-3 rounded-xl border border-line bg-secondary/70 px-4 py-3 text-left transition-[border-color,box-shadow] duration-300 hover:border-brand/40 hover:shadow-[0_14px_30px_-18px_rgba(16,27,43,0.3)]"
             >
               <Mail className="size-4 shrink-0 text-brand" />
               <div>
