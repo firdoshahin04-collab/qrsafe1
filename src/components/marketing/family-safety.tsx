@@ -72,10 +72,10 @@ const CARDS: MemberCard[] = [
 ]
 
 const ACCENTS: Record<MemberCard['accent'], string> = {
-  mint: 'bg-gradient-to-br from-mint to-cyan/30 text-brand-strong',
-  warn: 'bg-gradient-to-br from-warn/25 to-warn/10 text-[#8a5a00]',
-  cyan: 'bg-gradient-to-br from-cyan/30 to-cyan/10 text-[#0b6c85]',
-  soft: 'bg-gradient-to-br from-accent to-mint text-accent-foreground',
+  mint: 'bg-mint text-brand-strong',
+  warn: 'bg-warn/12 text-[#8a5a00]',
+  cyan: 'bg-cyan/12 text-[#0b6c85]',
+  soft: 'bg-secondary text-ink-soft',
 }
 
 const CONNECTORS = [
@@ -165,7 +165,7 @@ export default function FamilySafety() {
                   >
                   <article
                     className={cn(
-                      'group rounded-2xl border border-line bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg',
+                      'group rounded-2xl border border-line bg-white p-5 transition hover:-translate-y-1 hover:border-brand/40 hover:shadow-md',
                       card.rotate,
                       'lg:hover:rotate-0',
                     )}
@@ -233,7 +233,7 @@ export default function FamilySafety() {
 
               {/* Family hub */}
               <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
-                <div className="surface-glass float-slow flex h-16 w-16 items-center justify-center rounded-full shadow-[0_16px_36px_-14px_rgba(16,27,43,0.35)]">
+                <div className="float-slow flex h-16 w-16 items-center justify-center rounded-full border border-line bg-white shadow-md">
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white">
                     <ShieldCheck className="size-5" />
                   </span>
@@ -260,7 +260,7 @@ export default function FamilySafety() {
             {BENEFITS.map((b, i) => (
               <SlideIn key={b.title} from="left" delay={0.1 + i * 0.08}>
                 <div className="flex gap-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-gradient-to-br from-mint to-white text-brand">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line bg-mint text-brand-strong">
                     <b.icon className="size-4.5" />
                   </span>
                   <div>

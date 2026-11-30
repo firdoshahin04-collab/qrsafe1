@@ -66,7 +66,7 @@ export default function MobileSignupBar() {
               <button
                 type="button"
                 onClick={() => openAuth('register')}
-                className="group inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-4 text-[13px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] transition-shadow hover:shadow-[0_14px_30px_-10px_rgba(18,184,166,0.9)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="group inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-brand-strong px-4 text-[13px] font-bold text-white transition-colors hover:bg-brand-strong/95 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 <Sparkles className="size-3.5" />
                 Sign up

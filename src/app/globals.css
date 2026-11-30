@@ -195,12 +195,11 @@
   46%, 100% { background-position: 0% 50%; }
 }
 
-/** Rich aurora mesh for feature sections - violet + coral + teal wash. */
+/** Subtle single-hue wash for feature sections - restrained teal only. */
 .aurora-mesh {
   background:
-    radial-gradient(46rem 26rem at 88% 4%, rgba(124, 92, 255, 0.13), transparent 58%),
-    radial-gradient(40rem 24rem at 4% 28%, rgba(255, 122, 89, 0.11), transparent 56%),
-    radial-gradient(44rem 30rem at 55% 108%, rgba(18, 184, 166, 0.14), transparent 62%),
+    radial-gradient(46rem 26rem at 88% 4%, rgba(18, 184, 166, 0.05), transparent 58%),
+    radial-gradient(44rem 30rem at 55% 108%, rgba(18, 184, 166, 0.06), transparent 62%),
     inherit;
 }
 
@@ -258,9 +257,15 @@
 }
 
 /** Brand glow shadows. */
-.glow-brand { box-shadow: 0 18px 44px -16px rgba(18, 184, 166, 0.55); }
-.glow-violet { box-shadow: 0 18px 44px -16px rgba(124, 92, 255, 0.5); }
-.glow-coral { box-shadow: 0 18px 44px -16px rgba(255, 122, 89, 0.45); }
+/* Professional button system: solid, high-contrast, no gradients. */
+.btn-primary {
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-ink px-6 text-sm font-semibold text-white transition-colors;
+}
+.btn-primary:hover { background-color: rgba(16, 27, 43, 0.88); }
+.btn-accent {
+  @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-strong px-6 text-sm font-semibold text-white transition-colors;
+}
+.btn-accent:hover { background-color: rgba(14, 156, 140, 0.95); }
 
 /** Page scroll progress bar (top). */
 .scroll-progress {
@@ -283,9 +288,8 @@
 
 .hero-mesh {
   background:
-    radial-gradient(52rem 30rem at 82% -8%, rgba(69, 203, 232, 0.14), transparent 60%),
-    radial-gradient(46rem 28rem at 8% 18%, rgba(18, 184, 166, 0.12), transparent 62%),
-    radial-gradient(30rem 22rem at 60% 105%, rgba(18, 184, 166, 0.08), transparent 65%),
+    radial-gradient(52rem 30rem at 82% -8%, rgba(18, 184, 166, 0.06), transparent 60%),
+    radial-gradient(46rem 28rem at 8% 18%, rgba(18, 184, 166, 0.05), transparent 62%),
     #f7f8f6;
 }
 

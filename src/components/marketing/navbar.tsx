@@ -190,7 +190,7 @@ export default function Navbar() {
       {announcement && !bannerHidden && (
         <div
           role="status"
-          className="mx-auto mb-2 flex w-full max-w-7xl items-center gap-2.5 rounded-2xl border border-brand/30 bg-gradient-to-r from-brand via-brand-strong to-cyan px-3.5 py-2 text-white shadow-[0_10px_30px_-12px_rgba(18,184,166,0.55)]"
+          className="mx-auto mb-2 flex w-full max-w-7xl items-center gap-2.5 rounded-xl bg-ink px-3.5 py-2 text-white shadow-[0_10px_30px_-14px_rgba(16,27,43,0.5)]"
         >
           <Megaphone className="size-4 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1 truncate text-xs font-semibold sm:text-[13px]">
@@ -262,7 +262,7 @@ export default function Navbar() {
                   <button
                     type="button"
                     aria-label="Account menu"
-                    className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-brand to-cyan text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(18,184,166,0.7)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="flex size-10 items-center justify-center rounded-full bg-ink text-sm font-bold text-white transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   >
                     {avatarInitial}
                   </button>
@@ -294,7 +294,7 @@ export default function Navbar() {
                   it is the #1 action a brand-new visitor needs to reach. */}
               <Button
                 onClick={() => openAuth('register')}
-                className="inline-flex h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-4 text-[13px] font-bold text-white glow-brand sm:hidden"
+                className="inline-flex h-11 rounded-lg bg-ink px-4 text-[13px] font-bold text-white transition-colors hover:bg-ink/90 sm:hidden"
               >
                 <Sparkles className="size-3.5" />
                 Sign up
@@ -308,7 +308,7 @@ export default function Navbar() {
               </Button>
               <Button
                 onClick={() => openAuth('register')}
-                className="shimmer hidden h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-5 text-sm font-semibold text-white glow-brand sm:inline-flex"
+                className="hidden h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink/90 sm:inline-flex"
               >
                 <Sparkles className="size-4" />
                 Create free account
@@ -341,7 +341,7 @@ export default function Navbar() {
               {!user && (
                 <div className="flex flex-col gap-2 px-4">
                   <Button
-                    className="h-12 w-full rounded-xl bg-gradient-to-r from-brand to-brand-strong text-[15px] font-semibold text-white glow-brand"
+                    className="h-12 w-full rounded-lg bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-ink/90"
                     onClick={() => {
                       setMobileOpen(false)
                       openAuth('register')

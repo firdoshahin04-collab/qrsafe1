@@ -19,7 +19,7 @@ import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { Reveal, Tilt3D } from '@/components/shared/reveal'
 import { SectionHeading } from '@/components/shared/section-heading'
-import { ParallaxX, ScrollScale, SlideIn, Stagger, StaggerItem } from '@/components/shared/scroll-fx'
+import { ScrollScale, SlideIn, Stagger, StaggerItem } from '@/components/shared/scroll-fx'
 
 type FieldKey = 'displayName' | 'category' | 'phone' | 'address' | 'medical'
 
@@ -158,16 +158,7 @@ export default function PrivacyDemo() {
           {/* Owner controls */}
           <SlideIn from="left">
             <div className="relative">
-              {/* Soft glow behind the demo card - drifts subtly on scroll */}
-              <ParallaxX speed={24} className="pointer-events-none absolute -inset-4 grid">
-                <div
-                  aria-hidden="true"
-                  className="h-full w-full rounded-[2.4rem] bg-gradient-to-br from-brand/15 via-cyan/10 to-transparent opacity-80 blur-2xl"
-                />
-              </ParallaxX>
-              {/* Gradient border ring */}
-              <div className="relative rounded-[calc(1.5rem+2px)] bg-gradient-to-br from-brand/55 via-cyan/35 to-line p-[2px] shadow-[0_24px_70px_-34px_rgba(18,184,166,0.5)]">
-                <div className="rounded-3xl border border-line/60 bg-white p-6 sm:p-8">
+              <div className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-8">
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-sm font-bold text-brand-strong">
                   AS
@@ -243,7 +234,7 @@ export default function PrivacyDemo() {
                       onClick={() => applyPreset(preset)}
                       aria-pressed={activePreset?.key === preset.key}
                       className={cn(
-                        'inline-flex h-10 items-center rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                        'inline-flex h-10 items-center rounded-lg border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                         activePreset?.key === preset.key
                           ? 'border-brand bg-brand text-white'
                           : 'border-line bg-white text-ink hover:border-brand/40',
@@ -270,7 +261,6 @@ export default function PrivacyDemo() {
                     </motion.p>
                   )}
                 </AnimatePresence>
-                </div>
                 </div>
               </div>
             </div>

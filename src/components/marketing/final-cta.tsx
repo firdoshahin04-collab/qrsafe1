@@ -25,16 +25,7 @@ export default function FinalCta() {
       <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 lg:py-28">
         <ScrollScale from={0.9}>
-          {/* Deep-space nebula panel framed by a rotating conic gradient */}
-          <div className="conic-frame rounded-[2.5rem] p-[1.5px] shadow-[0_48px_100px_-44px_rgba(124,92,255,0.5)]">
-            <div className="conic-frame-bg rounded-[calc(2.5rem-1.5px)]" style={{ ['--conic-frame-bg' as string]: '#0d1421' }} />
-            <div className="nebula-night relative overflow-hidden rounded-[2.5rem] px-6 py-16 text-center sm:px-12 lg:py-20">
-            <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-              <div className="float-slow absolute -left-20 -top-24 h-72 w-72 rounded-full bg-brand/25 blur-3xl" />
-              <div className="float-slower absolute -bottom-28 -right-16 h-80 w-80 rounded-full bg-violet/25 blur-3xl" />
-              <div className="float-slow absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-coral/10 blur-3xl" />
-            </div>
-
+          <div className="relative overflow-hidden rounded-3xl bg-ink px-6 py-16 text-center shadow-[0_40px_80px_-48px_rgba(16,27,43,0.5)] sm:px-12 lg:py-20">
             <div className="relative flex flex-col items-center">
               <Reveal3D>
                 <div className="float-slow relative mx-auto w-fit -rotate-6">
@@ -58,7 +49,7 @@ export default function FinalCta() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, margin: '-64px' }}
                   transition={{ duration: 0.6, delay: reduce ? 0 : 0.35, ease: EASE_OUT }}
-                  className="text-aurora"
+                  className="text-brand"
                 >
                   more meaningful.
                 </motion.span>
@@ -79,7 +70,7 @@ export default function FinalCta() {
                 >
                   <Button
                     onClick={() => (user ? openDashboard('qrs') : openAuth('register'))}
-                    className="group h-12 min-w-[44px] rounded-xl bg-gradient-to-r from-brand via-brand-strong to-cyan px-8 text-base font-semibold text-white glow-brand hover:brightness-105"
+                    className="group h-12 min-w-[44px] rounded-lg bg-white px-8 text-base font-semibold text-ink transition-colors hover:bg-white/90"
                   >
                     {user ? 'Create a New QR Identity' : 'Create Your Free Identity'}
                     <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -106,7 +97,6 @@ export default function FinalCta() {
                   ))}
                 </div>
               </Reveal>
-            </div>
             </div>
           </div>
         </ScrollScale>

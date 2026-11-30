@@ -54,32 +54,11 @@ export default function Hero() {
 
       <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-16 pt-28 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-6 lg:px-8 lg:pb-24 lg:pt-36">
         <div className="relative min-w-0">
-          {/* Slow animated gradient wash behind the headline (mint / cyan / brand).
-              Hidden on small screens: large blurred layers are expensive to paint on phones. */}
-          {!reduce && (
-            <div className="pointer-events-none absolute -inset-x-10 -top-12 bottom-0 hidden sm:block" aria-hidden="true">
-              <motion.div
-                className="absolute -left-6 top-0 h-72 w-72 rounded-full bg-brand/20 blur-[90px]"
-                animate={{ x: [0, 30, -14, 0], y: [0, -18, 12, 0], scale: [1, 1.12, 0.96, 1] }}
-                transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-              />
-              <motion.div
-                className="absolute right-2 top-1/3 h-64 w-64 rounded-full bg-cyan/20 blur-[90px]"
-                animate={{ x: [0, -26, 14, 0], y: [0, 16, -12, 0], scale: [1, 0.94, 1.08, 1] }}
-                transition={{ duration: 19, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-              />
-              <motion.div
-                className="absolute bottom-0 left-1/3 h-52 w-52 rounded-full bg-mint/70 blur-[80px]"
-                animate={{ x: [0, 18, -20, 0], y: [0, -12, 8, 0] }}
-                transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut', delay: 4 }}
-              />
-            </div>
-          )}
-
           <div className="relative min-w-0">
             <motion.div {...enter(0)}>
-              <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong shadow-[0_8px_24px_-10px_rgba(18,184,166,0.5)]">
-                <Sparkles className="size-3.5" />
+              <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
+                <span aria-hidden="true" className="h-px w-8 bg-brand" />
+                <Sparkles className="size-3.5" aria-hidden="true" />
                 Smart Identity Ecosystem
               </span>
             </motion.div>
@@ -99,10 +78,10 @@ export default function Hero() {
                 <motion.span {...word(2)} className="mr-[0.26em] inline-block will-change-transform">
                   Your
                 </motion.span>
-                <motion.span {...word(3)} className="text-aurora mr-[0.26em] inline-block will-change-transform">
+                <motion.span {...word(3)} className="mr-[0.26em] inline-block text-brand-strong will-change-transform">
                   privacy
                 </motion.span>
-                <motion.span {...word(4)} className="text-aurora inline-block will-change-transform">
+                <motion.span {...word(4)} className="inline-block text-brand-strong will-change-transform">
                   protected.
                 </motion.span>
               </span>
@@ -123,7 +102,7 @@ export default function Hero() {
                 whileHover={reduce ? undefined : { scale: 1.045, y: -2 }}
                 whileTap={reduce ? undefined : { scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-                className="group inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-6 text-sm font-semibold text-white glow-brand transition-shadow hover:shadow-[0_22px_54px_-14px_rgba(18,184,166,0.75)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="group inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-lg bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 {user ? (
                   <>
@@ -141,7 +120,7 @@ export default function Hero() {
               <button
                 type="button"
                 onClick={() => scrollToId('how-it-works')}
-                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl border border-line bg-white/80 px-6 text-sm font-semibold text-ink shadow-xs transition-colors hover:border-violet/40 hover:text-violet hover:bg-white focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-lg border border-line bg-white px-6 text-sm font-semibold text-ink shadow-xs transition-colors hover:border-ink/30 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 <PlayCircle className="size-4" aria-hidden="true" />
                 See How It Works

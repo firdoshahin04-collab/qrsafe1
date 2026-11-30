@@ -72,7 +72,8 @@ export default function HowItWorks() {
     <section id="how-it-works" className="aurora-mesh scroll-mt-24 bg-secondary/60">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
+          <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
+            <span aria-hidden="true" className="h-px w-8 bg-brand" />
             How it works
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
@@ -159,7 +160,7 @@ function StickyStory() {
                             : { scale: 1 }
                       }
                       transition={{ duration: 0.55, ease: EASE_OUT }}
-                      className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand font-display text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(18,184,166,0.8)]"
+                      className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand font-display text-sm font-bold text-white shadow-sm"
                     >
                       <motion.span
                         aria-hidden="true"

@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/accordion'
 import { apiPost } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
-import { AuroraBlobs, Reveal, Reveal3D } from '@/components/shared/reveal'
+import { Reveal, Reveal3D } from '@/components/shared/reveal'
 import { Stagger, StaggerItem } from '@/components/shared/scroll-fx'
 
 const FAQS = [
@@ -81,15 +81,15 @@ export default function FaqSupport() {
       id="support"
       className="relative scroll-mt-24 bg-gradient-to-b from-background via-mint/20 to-background"
     >
-      <AuroraBlobs variant="teal" />
       <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8 lg:py-28">
         <div>
           <Reveal3D>
-            <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
+            <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
+              <span aria-hidden="true" className="h-px w-8 bg-brand" />
               FAQ
             </span>
             <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              Questions, answered <span className="text-aurora">honestly.</span>
+              Questions, answered <span className="text-brand-strong">honestly.</span>
             </h2>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-ink-soft">
               Straight answers about privacy, orders, delivery and scans - the
@@ -126,7 +126,7 @@ export default function FaqSupport() {
         </div>
 
         <Reveal delay={0.15}>
-          <div className="rounded-3xl border border-line bg-white p-6 shadow-[0_24px_60px_-32px_rgba(16,27,43,0.25)] transition-all duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-[0_34px_72px_-30px_rgba(16,27,43,0.35)] sm:p-8">
+          <div className="rounded-2xl border border-line bg-white p-6 transition-colors duration-300 hover:border-brand/40 hover:shadow-md sm:p-8">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-brand-strong">
                 <LifeBuoy className="size-5" />
@@ -145,7 +145,7 @@ export default function FaqSupport() {
               type="button"
               aria-label="Support email"
               onClick={onSupportEmailTap}
-              className="mt-5 flex w-full cursor-pointer select-none items-center gap-3 rounded-xl border border-line bg-secondary/70 px-4 py-3 text-left transition-[border-color,box-shadow] duration-300 hover:border-brand/40 hover:shadow-[0_14px_30px_-18px_rgba(16,27,43,0.3)]"
+              className="mt-5 flex w-full cursor-pointer select-none items-center gap-3 rounded-lg border border-line bg-secondary/70 px-4 py-3 text-left transition-colors duration-300 hover:border-brand/40 hover:shadow-md"
             >
               <Mail className="size-4 shrink-0 text-brand" />
               <div>
@@ -276,7 +276,7 @@ function ContactForm() {
       <Button
         type="submit"
         disabled={submitting}
-        className="h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+        className="h-11 w-full rounded-lg bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-ink/90"
       >
         {submitting ? (
           <>

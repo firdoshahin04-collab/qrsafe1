@@ -119,7 +119,7 @@ export default function Footer() {
       />
 
       {/* Context-aware closing CTA strip */}
-      <div className="border-b border-line bg-gradient-to-r from-mint/70 via-white to-cyan/15">
+      <div className="border-b border-line bg-secondary">
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -139,7 +139,7 @@ export default function Footer() {
           </div>
           <Button
             onClick={() => (user ? openDashboard() : openAuth('register'))}
-            className="group h-11 shrink-0 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] hover:bg-brand-strong"
+            className="group h-11 shrink-0 rounded-lg bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink/90"
           >
             {user ? (
               <>
@@ -201,7 +201,7 @@ export default function Footer() {
         </Stagger>
 
         <Reveal delay={0.08} className="mt-10">
-          <div className="rounded-3xl border border-line bg-gradient-to-br from-mint/50 via-white to-cyan/10 p-6 sm:p-8">
+          <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
               <div className="max-w-sm">
                 <p className="font-display text-lg font-semibold tracking-tight text-ink">
@@ -299,7 +299,7 @@ function NewsletterForm() {
         />
         <Button
           type="submit"
-          className="h-11 shrink-0 rounded-xl bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-strong"
+          className="h-11 shrink-0 rounded-lg bg-brand-strong px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-strong/95"
         >
           <Send className="size-4" />
           Subscribe
@@ -398,7 +398,7 @@ function TrackOrderDialog({
           />
           <Button
             type="submit"
-            className="h-11 shrink-0 rounded-xl bg-brand px-4 text-white hover:bg-brand-strong"
+            className="h-11 shrink-0 rounded-lg bg-brand-strong px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-strong/95"
             disabled={loading}
           >
             {loading ? <LoaderCircle className="size-4 animate-spin" /> : 'Track'}
@@ -471,7 +471,7 @@ function TrackOrderDialog({
               <div className="relative mt-4 ml-2 space-y-5">
                 <span
                   aria-hidden="true"
-                  className="absolute left-[7px] top-1 bottom-1 w-px bg-gradient-to-b from-brand/70 via-line to-line"
+                  className="absolute left-[7px] top-1 bottom-1 w-px bg-line"
                 />
                 {events.map((ev, i) => (
                   <div key={`${ev.status}-${ev.createdAt}-${i}`} className="relative pl-7">

@@ -14,10 +14,10 @@ interface Testimonial {
 }
 
 const TONE_STYLES = {
-  brand: 'bg-mint text-brand-strong',
-  violet: 'bg-violet/10 text-violet',
-  coral: 'bg-coral/10 text-coral',
-  gold: 'bg-gold/15 text-[#8a6a1f]',
+  brand: 'bg-ink/5 text-ink/70',
+  violet: 'bg-ink/5 text-ink/70',
+  coral: 'bg-ink/5 text-ink/70',
+  gold: 'bg-ink/5 text-ink/70',
 } as const
 
 const TOP_ROW: Testimonial[] = [
@@ -108,7 +108,7 @@ function TestimonialCard({ t }: { t: Testimonial }) {
     .join('')
 
   return (
-    <figure className="w-[300px] shrink-0 rounded-2xl border border-line bg-white/85 p-5 shadow-[0_18px_40px_-24px_rgba(16,27,43,0.35)] backdrop-blur transition-all hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_24px_52px_-24px_rgba(18,184,166,0.45)] sm:w-[340px]">
+    <figure className="w-[300px] shrink-0 rounded-2xl border border-line bg-white p-5 shadow-[0_14px_34px_-24px_rgba(16,27,43,0.3)] transition-all hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_22px_48px_-26px_rgba(16,27,43,0.35)] sm:w-[340px]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <span
@@ -152,7 +152,7 @@ export default function Testimonials() {
 
   return (
     <section id="testimonials" className="relative overflow-hidden py-20 lg:py-28">
-      <AuroraBlobs variant="violet" />
+      <AuroraBlobs variant="teal" />
       <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
           eyebrow="Loved across India"
@@ -188,7 +188,7 @@ export default function Testimonials() {
 
       {/* Aggregate proof strip */}
       <div className="relative mx-auto mt-12 w-full max-w-5xl px-4 sm:px-6">
-        <div className="grid grid-cols-2 gap-3 rounded-3xl border border-line bg-white/70 p-5 backdrop-blur sm:grid-cols-4 sm:p-6">
+        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-white p-5 sm:grid-cols-4 sm:p-6">
           {[
             { value: '10,000+', label: 'Scans resolved' },
             { value: '4.9 / 5', label: 'Average rating' },

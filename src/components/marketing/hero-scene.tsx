@@ -29,15 +29,6 @@ interface DemoQr {
   scanUrl?: string
 }
 
-const PARTICLES = [
-  { className: 'left-[6%] top-[16%] h-3 w-3 bg-brand/35 float-slow', blur: 'blur-[2px]' },
-  { className: 'right-[8%] top-[8%] h-2 w-2 bg-cyan/45 float-slower', blur: 'blur-[1px]' },
-  { className: 'left-[14%] bottom-[22%] h-2.5 w-2.5 bg-cyan/30 float-slower', blur: 'blur-[2px]' },
-  { className: 'right-[16%] bottom-[30%] h-3.5 w-3.5 bg-brand/25 float-slow', blur: 'blur-[3px]' },
-  { className: 'left-[42%] top-[4%] h-2 w-2 bg-brand/30 float-slow', blur: 'blur-[1px]' },
-  { className: 'right-[38%] bottom-[6%] h-2.5 w-2.5 bg-cyan/35 float-slower', blur: 'blur-[2px]' },
-]
-
 /**
  * Signature homepage visual: CSS-3D scene with a floating phone showing a
  * real public-profile preview, a genuine QR identity tag (fetched live),
@@ -107,15 +98,6 @@ export default function HeroScene() {
         style={{ ...motion3d, transformStyle: 'preserve-3d' }}
         className="absolute inset-0"
       >
-        {/* Ambient particles */}
-        {PARTICLES.map((p, i) => (
-          <span
-            key={i}
-            className={`pointer-events-none absolute rounded-full ${p.className} ${p.blur}`}
-          />
-        ))}
-
-        {/* Smartphone */}
         <motion.div
           style={reduce ? undefined : { y: phoneY, z: 30 }}
           className="absolute left-1/2 top-8 -ml-[120px] sm:top-6 sm:-ml-[126px]"
@@ -206,7 +188,7 @@ export default function HeroScene() {
                 />
               )}
               {!reduce && (
-                <div className="scan-beam absolute left-0 top-0 h-7 w-full bg-gradient-to-b from-transparent via-brand/40 to-transparent" />
+                <div className="scan-beam absolute left-0 top-0 h-7 w-full bg-brand/40" />
               )}
             </div>
             <div className="mt-2.5 flex items-center gap-1.5">

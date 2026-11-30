@@ -7,8 +7,8 @@ import { WordReveal } from './scroll-fx'
 import { EASE_OUT } from './reveal'
 
 /**
- * Consistent, professional section header: animated eyebrow chip,
- * word-by-word title reveal and a soft subtitle. Centered by default.
+ * Consistent, professional section header: editorial eyebrow with accent
+ * rule, word-by-word title reveal and a soft subtitle. Centered by default.
  */
 export function SectionHeading({
   eyebrow,
@@ -22,7 +22,7 @@ export function SectionHeading({
   eyebrow: string
   icon?: LucideIcon
   title: string
-  /** Trailing words rendered with the aurora gradient. */
+  /** Trailing words rendered in the solid brand accent. */
   highlight?: string
   subtitle?: string
   align?: 'center' | 'left'
@@ -40,26 +40,28 @@ export function SectionHeading({
       )}
     >
       <motion.span
-        initial={reduce ? false : { opacity: 0, y: 14, scale: 0.94 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        initial={reduce ? false : { opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-64px' }}
         transition={{ duration: 0.5, ease: EASE_OUT }}
-        className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong shadow-[0_8px_24px_-10px_rgba(18,184,166,0.5)]"
+        className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong"
       >
+        <span aria-hidden="true" className="h-px w-8 bg-brand" />
         {Icon && <Icon className="size-3.5" aria-hidden="true" />}
         {eyebrow}
+        <span aria-hidden="true" className={cn('h-px w-8 bg-brand', centered ? 'block' : 'hidden')} />
       </motion.span>
 
       <h2
         className={cn(
-          'font-display max-w-3xl text-3xl font-semibold leading-[1.12] tracking-tight text-ink sm:text-4xl lg:text-[2.75rem]',
+          'font-display max-w-3xl text-3xl font-semibold leading-[1.12] tracking-tight text-ink sm:text-4xl lg:text-[2.6rem]',
         )}
       >
         <WordReveal text={title} />
         {highlight && (
           <>
             {' '}
-            <span className="text-aurora">
+            <span className="text-brand-strong">
               <WordReveal text={highlight} delay={0.18} />
             </span>
           </>

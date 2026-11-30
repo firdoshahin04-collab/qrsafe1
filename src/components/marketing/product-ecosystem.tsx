@@ -141,42 +141,42 @@ const CATEGORY_LABELS: Record<string, string> = {
   CUSTOM: 'Organisations',
 }
 
-/** Per-category accent for the illustrated product tiles (vivid, not washed-out). */
+/** Per-category tint for the illustrated product tiles (subtle, editorial). */
 const TILE_ACCENTS: Record<string, { grad: string; icon: string; badge: string }> = {
   PERSONAL: {
-    grad: 'from-white via-violet/10 to-violet/25',
+    grad: 'bg-violet/10',
     icon: 'text-violet',
-    badge: 'shadow-[0_16px_32px_-14px_rgba(124,92,255,0.55)]',
+    badge: '',
   },
   LOST_ITEM: {
-    grad: 'from-white via-brand/10 to-brand/25',
+    grad: 'bg-brand/10',
     icon: 'text-brand-strong',
-    badge: 'shadow-[0_16px_32px_-14px_rgba(18,184,166,0.6)]',
+    badge: '',
   },
   FAMILY: {
-    grad: 'from-white via-cyan/12 to-cyan/28',
+    grad: 'bg-cyan/10',
     icon: 'text-cyan',
-    badge: 'shadow-[0_16px_32px_-14px_rgba(69,203,232,0.55)]',
+    badge: '',
   },
   SENIOR: {
-    grad: 'from-white via-gold/12 to-gold/28',
+    grad: 'bg-gold/15',
     icon: 'text-warn',
-    badge: 'shadow-[0_16px_32px_-14px_rgba(245,166,35,0.5)]',
+    badge: '',
   },
   EMERGENCY_CARD: {
-    grad: 'from-white via-coral/10 to-coral/25',
+    grad: 'bg-coral/10',
     icon: 'text-coral',
-    badge: 'shadow-[0_16px_32px_-14px_rgba(255,122,89,0.55)]',
+    badge: '',
   },
   CHILD: {
-    grad: 'from-white via-gold/12 to-gold/28',
+    grad: 'bg-gold/15',
     icon: 'text-warn',
-    badge: 'shadow-[0_16px_32px_-14px_rgba(245,166,35,0.5)]',
+    badge: '',
   },
   CUSTOM: {
-    grad: 'from-white via-warn/10 to-warn/25',
+    grad: 'bg-warn/10',
     icon: 'text-warn',
-    badge: 'shadow-[0_16px_32px_-14px_rgba(245,166,35,0.5)]',
+    badge: '',
   },
 }
 const DEFAULT_TILE = TILE_ACCENTS.LOST_ITEM
@@ -207,7 +207,7 @@ function ProductImage({
   return (
     <div
       className={cn(
-        'relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br transition-transform duration-300 group-hover:scale-105',
+        'relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105',
         accent.grad,
       )}
     >
@@ -249,7 +249,7 @@ function PriceBlock({ product, size = 'md' }: { product: Product; size?: 'md' | 
         </span>
       )}
       {pct > 0 && (
-        <span className="rounded-md bg-good/10 px-1.5 py-0.5 text-[11px] font-bold text-good transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-110">
+        <span className="rounded-md bg-good/10 px-1.5 py-0.5 text-[11px] font-semibold text-good">
           {pct}% OFF
         </span>
       )}
@@ -263,9 +263,9 @@ function CategoryTag({ category }: { category: string }) {
     LOST_ITEM: 'bg-brand/12 text-brand-strong border-brand/25',
     FAMILY: 'bg-cyan/15 text-cyan border-cyan/30',
     EMERGENCY_CARD: 'bg-danger-soft/12 text-danger-soft border-danger-soft/25',
-    SENIOR: 'bg-gold/18 text-amber-600 border-gold/35',
+    SENIOR: 'bg-gold/15 text-[#8a5a00] border-gold/30',
     CHILD: 'bg-coral/12 text-coral border-coral/25',
-    CUSTOM: 'bg-royal/12 text-royal border-royal/25',
+    CUSTOM: 'bg-secondary text-ink-soft border-line',
   }
   return (
     <span
@@ -303,14 +303,15 @@ export default function ProductEcosystem() {
     <section id="products" className="aurora-mesh scroll-mt-24 bg-secondary/40">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="max-w-2xl">
-          <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
+          <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
+            <span aria-hidden="true" className="h-px w-8 bg-brand" />
             QRSafe Store
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
             <span className="text-ink">
               <WordReveal text="Everything you carry," />
             </span>{' '}
-            <span className="text-gradient-teal">
+            <span className="text-brand-strong">
               <WordReveal text="protected." delay={0.18} />
             </span>
           </h2>
@@ -324,15 +325,15 @@ export default function ProductEcosystem() {
         {/* Trust strip: shipping / returns / checkout reassurance */}
         <Reveal delay={0.06} className="mt-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-mint px-3.5 py-1.5 text-xs font-semibold text-brand-strong">
-              <Truck className="size-3.5" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink-soft">
+              <Truck className="size-3.5 text-brand-strong" aria-hidden="true" />
               Free shipping
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-soft">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink-soft">
               <RotateCcw className="size-3.5 text-brand-strong" aria-hidden="true" />
               Easy returns
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-soft">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink-soft">
               <ShieldCheck className="size-3.5 text-brand-strong" aria-hidden="true" />
               Secure checkout
             </span>
@@ -366,9 +367,9 @@ export default function ProductEcosystem() {
               onClick={() => setFilter(f.key)}
               aria-pressed={filter === f.key}
               className={cn(
-                'inline-flex h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                'inline-flex h-10 items-center rounded-lg border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                 filter === f.key
-                  ? 'border-brand bg-brand text-white shadow-[0_10px_22px_-12px_rgba(18,184,166,0.9)]'
+                  ? 'border-brand bg-brand text-white'
                   : 'border-line bg-white text-ink-soft hover:border-brand/40 hover:text-ink',
               )}
             >
@@ -442,11 +443,11 @@ function LoadingGrid() {
           key={i}
           className="min-h-[300px] rounded-2xl border border-line bg-white"
         >
-          <div className="shimmer m-3 aspect-square rounded-xl bg-gradient-to-br from-white via-brand/10 to-brand/20" />
+          <div className="m-3 aspect-square animate-pulse rounded-xl bg-secondary" />
           <div className="space-y-2 px-4 pb-4">
-            <div className="shimmer h-3 w-1/3 rounded bg-secondary" />
-            <div className="shimmer h-3.5 w-3/4 rounded bg-secondary" />
-            <div className="shimmer h-3 w-1/2 rounded bg-secondary" />
+            <div className="h-3 w-1/3 animate-pulse rounded bg-secondary" />
+            <div className="h-3.5 w-3/4 animate-pulse rounded bg-secondary" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-secondary" />
           </div>
         </div>
       ))}
@@ -784,7 +785,7 @@ function ProductDialog({
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 <Button
-                  className="h-11 rounded-xl bg-brand text-white hover:bg-brand-strong"
+                  className="h-11 rounded-lg bg-ink text-white transition-colors hover:bg-ink/90"
                   onClick={handleAdd}
                   disabled={!commerceEnabled}
                 >
@@ -802,7 +803,7 @@ function ProductDialog({
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-11 rounded-xl border-brand/50 text-brand-strong hover:bg-mint"
+                  className="h-11 rounded-lg text-ink transition-colors hover:bg-secondary hover:text-ink"
                   onClick={handleBuyNow}
                   disabled={!commerceEnabled}
                 >

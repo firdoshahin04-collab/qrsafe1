@@ -73,9 +73,9 @@ export default function LostFound() {
             ].map((item) => (
               <StaggerItem
                 key={item.text}
-                className="flex items-start gap-3 rounded-xl border border-line bg-white p-3 text-sm text-ink shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_14px_30px_-18px_rgba(16,27,43,0.3)]"
+                className="flex items-start gap-3 rounded-xl border border-line bg-white p-3 text-sm text-ink shadow-xs transition-colors duration-300 hover:border-brand/40 hover:shadow-md"
               >
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-mint to-cyan/30 text-brand-strong">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-mint text-brand-strong">
                   <item.icon className="size-4" />
                 </span>
                 {item.text}
@@ -124,7 +124,7 @@ function TryDemoButton() {
       <Button
         onClick={tryDemo}
         disabled={trying}
-        className="h-11 min-w-[44px] rounded-xl bg-brand px-6 text-sm font-semibold text-white shadow-[0_14px_30px_-12px_rgba(18,184,166,0.7)] hover:bg-brand-strong"
+        className="h-11 min-w-[44px] rounded-lg bg-ink px-6 text-sm font-semibold text-white transition-colors hover:bg-ink/90"
       >
         {trying ? (
           <>
@@ -141,7 +141,7 @@ function TryDemoButton() {
       <button
         type="button"
         onClick={() => openAuth('register')}
-        className="inline-flex h-11 items-center rounded-xl px-4 text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+        className="inline-flex h-11 items-center rounded-lg px-4 text-sm font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
       >
         Create an identity first
       </button>
@@ -170,7 +170,7 @@ function StageCycle() {
             key={s.key}
             className="card-lift flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-mint to-cyan/30 font-display text-xs font-bold text-brand-strong">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-mint font-display text-xs font-bold text-brand-strong">
               {i + 1}
             </span>
             <p className="text-sm font-medium text-ink">{s.label}</p>
@@ -245,7 +245,7 @@ function StageScreen({ stage }: { stage: StageKey }) {
               <span key={pos} className={cn('absolute h-8 w-8 border-brand', pos)} />
             ),
           )}
-          <div className="scan-beam absolute left-0 top-0 h-10 w-full bg-gradient-to-b from-transparent via-brand/30 to-transparent" />
+          <div className="scan-beam absolute left-0 top-0 h-10 w-full bg-brand/25" />
         </div>
         <div className="px-4 py-3 text-center text-[11px] text-ink-soft">
           QRSafe opens in the browser - no app required
