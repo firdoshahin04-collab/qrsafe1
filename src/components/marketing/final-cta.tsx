@@ -38,7 +38,7 @@ export default function FinalCta() {
           <Tilt3D max={4} className="rounded-[2rem]">
             {/* Gradient glow border wrapping a deep-space glass panel */}
             <div className="fx-border-glow rounded-[2rem] p-px shadow-[0_50px_120px_-45px_rgba(20,217,194,0.3)]">
-              <div className="relative overflow-hidden rounded-[31px] bg-[#0a1424] px-6 py-16 text-center shadow-[0_40px_80px_-48px_rgba(0,0,0,0.8)] sm:px-12 lg:py-20">
+              <div className="dk relative overflow-hidden rounded-[31px] bg-[#0a1424] px-6 py-16 text-center shadow-[0_40px_80px_-48px_rgba(0,0,0,0.8)] sm:px-12 lg:py-20">
                 {/* Orbiting rings behind the headline (decorative) */}
                 <div
                   aria-hidden="true"

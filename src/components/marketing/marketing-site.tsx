@@ -19,6 +19,7 @@ import Footer from './footer'
 import AuthPanel from './auth-panel'
 import { ScrollProgress, BackToTop } from '@/components/shared/scroll-fx'
 import { Ticker } from '@/components/shared/scroll-3d'
+import { useThemeStore } from '@/store/theme-store'
 
 const TICKER_ITEMS = [
   'Lost & Found QR',
@@ -66,13 +67,16 @@ function CosmosBackdrop() {
 }
 
 export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
-  // Flip the document into futuristic night mode for the full marketing
-  // experience (including portal-mounted dialogs/sheets). Dashboard, admin
-  // and scan views never activate it.
+  // Drive the document theme from the persisted store. The marketing site
+  // defaults to the clean white theme; the night-glass FX theme is applied
+  // via `html.fx-mode` (pre-painted by the boot script when stored).
+  // Dashboard, admin and scan views never mount this component, so they stay
+  // on the original light theme untouched.
+  const theme = useThemeStore((s) => s.theme)
   useEffect(() => {
-    document.body.classList.add('fx-mode')
-    return () => document.body.classList.remove('fx-mode')
-  }, [])
+    document.documentElement.classList.toggle('fx-mode', theme === 'night')
+    return () => document.documentElement.classList.remove('fx-mode')
+  }, [theme])
 
   if (authOnly) {
     return (
@@ -84,7 +88,7 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
   }
 
   return (
-    <div className="fx-shell relative flex min-h-screen flex-col text-[#eaf1f5]">
+    <div className="fx-shell mkt-root relative flex min-h-screen flex-col">
       <ToastHost />
       <CosmosBackdrop />
       <a
@@ -97,10 +101,7 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
       <ScrollProgress />
       <main id="main" className="flex-1">
         <Hero />
-        <Ticker
-          items={TICKER_ITEMS}
-          className="border-y border-white/[0.07] bg-white/[0.03] backdrop-blur-md [&_span]:text-white/55"
-        />
+        <Ticker items={TICKER_ITEMS} className="mkt-ticker" />
         <HowItWorks />
         <div className="fx-divider mx-auto max-w-6xl" aria-hidden="true" />
         <ProductEcosystem />
@@ -112,10 +113,7 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
         <Testimonials />
         <TrustSecurity />
         <FaqSupport />
-        <Ticker
-          items={TICKER_ITEMS}
-          className="border-y border-white/[0.07] bg-white/[0.03] backdrop-blur-md [&_span]:text-white/55 [&_.bg-brand]:bg-cyan"
-        />
+        <Ticker items={TICKER_ITEMS} className="mkt-ticker" />
         <FinalCta />
       </main>
       <Footer />

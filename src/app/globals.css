@@ -41,6 +41,10 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* Marketing theme tokens - flipped by html.fx-mode (night) */
+  --color-mkt: var(--mkt-fg);
+  --color-mktsoft: var(--mkt-fg-soft);
+  --color-mktline: var(--mkt-line);
   /* Brand palette (Intelligent Minimalism + vibrant accents) */
   --color-brand: #12b8a6;
   --color-brand-strong: #0e9c8c;
@@ -62,6 +66,12 @@
 
 :root {
   --radius: 0.75rem;
+  /* Marketing theme tokens - white clean (default) */
+  --mkt-fg: #101b2b;
+  --mkt-fg-soft: #647185;
+  --mkt-line: rgba(13, 22, 38, 0.12);
+  --mkt-surface: rgba(13, 22, 38, 0.045);
+  --mkt-surface-strong: rgba(13, 22, 38, 0.08);
   /* QRSafe Intelligent Minimalism - warm premium light theme */
   --background: #f7f8f6;
   --foreground: #101b2b;
@@ -329,10 +339,16 @@
 
 /* ===========================================================================
    FX MODE — futuristic night-glass theme for the marketing shell.
-   body.fx-mode is toggled by the marketing site; dashboard / admin / scan
+   html.fx-mode is toggled by the marketing site; dashboard / admin / scan
    views never add it, so they keep the original light theme untouched.
    =========================================================================== */
-body.fx-mode {
+html.fx-mode {
+  /* Marketing theme tokens - night glass */
+  --mkt-fg: #eaf1f5;
+  --mkt-fg-soft: #94a4b5;
+  --mkt-line: rgba(255, 255, 255, 0.1);
+  --mkt-surface: rgba(255, 255, 255, 0.045);
+  --mkt-surface-strong: rgba(255, 255, 255, 0.09);
   --background: #050b14;
   --foreground: #eaf1f5;
   --card: #0c1524;
@@ -354,7 +370,7 @@ body.fx-mode {
   background: #050b14;
   color: #eaf1f5;
 }
-body.fx-mode ::selection {
+html.fx-mode ::selection {
   background: rgba(20, 217, 194, 0.28);
 }
 /* Cosmic deep-space backdrop with layered aurora nebulas. */
@@ -559,10 +575,78 @@ html.a11y-high-contrast .text-ink-soft {
 }
 
 /* FX-mode utility remaps (kept at file end; uses :is() to survive minification). */
-body.fx-mode :is(.text-ink) { color: #eaf1f5 !important; }
-body.fx-mode :is(.text-ink-soft) { color: #94a4b5 !important; }
-body.fx-mode :is(.border-line) { border-color: rgba(255, 255, 255, 0.09) !important; }
-body.fx-mode :is(.bg-mint) { background-color: rgba(20, 217, 194, 0.12) !important; }
-body.fx-mode :is(.text-brand-strong) { color: #14d9c2 !important; }
-body.fx-mode :is([class*="bg-white/85"], [class*="bg-white/80"], [class*="bg-white/75"], [class*="bg-white/70"], [class*="bg-white/60"], [class*="bg-white/90"]) { background-color: rgba(13, 22, 38, 0.72) !important; }
-body.fx-mode :is(.bg-ink) { background-color: #0c1524 !important; }
+html.fx-mode :is(.text-ink) { color: #eaf1f5 !important; }
+html.fx-mode :is(.text-ink-soft) { color: #94a4b5 !important; }
+html.fx-mode :is(.border-line) { border-color: rgba(255, 255, 255, 0.09) !important; }
+html.fx-mode :is(.bg-mint) { background-color: rgba(20, 217, 194, 0.12) !important; }
+html.fx-mode :is(.text-brand-strong) { color: #14d9c2 !important; }
+html.fx-mode :is([class*="bg-white/85"], [class*="bg-white/80"], [class*="bg-white/75"], [class*="bg-white/70"], [class*="bg-white/60"], [class*="bg-white/90"]) { background-color: rgba(13, 22, 38, 0.72) !important; }
+html.fx-mode :is(.bg-ink) { background-color: #0c1524 !important; }
+
+/* ===========================================================================
+   THEME SYSTEM — "White Clean" (default) vs "Night Glass" (html.fx-mode).
+   The marketing shell is authored against the night palette; the rules below
+   retarget it to the clean white theme whenever fx-mode is off. Surfaces that
+   must stay dark in BOTH themes (device mockups, dark panels, dark buttons)
+   carry the .dk class and are excluded from retargeting via :not(.dk *, .dk).
+   =========================================================================== */
+.mkt-root { color: var(--mkt-fg); }
+
+/* --- Text ----------------------------------------------------------------- */
+html:not(.fx-mode) .mkt-root .text-white:not(.dk *, .dk) { color: #101b2b; }
+html:not(.fx-mode) .mkt-root :is(.text-white\/90, .text-white\/85, .text-white\/80, .text-white\/75):not(.dk *, .dk) { color: rgba(16, 27, 43, 0.78); }
+html:not(.fx-mode) .mkt-root :is(.text-white\/70, .text-white\/65):not(.dk *, .dk) { color: rgba(16, 27, 43, 0.66); }
+html:not(.fx-mode) .mkt-root :is(.text-white\/60, .text-white\/55, .text-white\/50, .text-white\/45):not(.dk *, .dk) { color: rgba(16, 27, 43, 0.55); }
+html:not(.fx-mode) .mkt-root :is(.text-white\/40, .text-white\/30, .text-white\/25):not(.dk *, .dk) { color: rgba(16, 27, 43, 0.42); }
+html:not(.fx-mode) .mkt-root .hover\:text-white:hover:not(.dk *, .dk) { color: #101b2b; }
+
+/* --- Surfaces --------------------------------------------------------------- */
+html:not(.fx-mode) .mkt-root :is(.bg-white\/5, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-white\/\[0\.04\], .bg-white\/\[0\.05\], .bg-white\/\[0\.06\], .bg-white\/\[0\.07\]):not(.dk *, .dk) { background-color: rgba(13, 22, 38, 0.045); }
+html:not(.fx-mode) .mkt-root :is(.bg-white\/8, .bg-white\/10, .bg-white\/15, .bg-white\/20, .bg-white\/\[0\.08\]):not(.dk *, .dk) { background-color: rgba(13, 22, 38, 0.08); }
+html:not(.fx-mode) .mkt-root .hover\:bg-white\/5:hover:not(.dk *, .dk) { background-color: rgba(13, 22, 38, 0.045); }
+html:not(.fx-mode) .mkt-root :is(.hover\:bg-white\/10, .hover\:bg-white\/15):hover:not(.dk *, .dk) { background-color: rgba(13, 22, 38, 0.08); }
+
+/* --- Hairlines / rings ------------------------------------------------------ */
+html:not(.fx-mode) .mkt-root :is(.border-white\/\[0\.06\], .border-white\/\[0\.07\], .border-white\/8, .border-white\/9, .border-white\/10, .border-white\/12):not(.dk *, .dk) { border-color: rgba(13, 22, 38, 0.12); }
+html:not(.fx-mode) .mkt-root :is(.border-white\/15, .border-white\/20):not(.dk *, .dk) { border-color: rgba(13, 22, 38, 0.2); }
+html:not(.fx-mode) .mkt-root :is(.ring-white\/15, .ring-white\/50, .ring-white\/60):not(.dk *, .dk) { --tw-ring-color: rgba(18, 184, 166, 0.45); }
+
+/* --- Glass & night utilities in clean mode ----------------------------------- */
+html:not(.fx-mode) .mkt-root .glass { background: rgba(255, 255, 255, 0.66); border-color: rgba(13, 22, 38, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 20px 50px -26px rgba(13, 22, 38, 0.16); }
+html:not(.fx-mode) .mkt-root .glass-strong { background: rgba(255, 255, 255, 0.84); border-color: rgba(13, 22, 38, 0.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 24px 60px -28px rgba(13, 22, 38, 0.22); }
+html:not(.fx-mode) .mkt-root .glass-chip { background: rgba(255, 255, 255, 0.55); border-color: rgba(13, 22, 38, 0.1); }
+html:not(.fx-mode) .mkt-root .glass-hover:hover { border-color: rgba(18, 184, 166, 0.4); background: rgba(255, 255, 255, 0.85); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 30px -8px rgba(18, 184, 166, 0.28), 0 24px 55px -28px rgba(13, 22, 38, 0.22); }
+html:not(.fx-mode) .mkt-root .fx-btn-ghost { color: #101b2b; background: rgba(13, 22, 38, 0.045); border-color: rgba(13, 22, 38, 0.14); }
+html:not(.fx-mode) .mkt-root .fx-btn-ghost:hover { background: rgba(13, 22, 38, 0.08); border-color: rgba(18, 184, 166, 0.45); }
+
+/* --- Fixed cosmic backdrop in clean mode -------------------------------------- */
+html:not(.fx-mode) .mkt-root .fx-cosmos,
+html:not(.fx-mode) .mkt-root.fx-cosmos {
+  background:
+    radial-gradient(56rem 32rem at 14% -8%, rgba(18, 184, 166, 0.07), transparent 60%),
+    radial-gradient(50rem 34rem at 88% 6%, rgba(124, 92, 255, 0.06), transparent 62%),
+    radial-gradient(44rem 30rem at 70% 60%, rgba(69, 203, 232, 0.05), transparent 60%),
+    linear-gradient(180deg, #f9fbfa 0%, #f2f7f4 55%, #f7f8f6 100%);
+}
+html:not(.fx-mode) .mkt-root .fx-stars { display: none; }
+html:not(.fx-mode) .mkt-root .fx-grid {
+  background-image:
+    linear-gradient(rgba(16, 27, 43, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(16, 27, 43, 0.05) 1px, transparent 1px);
+}
+html:not(.fx-mode) .mkt-root .fx-divider { background: linear-gradient(90deg, transparent, rgba(18, 184, 166, 0.55) 30%, rgba(124, 92, 255, 0.35) 70%, transparent); }
+
+/* --- Glows, softened for white backgrounds ------------------------------------- */
+html:not(.fx-mode) .mkt-root .neon-teal { box-shadow: 0 8px 30px -12px rgba(18, 184, 166, 0.5), 0 0 60px -26px rgba(18, 184, 166, 0.3); }
+html:not(.fx-mode) .mkt-root .neon-violet { box-shadow: 0 8px 30px -12px rgba(124, 92, 255, 0.45), 0 0 60px -26px rgba(124, 92, 255, 0.3); }
+html:not(.fx-mode) .mkt-root :is(.text-glow-teal, .text-glow-violet) { text-shadow: none; }
+
+/* --- Theme-aware ticker strip --------------------------------------------------- */
+.mkt-ticker {
+  border-top: 1px solid var(--mkt-line);
+  border-bottom: 1px solid var(--mkt-line);
+  background: var(--mkt-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.mkt-ticker span { color: var(--mkt-fg-soft); }

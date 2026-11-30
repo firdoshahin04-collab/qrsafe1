@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -33,6 +34,12 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
+        {/* Replays the stored marketing theme before first paint (no flash).
+            zustand persist stores {"state":{"theme":"night"},...} in
+            localStorage under `qrsafe-theme`. */}
+        <Script id="fx-theme-boot" strategy="beforeInteractive">
+          {`try{if((localStorage.getItem('qrsafe-theme')||'').indexOf('night')>-1)document.documentElement.classList.add('fx-mode')}catch(e){}`}
+        </Script>
         {children}
         <Toaster />
       </body>

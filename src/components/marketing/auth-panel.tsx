@@ -59,7 +59,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export default function AuthPanel() {
   const navigate = useAppStore((s) => s.navigate)
   return (
-    <div className="fx-cosmos grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+    <div className="fx-cosmos mkt-root grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       {/* Brand panel */}
       <div className="relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
         {/* Neon grid texture + glow blobs (decorative) */}
@@ -701,7 +701,7 @@ function DemoHint({ onUseDemo }: { onUseDemo: () => void }) {
 
   return (
     <div className="fx-border-glow mt-6 rounded-2xl p-px">
-      <div className="flex items-start gap-3 rounded-[15px] bg-[#0a1424] px-4 py-3.5">
+      <div className="dk flex items-start gap-3 rounded-[15px] bg-[#0a1424] px-4 py-3.5">
         <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-white/90">Try the demo</p>

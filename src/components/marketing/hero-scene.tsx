@@ -110,7 +110,7 @@ export default function HeroScene() {
           className="absolute left-1/2 top-8 -ml-[120px] sm:top-6 sm:-ml-[126px]"
         >
           <motion.div style={reduce ? undefined : { rotate: phoneRotate }}>
-            <div className="neon-teal w-[240px] rounded-[2.6rem] border border-white/15 bg-[#0c1524] p-[7px] shadow-[0_48px_90px_-32px_rgba(0,0,0,0.85)] sm:w-[252px]">
+            <div className="neon-teal dk w-[240px] rounded-[2.6rem] border border-white/15 bg-[#0c1524] p-[7px] shadow-[0_48px_90px_-32px_rgba(0,0,0,0.85)] sm:w-[252px]">
               <div className="relative overflow-hidden rounded-[2.25rem] bg-gradient-to-b from-[#0a1424] to-[#0d1a2e]">
                 {/* status bar */}
                 <div className="flex items-center justify-between px-5 pb-1 pt-3">
@@ -198,7 +198,7 @@ export default function HeroScene() {
         >
           <Float3D y={6} rotate={1.2} duration={7}>
             <div className="fx-border-glow w-[142px] rounded-2xl p-px shadow-[0_24px_48px_-20px_rgba(0,0,0,0.75)]">
-              <div className="rounded-[15px] bg-[#0a1424] p-3">
+              <div className="dk rounded-[15px] bg-[#0a1424] p-3">
                 <div className="relative overflow-hidden rounded-xl bg-white p-1.5">
                   {qrImage ? (
                     <img

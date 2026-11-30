@@ -502,7 +502,7 @@ function ProductCard({
               </Float3D>
             )}
             {outOfStock && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
+              <div className="dk absolute inset-0 z-10 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
                 <span className="glass-chip rounded-full px-3 py-1.5 text-xs font-bold text-white">
                   Out of stock
                 </span>
@@ -655,14 +655,14 @@ function ProductDialog({
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl border-white/10 p-0 sm:max-w-3xl">
+      <DialogContent className="mkt-root max-h-[92vh] overflow-y-auto rounded-2xl border-white/10 p-0 sm:max-w-3xl">
         <div className="grid md:grid-cols-[0.9fr_1.1fr]">
           {/* Left: product visual */}
           <div className="flex flex-col gap-4 bg-white/[0.04] p-5 md:p-6">
             <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.08] to-transparent">
               <ProductImage product={product} iconClassName="size-16" />
               {outOfStock && (
-                <div className="absolute inset-0 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
+                <div className="dk absolute inset-0 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
                   <span className="glass-chip rounded-full px-3 py-1.5 text-xs font-bold text-white">
                     Out of stock
                   </span>
@@ -885,7 +885,7 @@ function DetailInput({
               placeholder={field.placeholder || `Select ${field.label.toLowerCase()}`}
             />
           </SelectTrigger>
-          <SelectContent className="rounded-xl">
+          <SelectContent className="mkt-root rounded-xl">
             {(field.options ?? []).map((opt) => (
               <SelectItem key={opt} value={opt} className="rounded-lg">
                 {opt}

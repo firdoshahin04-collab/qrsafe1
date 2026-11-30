@@ -199,7 +199,7 @@ export default function PrivacyDemo() {
                     </span>
                   </div>
 
-                  <Stagger className="mt-6 divide-y divide-white/8">
+                  <Stagger className="mt-6 divide-y divide-mktline">
                     {FIELDS.map((field) => {
                       const on = fields[field.key]
                       return (
@@ -306,7 +306,7 @@ export default function PrivacyDemo() {
               </p>
               <ScrollZoom from={0.9} blur={6}>
                 <Tilt3D max={6} className="rounded-[2.5rem]">
-                  <div className="rounded-[2.5rem] border border-white/10 bg-[#0a1424] p-2 shadow-[0_40px_90px_-34px_rgba(0,0,0,0.85)]">
+                  <div className="dk relative rounded-[2.5rem] border border-white/10 bg-[#0a1424] p-2 shadow-[0_40px_90px_-34px_rgba(0,0,0,0.85)]">
                     <div className="overflow-hidden rounded-[2.15rem] bg-[#0a1424]">
                       <div className="flex items-center gap-2 border-b border-white/10 bg-white/5 px-4 py-2.5">
                         <Lock className="size-3.5 text-brand" />

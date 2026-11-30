@@ -32,6 +32,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { EASE_OUT } from '@/components/shared/reveal'
+import ThemeToggle from './theme-toggle'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -246,6 +247,8 @@ export default function Navbar() {
         </div>
 
         <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
+          <ThemeToggle />
+
           <CartMenu />
 
           {user ? (
@@ -262,12 +265,12 @@ export default function Navbar() {
                   <button
                     type="button"
                     aria-label="Account menu"
-                    className="flex size-10 items-center justify-center rounded-full bg-ink text-sm font-bold text-white transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="dk flex size-10 items-center justify-center rounded-full bg-ink text-sm font-bold text-white transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   >
                     {avatarInitial}
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-60 rounded-2xl p-2">
+                <DropdownMenuContent align="end" className="mkt-root w-60 rounded-2xl p-2">
                   <div className="border-b border-line px-3 pb-2.5 pt-1">
                     <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
                     <p className="truncate text-xs text-ink-soft">{user.email}</p>
@@ -294,7 +297,7 @@ export default function Navbar() {
                   it is the #1 action a brand-new visitor needs to reach. */}
               <Button
                 onClick={() => openAuth('register')}
-                className="inline-flex h-11 rounded-lg bg-ink px-4 text-[13px] font-bold text-white transition-colors hover:bg-ink/90 sm:hidden"
+                className="dk inline-flex h-11 rounded-lg bg-ink px-4 text-[13px] font-bold text-white transition-colors hover:bg-ink/90 sm:hidden"
               >
                 <Sparkles className="size-3.5" />
                 Sign up
@@ -308,7 +311,7 @@ export default function Navbar() {
               </Button>
               <Button
                 onClick={() => openAuth('register')}
-                className="hidden h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white transition-all duration-300 hover:bg-ink/90 hover:shadow-lg hover:shadow-brand/25 active:scale-[0.97] sm:inline-flex"
+                className="dk hidden h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white transition-all duration-300 hover:bg-ink/90 hover:shadow-lg hover:shadow-brand/25 active:scale-[0.97] sm:inline-flex"
               >
                 <Sparkles className="size-4" />
                 Create free account
@@ -328,7 +331,7 @@ export default function Navbar() {
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[86%] max-w-xs border-line p-0">
+            <SheetContent side="right" className="mkt-root w-[86%] max-w-xs border-line p-0">
               <SheetHeader className="border-b border-line px-5 py-4 text-left">
                 <SheetTitle asChild>
                   <div>
@@ -341,7 +344,7 @@ export default function Navbar() {
               {!user && (
                 <div className="flex flex-col gap-2 px-4">
                   <Button
-                    className="h-12 w-full rounded-lg bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-ink/90"
+                    className="dk h-12 w-full rounded-lg bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-ink/90"
                     onClick={() => {
                       setMobileOpen(false)
                       openAuth('register')
@@ -517,7 +520,7 @@ function CartMenu() {
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className="w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl p-4"
+          className="mkt-root w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl p-4"
         >
           <p className="text-sm font-semibold text-ink">Your cart</p>
           {cart.length === 0 ? (
@@ -769,7 +772,7 @@ function CheckoutDialog({
 
   return (
     <Dialog open={open} onOpenChange={closeAndReset}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
+      <DialogContent className="mkt-root max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
         {success ? (
           <div className="py-4 text-center">
             <motion.div

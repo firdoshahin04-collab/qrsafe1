@@ -245,7 +245,7 @@ function StickyStory() {
           {/* Right: the phone stays while screens swap */}
           <div className="flex justify-center">
             <Tilt3D max={5} glare={false}>
-              <div className="neon-teal w-[260px] rounded-[2.5rem] border border-white/15 bg-[#0c1524] p-2 shadow-[0_40px_80px_-34px_rgba(0,0,0,0.85)]">
+              <div className="neon-teal dk w-[260px] rounded-[2.5rem] border border-white/15 bg-[#0c1524] p-2 shadow-[0_40px_80px_-34px_rgba(0,0,0,0.85)]">
                 <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-[#0a1424]">
                   <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
                     <span className="text-xs font-bold tracking-tight text-white">

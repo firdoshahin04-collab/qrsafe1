@@ -225,7 +225,7 @@ function StageCycle() {
   return (
     <div className="flex flex-col items-center gap-5">
       <div className="w-[270px] rounded-[2.5rem] border border-white/12 bg-white/5 p-2 shadow-[0_40px_90px_-34px_rgba(0,0,0,0.85)] backdrop-blur-xl">
-        <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-[#0a1424]">
+        <div className="dk relative h-[440px] overflow-hidden rounded-[2.15rem] bg-[#0a1424]">
           <div className="flex items-center justify-between border-b border-white/10 bg-white/5 px-4 py-2.5">
             <span className="text-xs font-bold tracking-tight text-white">
               QR<span className="text-brand">Safe</span>

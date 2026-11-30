@@ -360,7 +360,7 @@ function TrackOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={openAndReset}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-md">
+      <DialogContent className="mkt-root max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display flex items-center gap-2 text-lg text-white">
             <PackageSearch className="size-4.5 text-brand" />
