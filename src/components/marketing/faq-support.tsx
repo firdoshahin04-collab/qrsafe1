@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/accordion'
 import { apiPost } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
-import { AuroraBlobs, Reveal, Reveal3D } from '@/components/shared/reveal'
+import { AuroraBlobs, Reveal, Reveal3D, Tilt3D, Z } from '@/components/shared/reveal'
 
 const FAQS = [
   {
@@ -87,7 +87,7 @@ export default function FaqSupport() {
             <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
               FAQ
             </span>
-            <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+            <h2 className="text-3d font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
               Questions, answered <span className="text-aurora">honestly.</span>
             </h2>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-ink-soft">
@@ -102,38 +102,42 @@ export default function FaqSupport() {
               className="rounded-2xl border border-line bg-white px-6"
             >
               {FAQS.map((faq, i) => (
-                <AccordionItem
-                  key={faq.q}
-                  value={faq.q}
-                  className={`${i < FAQS.length - 1 ? 'border-line' : 'border-b-0'} rounded-xl px-2 transition-colors duration-300 hover:bg-mint/30`}
-                >
-                  <AccordionTrigger className="py-5 text-left font-display text-[15px] font-semibold tracking-tight text-ink hover:no-underline hover:text-brand-strong">
-                    {faq.q}
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-5 text-sm leading-relaxed text-ink-soft">
-                    {faq.a}
-                  </AccordionContent>
-                </AccordionItem>
+                <Reveal3D key={faq.q} delay={Math.min(i * 0.04, 0.3)} amount={10} lift={30}>
+                  <AccordionItem
+                    value={faq.q}
+                    className={`${i < FAQS.length - 1 ? 'border-line' : 'border-b-0'} rounded-xl px-2 transition-colors duration-300 hover:bg-mint/30`}
+                  >
+                    <AccordionTrigger className="py-5 text-left font-display text-[15px] font-semibold tracking-tight text-ink hover:no-underline hover:text-brand-strong">
+                      {faq.q}
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-5 text-sm leading-relaxed text-ink-soft">
+                      {faq.a}
+                    </AccordionContent>
+                  </AccordionItem>
+                </Reveal3D>
               ))}
             </Accordion>
           </Reveal>
         </div>
 
         <Reveal delay={0.15}>
-          <div className="rounded-3xl border border-line bg-white p-6 shadow-[0_24px_60px_-32px_rgba(16,27,43,0.25)] sm:p-8">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-brand-strong">
-                <LifeBuoy className="size-5" />
-              </span>
-              <div>
-                <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
-                  Talk to a human.
-                </h3>
-                <p className="text-xs text-ink-soft">
-                  Real support, based in India. We reply within one business day.
-                </p>
+          <Tilt3D max={7} lift={12} className="rounded-3xl">
+            <div className="rounded-3xl border border-line bg-white p-6 shadow-[0_24px_60px_-32px_rgba(16,27,43,0.25)] [transform-style:preserve-3d] sm:p-8">
+              <div className="flex items-center gap-3">
+                <Z depth={40} className="shrink-0">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-brand-strong">
+                    <LifeBuoy className="size-5" />
+                  </span>
+                </Z>
+                <div>
+                  <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
+                    Talk to a human.
+                  </h3>
+                  <p className="text-xs text-ink-soft">
+                    Real support, based in India. We reply within one business day.
+                  </p>
+                </div>
               </div>
-            </div>
 
             <button
               type="button"
@@ -151,7 +155,8 @@ export default function FaqSupport() {
             </button>
 
             <ContactForm />
-          </div>
+            </div>
+          </Tilt3D>
         </Reveal>
       </div>
     </section>

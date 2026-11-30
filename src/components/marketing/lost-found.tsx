@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { apiGet } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
 import { CountUp } from '@/components/shared/counter'
-import { EASE_OUT, Reveal, Reveal3D } from '@/components/shared/reveal'
+import { EASE_OUT, Reveal3D, Scroll3DRotate, Tilt3D, Z } from '@/components/shared/reveal'
 import { QrPattern } from '@/components/shared/qr-pattern'
 import { cn } from '@/lib/utils'
 
@@ -47,7 +47,7 @@ export default function LostFound() {
           <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             Lost &amp; found
           </span>
-          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          <h2 className="font-display text-3d mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             Lost becomes <span className="text-aurora">found.</span>
           </h2>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-soft">
@@ -80,21 +80,24 @@ export default function LostFound() {
                   delay: reduce ? 0 : 0.15 + i * 0.08,
                   ease: EASE_OUT,
                 }}
-                className="flex items-start gap-3 rounded-xl border border-line bg-white p-3 text-sm text-ink shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_14px_30px_-18px_rgba(16,27,43,0.3)]"
               >
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-mint to-cyan/30 text-brand-strong">
-                  <item.icon className="size-4" />
-                </span>
-                {item.text}
+                <Tilt3D max={8} lift={12} className="rounded-xl">
+                  <div className="flex h-full items-start gap-3 rounded-xl border border-line bg-white p-3 text-sm text-ink shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[0_14px_30px_-18px_rgba(16,27,43,0.3)]">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-mint to-cyan/30 text-brand-strong">
+                      <item.icon className="size-4" />
+                    </span>
+                    {item.text}
+                  </div>
+                </Tilt3D>
               </motion.li>
             ))}
           </ul>
           <TryDemoButton />
         </Reveal3D>
 
-        <Reveal delay={0.12} className="flex justify-center">
+        <Scroll3DRotate from={10} className="flex justify-center">
           <StageCycle />
-        </Reveal>
+        </Scroll3DRotate>
       </div>
     </section>
   )
@@ -183,32 +186,56 @@ function StageCycle() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-5">
-      <div className="w-[270px] rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.35)]">
-        <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-background">
-          <div className="flex items-center justify-between border-b border-line bg-white px-4 py-2.5">
-            <span className="text-xs font-bold tracking-tight text-ink">
-              QR<span className="text-brand">Safe</span>
-            </span>
-            <span className="rounded-full bg-mint px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
-              Live demo
-            </span>
+    <div className="flex flex-col items-center gap-5 [transform-style:preserve-3d]">
+      <div className="relative [transform-style:preserve-3d]">
+        {/* Saturn-style orbit rings spinning behind the phone */}
+        <div
+          aria-hidden="true"
+          className="orbit-3d pointer-events-none absolute -left-6 top-1 hidden size-[320px] rounded-full border border-brand/25 sm:block"
+        />
+        <div
+          aria-hidden="true"
+          className="orbit-3d-rev pointer-events-none absolute bottom-2 left-1.5 hidden size-[260px] rounded-full border border-violet/20 sm:block"
+        />
+        <Z depth={30}>
+          <div className="w-[270px] rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.35)]">
+            <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-background">
+              <div className="flex items-center justify-between border-b border-line bg-white px-4 py-2.5">
+                <span className="text-xs font-bold tracking-tight text-ink">
+                  QR<span className="text-brand">Safe</span>
+                </span>
+                <span className="rounded-full bg-mint px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
+                  Live demo
+                </span>
+              </div>
+              <div className="absolute inset-x-0 bottom-0 top-[45px] px-3 py-3">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={STAGES[stage].key}
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -14 }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    className="h-full"
+                  >
+                    <StageScreen stage={STAGES[stage].key} />
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
           </div>
-          <div className="absolute inset-x-0 bottom-0 top-[45px] px-3 py-3">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={STAGES[stage].key}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -14 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="h-full"
-              >
-                <StageScreen stage={STAGES[stage].key} />
-              </motion.div>
-            </AnimatePresence>
+        </Z>
+        {/* Floating depth chips that hover above the screen */}
+        <Z depth={60} className="pointer-events-none absolute -right-9 top-16 hidden sm:block">
+          <div className="float-slow flex size-11 items-center justify-center rounded-2xl border border-line bg-white/95 text-brand-strong shadow-[0_18px_32px_-14px_rgba(16,27,43,0.45)]">
+            <MessageCircle className="size-5" />
           </div>
-        </div>
+        </Z>
+        <Z depth={60} className="pointer-events-none absolute -left-10 bottom-20 hidden sm:block">
+          <div className="float-slower flex size-11 items-center justify-center rounded-2xl border border-line bg-white/95 text-violet shadow-[0_18px_32px_-14px_rgba(16,27,43,0.45)]">
+            <ShieldCheck className="size-5" />
+          </div>
+        </Z>
       </div>
 
       <div className="flex items-center gap-2" role="tablist" aria-label="Demo stages">

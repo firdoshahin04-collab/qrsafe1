@@ -41,9 +41,9 @@ export default function Hero() {
   })
 
   const word = (i: number) => ({
-    initial: reduce ? (false as const) : ({ opacity: 0, y: '0.7em' } as const),
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.5, delay: reduce ? 0 : 0.12 + i * 0.05, ease: EASE_OUT },
+    initial: reduce ? (false as const) : ({ opacity: 0, y: '0.7em', rotateX: -72, z: -40 } as const),
+    animate: { opacity: 1, y: 0, rotateX: 0, z: 0 },
+    transition: { duration: 0.62, delay: reduce ? 0 : 0.12 + i * 0.06, ease: EASE_OUT },
   })
 
   return (
@@ -84,7 +84,8 @@ export default function Hero() {
 
             <motion.h1
               {...enter(0.08)}
-              className="font-display mt-6 max-w-xl text-[2.5rem] font-semibold leading-[1.05] tracking-tight break-words text-ink sm:text-6xl"
+              className="font-display text-3d mt-6 max-w-xl text-[2.5rem] font-semibold leading-[1.05] tracking-tight break-words text-ink sm:text-6xl"
+              style={{ perspective: 900, transformStyle: 'preserve-3d' }}
             >
               <span className="block">
                 {['Everything', 'connected.'].map((w, i) => (
@@ -121,7 +122,7 @@ export default function Hero() {
                 whileHover={reduce ? undefined : { scale: 1.045, y: -2 }}
                 whileTap={reduce ? undefined : { scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-                className="group inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-6 text-sm font-semibold text-white glow-brand transition-shadow hover:shadow-[0_22px_54px_-14px_rgba(18,184,166,0.75)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="btn-3d group inline-flex h-12 min-w-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-6 text-sm font-semibold text-white glow-brand transition-shadow hover:shadow-[0_22px_54px_-14px_rgba(18,184,166,0.75)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 {user ? (
                   <>

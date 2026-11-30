@@ -190,7 +190,7 @@ export default function Navbar() {
       {announcement && !bannerHidden && (
         <div
           role="status"
-          className="mx-auto mb-2 flex w-full max-w-7xl items-center gap-2.5 rounded-2xl border border-brand/30 bg-gradient-to-r from-brand via-brand-strong to-cyan px-3.5 py-2 text-white shadow-[0_10px_30px_-12px_rgba(18,184,166,0.55)]"
+          className="mx-auto mb-2 flex w-full max-w-7xl items-center gap-2.5 rounded-2xl border border-brand/30 bg-gradient-to-r from-brand via-brand-strong to-cyan px-3.5 py-2 text-white shadow-[0_10px_30px_-12px_rgba(18,184,166,0.55)] shimmer overflow-hidden"
         >
           <Megaphone className="size-4 shrink-0" aria-hidden="true" />
           <p className="min-w-0 flex-1 truncate text-xs font-semibold sm:text-[13px]">
@@ -214,7 +214,7 @@ export default function Navbar() {
         className={cn(
           'mx-auto flex w-full max-w-7xl items-center gap-2 rounded-2xl px-3 py-2 transition-all duration-300 sm:px-4',
           scrolled
-            ? 'surface-glass shadow-[0_14px_36px_-14px_rgba(16,27,43,0.28)]'
+            ? 'surface-glass shadow-[0_18px_44px_-16px_rgba(16,27,43,0.32)] ring-1 ring-white/60'
             : 'border border-transparent bg-transparent',
         )}
       >
@@ -294,7 +294,7 @@ export default function Navbar() {
                   it is the #1 action a brand-new visitor needs to reach. */}
               <Button
                 onClick={() => openAuth('register')}
-                className="inline-flex h-10 rounded-full bg-gradient-to-r from-brand to-brand-strong px-3.5 text-[13px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] sm:hidden"
+                className="btn-3d inline-flex h-10 rounded-full bg-gradient-to-r from-brand to-brand-strong px-3.5 text-[13px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] sm:hidden"
               >
                 <Sparkles className="size-3.5" />
                 Sign up
@@ -308,7 +308,7 @@ export default function Navbar() {
               </Button>
               <Button
                 onClick={() => openAuth('register')}
-                className="shimmer hidden h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] sm:inline-flex"
+                className="btn-3d shimmer hidden h-11 rounded-xl bg-gradient-to-r from-brand to-brand-strong px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(18,184,166,0.8)] sm:inline-flex"
               >
                 <Sparkles className="size-4" />
                 Create free account

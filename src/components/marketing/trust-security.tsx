@@ -9,7 +9,8 @@ import {
   ServerCog,
   type LucideIcon,
 } from 'lucide-react'
-import { Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
+import { useReducedMotion } from 'framer-motion'
+import { Reveal, Reveal3D, Tilt3D, Z } from '@/components/shared/reveal'
 import { cn } from '@/lib/utils'
 
 interface TrustItem {
@@ -61,11 +62,32 @@ const ITEMS: TrustItem[] = [
 ]
 
 export default function TrustSecurity() {
+  const reduce = useReducedMotion()
+
   return (
     <section id="security" className="nebula-night relative scroll-mt-24 overflow-hidden">
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <div className="float-slow absolute -top-24 right-10 h-72 w-72 rounded-full bg-violet/20 blur-3xl" />
         <div className="float-slower absolute bottom-0 left-10 h-72 w-72 rounded-full bg-brand/12 blur-3xl" />
+      </div>
+
+      {/* Saturn-style orbit rings floating behind the bento grid (desktop only) */}
+      <div
+        aria-hidden="true"
+        className="scene-deep pointer-events-none absolute inset-0 hidden lg:block"
+      >
+        <div
+          className={cn(
+            'absolute left-1/2 top-[46%] h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15',
+            !reduce && 'orbit-3d',
+          )}
+        />
+        <div
+          className={cn(
+            'absolute -right-44 top-24 h-[480px] w-[480px] rounded-full border border-dashed border-violet/25',
+            !reduce && 'orbit-3d orbit-3d-rev',
+          )}
+        />
       </div>
 
       <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
@@ -80,7 +102,7 @@ export default function TrustSecurity() {
               Trust &amp; security
             </span>
           </span>
-          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          <h2 className="font-display text-3d-night mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             Security you never have to think about.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-white/60">
@@ -92,42 +114,67 @@ export default function TrustSecurity() {
         <div className="mt-12 grid gap-4 md:grid-cols-6">
           {ITEMS.map((item, i) => (
             <Reveal key={item.title} delay={0.06 * i} className={item.span}>
-              <Tilt3D className="h-full rounded-2xl" max={6}>
-                <div
-                  className={cn(
-                    'group flex h-full rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-brand/40 hover:bg-white/[0.07] hover:shadow-[0_20px_44px_-20px_rgba(18,184,166,0.4)]',
-                    item.large && 'gap-5 sm:flex-row sm:items-start',
-                  )}
-                >
-                  <span
+              <div
+                className={cn(
+                  'h-full',
+                  item.large &&
+                    'conic-frame rounded-2xl p-[1.5px] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_44px_-20px_rgba(18,184,166,0.4)]',
+                )}
+                style={
+                  item.large
+                    ? { ['--conic-frame-bg' as string]: '#111b2b' }
+                    : undefined
+                }
+              >
+                {item.large && (
+                  <div
+                    aria-hidden="true"
+                    className="conic-frame-bg rounded-[calc(1rem-1.5px)]"
+                  />
+                )}
+                <Tilt3D className="h-full rounded-2xl" max={7} lift={14}>
+                  <div
                     className={cn(
-                      'flex shrink-0 items-center justify-center rounded-xl transition-all duration-300 group-hover:rotate-6 group-hover:scale-110',
-                      item.accent,
-                      item.large ? 'h-12 w-12' : 'h-10 w-10',
+                      'group flex h-full transform-3d rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition-all duration-300 hover:border-brand/40 hover:bg-white/[0.07]',
+                      !item.large &&
+                        'hover:-translate-y-1 hover:shadow-[0_20px_44px_-20px_rgba(18,184,166,0.4)]',
+                      item.large && 'gap-5 sm:flex-row sm:items-start',
                     )}
                   >
-                    <item.icon className={item.large ? 'size-6' : 'size-5'} />
-                  </span>
-                  <div className={cn(item.large && 'sm:mt-1')}>
-                    <h3
-                      className={cn(
-                        'font-display font-semibold tracking-tight text-white',
-                        item.large ? 'text-xl' : 'text-base',
-                      )}
-                    >
-                      {item.title}
-                    </h3>
-                    <p
-                      className={cn(
-                        'mt-2 leading-relaxed text-white/55',
-                        item.large ? 'max-w-md text-sm' : 'text-[13px]',
-                      )}
-                    >
-                      {item.text}
-                    </p>
+                    <Z depth={46} className="shrink-0">
+                      <span
+                        className={cn(
+                          'flex shrink-0 items-center justify-center rounded-xl transition-all duration-300 group-hover:rotate-6 group-hover:scale-110',
+                          item.accent,
+                          item.large ? 'h-12 w-12' : 'h-10 w-10',
+                        )}
+                      >
+                        <item.icon className={item.large ? 'size-6' : 'size-5'} />
+                      </span>
+                    </Z>
+                    <div className={cn(item.large && 'sm:mt-1')}>
+                      <Z depth={26}>
+                        <h3
+                          className={cn(
+                            'font-display font-semibold tracking-tight text-white',
+                            item.large ? 'text-xl' : 'text-base',
+                          )}
+                        >
+                          {item.title}
+                        </h3>
+                      </Z>
+                      <p
+                        className={cn(
+                          'mt-2 leading-relaxed text-white/55',
+                          item.large ? 'max-w-md text-sm' : 'text-[13px]',
+                        )}
+                      >
+                        {item.text}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </Tilt3D>
+                </Tilt3D>
+              </div>
             </Reveal>
           ))}
         </div>

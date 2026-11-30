@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
-import { Reveal, Reveal3D } from '@/components/shared/reveal'
+import { Reveal, Reveal3D, Tilt3D, Z } from '@/components/shared/reveal'
 
 type FieldKey = 'displayName' | 'category' | 'phone' | 'address' | 'medical'
 
@@ -147,7 +147,7 @@ export default function PrivacyDemo() {
           <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             Privacy controls
           </span>
-          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          <h2 className="text-3d font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             Your identity. <span className="text-aurora">Your rules.</span>
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
@@ -278,12 +278,19 @@ export default function PrivacyDemo() {
 
           {/* Finder preview */}
           <Reveal delay={0.1}>
-            <div className="mx-auto w-full max-w-sm">
-              <p className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
-                What a finder sees - updates live
-              </p>
-              <div className="rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.3)]">
-                <div className="overflow-hidden rounded-[2.15rem] bg-white">
+            <Tilt3D max={9} lift={16} className="mx-auto w-full max-w-sm">
+              <div className="ground-shadow relative pb-2 [transform-style:preserve-3d]">
+                {/* Accent orbit ring behind the mock (desktop only) */}
+                <div
+                  aria-hidden="true"
+                  className="orbit-3d pointer-events-none absolute -right-14 top-24 hidden h-72 w-72 rounded-full border-2 border-violet/25 lg:block"
+                />
+                <p className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
+                  What a finder sees - updates live
+                </p>
+                <div className="relative rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.3)] [transform-style:preserve-3d]">
+                  <Z depth={34}>
+                    <div className="overflow-hidden rounded-[2.15rem] bg-white">
                   <div className="flex items-center gap-2 bg-secondary px-4 py-2.5">
                     <Lock className="size-3.5 text-good" />
                     <span className="text-[11px] font-medium text-ink-soft">
@@ -380,9 +387,31 @@ export default function PrivacyDemo() {
                       </span>
                     </div>
                   </div>
+                    </div>
+                  </Z>
                 </div>
+
+                {/* Floating chips pop above the screen in 3D */}
+                <Z depth={60} className="pointer-events-none absolute -right-5 top-24 hidden sm:block">
+                  <div
+                    aria-hidden="true"
+                    className="float-slow flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-[10px] font-semibold text-ink shadow-[0_14px_30px_-14px_rgba(16,27,43,0.5)]"
+                  >
+                    <ShieldCheck className="size-3.5 text-good" />
+                    Server-side redaction
+                  </div>
+                </Z>
+                <Z depth={60} className="pointer-events-none absolute -left-6 bottom-24 hidden sm:block">
+                  <div
+                    aria-hidden="true"
+                    className="float-slower flex items-center gap-1.5 rounded-full border border-brand/30 bg-mint px-3 py-1.5 text-[10px] font-semibold text-brand-strong shadow-[0_14px_30px_-14px_rgba(18,184,166,0.5)]"
+                  >
+                    <Lock className="size-3.5" />
+                    Live preview
+                  </div>
+                </Z>
               </div>
-            </div>
+            </Tilt3D>
           </Reveal>
         </div>
 

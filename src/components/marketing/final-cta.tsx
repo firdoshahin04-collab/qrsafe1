@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { useAppStore } from '@/store/app-store'
-import { Reveal, Reveal3D } from '@/components/shared/reveal'
+import { Reveal, Reveal3D, Scroll3DRotate, Z } from '@/components/shared/reveal'
 import { QrPattern } from '@/components/shared/qr-pattern'
 
 export default function FinalCta() {
@@ -17,7 +17,15 @@ export default function FinalCta() {
     <section className="hero-mesh relative overflow-hidden">
       <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 lg:py-28">
-        <Reveal>
+        {/* Saturn-style orbit rings sweeping behind the panel */}
+        <div
+          aria-hidden="true"
+          className="scene-mid pointer-events-none absolute inset-0 hidden lg:block"
+        >
+          <div className="orbit-3d absolute -left-16 top-10 h-72 w-72 rounded-full border-2 border-brand/30" />
+          <div className="orbit-3d-rev absolute -right-20 bottom-8 h-96 w-96 rounded-full border-2 border-violet/25" />
+        </div>
+        <Scroll3DRotate from={9}>
           {/* Deep-space nebula panel framed by a rotating conic gradient */}
           <div className="conic-frame rounded-[2.5rem] p-[1.5px] shadow-[0_48px_100px_-44px_rgba(124,92,255,0.5)]">
             <div className="conic-frame-bg rounded-[calc(2.5rem-1.5px)]" style={{ ['--conic-frame-bg' as string]: '#0d1421' }} />
@@ -30,22 +38,32 @@ export default function FinalCta() {
 
             <div className="relative flex flex-col items-center">
               <Reveal3D>
-                <div className="float-slow relative mx-auto w-fit -rotate-6">
-                  <div className="rounded-2xl border border-line bg-white p-3.5 shadow-[0_28px_56px_-24px_rgba(16,27,43,0.4)]">
-                    <QrPattern seed="qrsafe-identity" className="h-24 w-24 rounded-lg" />
-                    <div className="mt-2 flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-brand" />
-                      <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink">
-                        QRSafe
-                      </span>
-                    </div>
+                <div className="float-slow relative mx-auto w-fit -rotate-6 [transform-style:preserve-3d]">
+                  <div className="sway-3d relative">
+                    <Z depth={40}>
+                      <div className="conic-frame rounded-2xl p-[1.5px] shadow-[0_28px_56px_-24px_rgba(16,27,43,0.4)]">
+                        <div
+                          className="conic-frame-bg rounded-[calc(1rem-1.5px)]"
+                          style={{ ['--conic-frame-bg' as string]: '#ffffff' }}
+                        />
+                        <div className="relative rounded-[calc(1rem-1.5px)] bg-white p-3.5">
+                          <QrPattern seed="qrsafe-identity" className="h-24 w-24 rounded-lg" />
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-brand" />
+                            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink">
+                              QRSafe
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </Z>
+                    <div className="ping-ring absolute inset-0 rounded-2xl border-2 border-brand/30" />
                   </div>
-                  <div className="ping-ring absolute inset-0 rounded-2xl border-2 border-brand/30" />
                 </div>
               </Reveal3D>
 
               <Reveal delay={0.08}>
-                <h2 className="font-display mt-10 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
+                <h2 className="text-3d-night font-display mt-10 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
                   Make every connection{' '}
                   <span className="text-aurora">more meaningful.</span>
                 </h2>
@@ -66,7 +84,7 @@ export default function FinalCta() {
                 >
                   <Button
                     onClick={() => (user ? openDashboard('qrs') : openAuth('register'))}
-                    className="group h-12 min-w-[44px] rounded-xl bg-gradient-to-r from-brand via-brand-strong to-cyan px-8 text-base font-semibold text-white glow-brand hover:brightness-105"
+                    className="btn-3d group h-12 min-w-[44px] rounded-xl bg-gradient-to-r from-brand via-brand-strong to-cyan px-8 text-base font-semibold text-white glow-brand hover:brightness-105"
                   >
                     {user ? 'Create a New QR Identity' : 'Create Your Free Identity'}
                     <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -79,7 +97,7 @@ export default function FinalCta() {
             </div>
             </div>
           </div>
-        </Reveal>
+        </Scroll3DRotate>
       </div>
     </section>
   )

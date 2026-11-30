@@ -21,7 +21,7 @@ import {
   UserRoundPlus,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Reveal, Reveal3D } from '@/components/shared/reveal'
+import { Reveal, Reveal3D, Z } from '@/components/shared/reveal'
 
 interface Step {
   n: string
@@ -74,7 +74,7 @@ export default function HowItWorks() {
           <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             How it works
           </span>
-          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          <h2 className="font-display text-3d mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             From lost to found, in six calm steps.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft">
@@ -139,7 +139,7 @@ function StickyStory() {
 
   return (
     <div ref={ref} className="relative h-[300vh]">
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
+      <div className="scene-deep sticky top-0 flex h-screen items-center overflow-hidden">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
           {/* Left: crossfading step copy */}
           <div>
@@ -173,32 +173,34 @@ function StickyStory() {
           </div>
 
           {/* Right: the phone stays while screens swap */}
-          <div className="flex justify-center">
-            <div className="w-[260px] rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.35)]">
-              <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-background">
-                <div className="flex items-center justify-between border-b border-line bg-white px-4 py-2.5">
-                  <span className="text-xs font-bold tracking-tight text-ink">
-                    QR<span className="text-brand">Safe</span>
-                  </span>
-                  <span className="text-[10px] font-medium text-ink-soft">Secure preview</span>
-                </div>
-                <div className="absolute inset-x-0 bottom-0 top-[45px]">
-                  {STEPS.map((_, i) => {
-                    const Icon = STEP_ICONS[i]
-                    return (
-                      <StepLayer
-                        key={i}
-                        index={i}
-                        count={STEPS.length}
-                        progress={scrollYProgress}
-                      >
-                        <PhoneStepScreen index={i} icon={Icon} />
-                      </StepLayer>
-                    )
-                  })}
+          <div className="scene-mid flex justify-center">
+            <Z depth={44}>
+              <div className="ground-shadow w-[260px] rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.35)]">
+                <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-background">
+                  <div className="flex items-center justify-between border-b border-line bg-white px-4 py-2.5">
+                    <span className="text-xs font-bold tracking-tight text-ink">
+                      QR<span className="text-brand">Safe</span>
+                    </span>
+                    <span className="text-[10px] font-medium text-ink-soft">Secure preview</span>
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 top-[45px]">
+                    {STEPS.map((_, i) => {
+                      const Icon = STEP_ICONS[i]
+                      return (
+                        <StepLayer
+                          key={i}
+                          index={i}
+                          count={STEPS.length}
+                          progress={scrollYProgress}
+                        >
+                          <PhoneStepScreen index={i} icon={Icon} />
+                        </StepLayer>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
+            </Z>
           </div>
         </div>
       </div>

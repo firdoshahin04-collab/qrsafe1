@@ -115,6 +115,12 @@ export default function Footer() {
         className="scroll-progress absolute inset-x-0 -top-px h-[3px] w-full"
       />
 
+      {/* Soft brand/violet wash rising from the top edge */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-brand/[0.06] via-violet/[0.03] to-transparent"
+      />
+
       {/* Context-aware closing CTA strip */}
       <div className="border-b border-line bg-gradient-to-r from-mint/70 via-white to-cyan/15">
         <motion.div
@@ -156,7 +162,7 @@ export default function Footer() {
       <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <div className="flex items-center gap-2">
+            <div className="flex w-fit items-center gap-2 transition-transform duration-300 hover:-translate-y-0.5">
               <BrandMark className="h-7 w-7 text-ink" />
               <span className="font-display text-lg font-semibold tracking-tight text-ink">
                 QR<span className="text-brand">Safe</span>
