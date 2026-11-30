@@ -53,7 +53,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/shared/empty-state'
 import { useApi } from '@/lib/use-api'
 import { useAppStore, type CartLine } from '@/store/app-store'
-import { Reveal, Reveal3D, Tilt3D, Z } from '@/components/shared/reveal'
+import { Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { cn } from '@/lib/utils'
 
 interface DetailField {
@@ -211,15 +211,6 @@ function ProductImage({
     >
       {/* Faint blueprint grid so tiles read as engineered, not empty */}
       <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
-      {/* Floating 3D accents so the illustrated tiles feel alive */}
-      <span
-        aria-hidden="true"
-        className="float-slow pointer-events-none absolute right-3.5 top-3.5 size-2 rounded-full bg-brand/40"
-      />
-      <span
-        aria-hidden="true"
-        className="sway-3d pointer-events-none absolute bottom-4 left-4 size-7 rounded-lg border border-white/70 bg-white/40"
-      />
       <span
         className={cn(
           'relative flex size-20 items-center justify-center rounded-2xl bg-white ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-105',
@@ -238,36 +229,20 @@ function ProductImage({
   )
 }
 
-function PriceBlock({
-  product,
-  size = 'md',
-  tone = 'light',
-}: {
-  product: Product
-  size?: 'md' | 'lg'
-  /** Visual tone only: dark = on night cards, light = inside the white dialog. */
-  tone?: 'dark' | 'light'
-}) {
+function PriceBlock({ product, size = 'md' }: { product: Product; size?: 'md' | 'lg' }) {
   const pct = discountPct(product)
   return (
     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <span
         className={cn(
-          'font-display font-bold tracking-tight',
-          tone === 'dark' ? 'text-white' : 'text-ink',
+          'font-display font-bold tracking-tight text-ink',
           size === 'lg' ? 'text-2xl' : 'text-lg',
         )}
       >
         {inr(product.price)}
       </span>
       {product.compareAt && product.compareAt > product.price && (
-        <span
-          className={cn(
-            'line-through',
-            tone === 'dark' ? 'text-white/60' : 'text-ink-soft',
-            size === 'lg' ? 'text-sm' : 'text-xs',
-          )}
-        >
+        <span className={cn('text-ink-soft line-through', size === 'lg' ? 'text-sm' : 'text-xs')}>
           {inr(product.compareAt)}
         </span>
       )}
@@ -323,17 +298,17 @@ export default function ProductEcosystem() {
   }, [products, filter])
 
   return (
-    <section id="products" className="scene-mid night-section-alt scroll-mt-24">
+    <section id="products" className="aurora-mesh scroll-mt-24 bg-secondary/40">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="max-w-2xl">
-          <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand/15 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
+          <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             QRSafe Store
           </span>
-          <h2 className="font-display text-3d-night mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            <span className="text-white">Everything you carry,</span>{' '}
+          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">
+            <span className="text-ink">Everything you carry,</span>{' '}
             <span className="text-gradient-teal">protected.</span>
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-white/60">
+          <p className="mt-4 text-base leading-relaxed text-ink-soft">
             Physical QR tags paired with digital privacy controls. Pick a product,
             customise it, and check out in minutes - every order ships with access
             to the full QRSafe platform.
@@ -341,17 +316,17 @@ export default function ProductEcosystem() {
         </Reveal3D>
 
         <Reveal delay={0.08} className="mt-6">
-          <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-white/10 bg-white/[0.06] px-4 py-2.5 text-xs font-medium text-white/60">
+          <div className="inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full border border-line bg-white px-4 py-2.5 text-xs font-medium text-ink-soft">
             <span className="inline-flex items-center gap-1.5">
               <Package className="size-3.5 text-brand-strong" />
               {products.length} products
             </span>
-            <span className="h-1 w-1 rounded-full bg-white/20" aria-hidden="true" />
+            <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
               <Star className="size-3.5 fill-warn text-warn" />
               4.8 loved by families
             </span>
-            <span className="h-1 w-1 rounded-full bg-white/20" aria-hidden="true" />
+            <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
               <Truck className="size-3.5 text-brand-strong" />
               Ships across India
@@ -370,7 +345,7 @@ export default function ProductEcosystem() {
                 'inline-flex h-10 items-center rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                 filter === f.key
                   ? 'border-brand bg-brand text-white shadow-[0_10px_22px_-12px_rgba(18,184,166,0.9)]'
-                  : 'border-white/10 bg-white/[0.06] text-white/70 hover:border-brand/40 hover:text-white',
+                  : 'border-line bg-white text-ink-soft hover:border-brand/40 hover:text-ink',
               )}
             >
               {f.label}
@@ -441,13 +416,13 @@ function LoadingGrid() {
       {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}
-          className="night-card min-h-[300px] rounded-2xl"
+          className="min-h-[300px] rounded-2xl border border-line bg-white"
         >
-          <div className="shimmer m-3 aspect-square rounded-xl bg-gradient-to-br from-white/[0.06] via-brand/10 to-brand/20" />
+          <div className="shimmer m-3 aspect-square rounded-xl bg-gradient-to-br from-white via-brand/10 to-brand/20" />
           <div className="space-y-2 px-4 pb-4">
-            <div className="shimmer h-3 w-1/3 rounded bg-white/[0.06]" />
-            <div className="shimmer h-3.5 w-3/4 rounded bg-white/[0.06]" />
-            <div className="shimmer h-3 w-1/2 rounded bg-white/[0.06]" />
+            <div className="shimmer h-3 w-1/3 rounded bg-secondary" />
+            <div className="shimmer h-3.5 w-3/4 rounded bg-secondary" />
+            <div className="shimmer h-3 w-1/2 rounded bg-secondary" />
           </div>
         </div>
       ))}
@@ -469,15 +444,10 @@ function ProductCard({
   const outOfStock = product.stock <= 0
   const features = Array.isArray(product.features) ? product.features : []
 
-  const card = (
-    <article
-      className={cn(
-        'night-card group relative flex h-full flex-col rounded-2xl [transform-style:preserve-3d]',
-        bestseller ? 'border-transparent' : 'card-lift border-white/10',
-      )}
-    >
-      <div className="p-3 pb-0 [transform-style:preserve-3d]">
-        <Z depth={36} className="pointer-events-none">
+  return (
+    <Tilt3D className="h-full rounded-2xl" max={7}>
+      <article className="card-lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white">
+        <div className="p-3 pb-0">
           <div className="relative overflow-hidden rounded-xl border border-line bg-secondary">
             <ProductImage product={product} />
             {bestseller && (
@@ -493,17 +463,16 @@ function ProductCard({
               </div>
             )}
           </div>
-        </Z>
-      </div>
+        </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-4 [transform-style:preserve-3d]">
+      <div className="flex flex-1 flex-col gap-2 p-4">
         <CategoryTag category={product.category} />
-        <h3 className="font-display line-clamp-2 text-sm font-semibold leading-snug tracking-tight text-white">
+        <h3 className="font-display line-clamp-2 text-sm font-semibold leading-snug tracking-tight text-ink">
           {product.name}
         </h3>
         <ul className="space-y-1">
           {features.slice(0, 2).map((f) => (
-            <li key={f} className="flex items-start gap-1.5 text-xs text-white/60">
+            <li key={f} className="flex items-start gap-1.5 text-xs text-ink-soft">
               <Check className="mt-0.5 size-3 shrink-0 text-good" />
               <span className="line-clamp-1">{f}</span>
             </li>
@@ -516,26 +485,24 @@ function ProductCard({
             </span>
           )}
           {product.includesQrs > 1 && (
-            <span className="text-[11px] text-white/60">
+            <span className="text-[11px] text-ink-soft">
               Includes {product.includesQrs} QR tags
             </span>
           )}
         </div>
-        <div className="mt-auto flex items-end justify-between gap-2 border-t border-white/10 pt-3 [transform-style:preserve-3d]">
-          <PriceBlock product={product} tone="dark" />
-          <Z depth={58} className="pointer-events-none shrink-0">
-            <span
-              className="flex size-8 items-center justify-center rounded-full bg-brand/15 text-brand transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            >
-              <ArrowRight className="size-4" />
-            </span>
-          </Z>
+        <div className="mt-auto flex items-end justify-between gap-2 border-t border-line pt-3">
+          <PriceBlock product={product} />
+          <span
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-mint text-brand-strong transition-transform group-hover:translate-x-0.5"
+            aria-hidden="true"
+          >
+            <ArrowRight className="size-4" />
+          </span>
         </div>
       </div>
 
       {!commerceEnabled && (
-        <span className="pointer-events-none absolute bottom-3 left-4 z-10 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
+        <span className="pointer-events-none absolute bottom-3 left-4 z-10 rounded-full bg-night/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
           Store paused
         </span>
       )}
@@ -549,22 +516,7 @@ function ProductCard({
           {product.name} - view details{!commerceEnabled ? ' (store paused)' : ''}
         </span>
       </button>
-    </article>
-  )
-
-  return (
-    <Tilt3D className="h-full rounded-2xl" max={7} lift={14}>
-      {bestseller ? (
-        <div
-          className="conic-frame h-full rounded-2xl p-[1.5px]"
-          style={{ '--conic-frame-bg': '#0d1421' } as React.CSSProperties}
-        >
-          <div className="conic-frame-bg" aria-hidden="true" />
-          {card}
-        </div>
-      ) : (
-        card
-      )}
+      </article>
     </Tilt3D>
   )
 }

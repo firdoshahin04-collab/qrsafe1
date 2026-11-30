@@ -1,8 +1,7 @@
 'use client'
 
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion'
-import { useRef, useState, type ReactNode } from 'react'
-import { cn } from '@/lib/utils'
+import { useRef, type ReactNode } from 'react'
 
 export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -71,32 +70,27 @@ export function Reveal3D({
 /**
  * Mouse-driven 3D tilt with a moving glare highlight. Perfect for product
  * cards and feature tiles. Springs back to flat on pointer leave.
- * `lift` raises the card towards the viewer (translateZ) while tilting.
  */
 export function Tilt3D({
   children,
   className,
   max = 9,
   glare = true,
-  lift = 0,
 }: {
   children: ReactNode
   className?: string
   max?: number
   glare?: boolean
-  lift?: number
 }) {
   const reduce = useReducedMotion()
   const rx = useMotionValue(0)
   const ry = useMotionValue(0)
-  const gz = useMotionValue(0)
   const gx = useMotionValue(50)
   const gy = useMotionValue(50)
   const glareOpacity = useMotionValue(0)
   const spring = { stiffness: 260, damping: 22, mass: 0.6 }
   const srx = useSpring(rx, spring)
   const sry = useSpring(ry, spring)
-  const sgz = useSpring(gz, spring)
   const glareBg = useMotionTemplate`radial-gradient(28rem 28rem at ${gx}% ${gy}%, rgba(255,255,255,0.4), transparent 55%)`
 
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -106,7 +100,6 @@ export function Tilt3D({
     const py = (e.clientY - rect.top) / rect.height
     ry.set((px - 0.5) * 2 * max)
     rx.set(-(py - 0.5) * 2 * max)
-    if (lift) gz.set(lift)
     gx.set(px * 100)
     gy.set(py * 100)
     glareOpacity.set(0.55)
@@ -114,7 +107,6 @@ export function Tilt3D({
   const onLeave = () => {
     rx.set(0)
     ry.set(0)
-    gz.set(0)
     glareOpacity.set(0)
   }
 
@@ -125,13 +117,7 @@ export function Tilt3D({
       <motion.div
         onPointerMove={onMove}
         onPointerLeave={onLeave}
-        style={{
-          rotateX: srx,
-          rotateY: sry,
-          z: lift ? sgz : 0,
-          transformStyle: 'preserve-3d',
-          willChange: 'transform',
-        }}
+        style={{ rotateX: srx, rotateY: sry, transformStyle: 'preserve-3d', willChange: 'transform' }}
         className="relative h-full rounded-[inherit]"
       >
         {children}
@@ -142,134 +128,6 @@ export function Tilt3D({
             style={{ background: glareBg, opacity: glareOpacity }}
           />
         )}
-      </motion.div>
-    </div>
-  )
-}
-
-/**
- * Depth layer: pushes its content towards the viewer inside a Tilt3D /
- * Reveal3D parent so tilts reveal real parallax between layers.
- */
-export function Z({
-  children,
-  depth = 30,
-  className,
-}: {
-  children: ReactNode
-  depth?: number
-  className?: string
-}) {
-  const reduce = useReducedMotion()
-  if (reduce) return <div className={className}>{children}</div>
-  return (
-    <div className={className} style={{ transform: `translateZ(${depth}px)`, transformStyle: 'preserve-3d' }}>
-      {children}
-    </div>
-  )
-}
-
-/**
- * 3D flip card: flips to reveal the back face on hover / focus.
- * Keyboard accessible - back becomes visible on focus-within too.
- */
-export function Flip3D({
-  front,
-  back,
-  className,
-  height = 'h-56',
-}: {
-  front: ReactNode
-  back: ReactNode
-  className?: string
-  height?: string
-}) {
-  const reduce = useReducedMotion()
-  const [flipped, setFlipped] = useState(false)
-
-  if (reduce) {
-    return (
-      <div className={cn('relative', height, className)}>
-        {front}
-      </div>
-    )
-  }
-
-  return (
-    <div
-      className={cn('group relative select-none', height, className)}
-      style={{ perspective: 1200 }}
-      tabIndex={0}
-      role="group"
-      aria-label="Flip for details"
-      onPointerEnter={() => setFlipped(true)}
-      onPointerLeave={() => setFlipped(false)}
-      onFocus={() => setFlipped(true)}
-      onBlur={() => setFlipped(false)}
-      onClick={() => setFlipped((f) => !f)}
-    >
-      <motion.div
-        className="relative h-full w-full"
-        style={{ transformStyle: 'preserve-3d' }}
-        animate={{ rotateY: flipped ? 180 : 0 }}
-        transition={{ duration: 0.6, ease: EASE_OUT }}
-      >
-        <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
-          {front}
-        </div>
-        <div
-          className="absolute inset-0"
-          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
-        >
-          {back}
-        </div>
-      </motion.div>
-    </div>
-  )
-}
-
-/**
- * Scroll-linked 3D rotation for large panels: a gentle rotateX settle as
- * the block scrolls through the viewport (coverflow / billboard feel).
- */
-export function Scroll3DRotate({
-  children,
-  className,
-  from = 10,
-  maxRotate = 7,
-}: {
-  children: ReactNode
-  className?: string
-  from?: number
-  maxRotate?: number
-}) {
-  const reduce = useReducedMotion()
-  const ref = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start end', 'center center'],
-  })
-  const rotateX = useSpring(useTransform(scrollYProgress, [0, 1], [from, 0]), {
-    stiffness: 120,
-    damping: 22,
-  })
-  const opacity = useTransform(scrollYProgress, [0, 0.35], [0.35, 1])
-
-  return (
-    <div ref={ref} className={cn('scene-mid', className)}>
-      <motion.div
-        style={
-          reduce
-            ? undefined
-            : {
-                rotateX,
-                opacity,
-                transformStyle: 'preserve-3d',
-                willChange: 'transform, opacity',
-              }
-        }
-      >
-        {children}
       </motion.div>
     </div>
   )

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
-import { Reveal, Reveal3D, Tilt3D, Z } from '@/components/shared/reveal'
+import { Reveal, Reveal3D } from '@/components/shared/reveal'
 
 type FieldKey = 'displayName' | 'category' | 'phone' | 'address' | 'medical'
 
@@ -141,16 +141,16 @@ export default function PrivacyDemo() {
   const sensitiveOn = FIELDS.filter((f) => f.sensitive && fields[f.key])
 
   return (
-    <section id="privacy" className="night-section-alt scroll-mt-24">
+    <section id="privacy" className="aurora-mesh scroll-mt-24">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand/15 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
+          <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             Privacy controls
           </span>
-          <h2 className="text-3d-night font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             Your identity. <span className="text-aurora">Your rules.</span>
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-white/60">
+          <p className="mt-4 text-base leading-relaxed text-ink-soft">
             Try it now - flip the switches and watch exactly what a stranger
             would see when they scan your QR.
           </p>
@@ -166,39 +166,39 @@ export default function PrivacyDemo() {
                 className="pointer-events-none absolute -inset-4 rounded-[2.4rem] bg-gradient-to-br from-brand/15 via-cyan/10 to-transparent opacity-80 blur-2xl"
               />
               {/* Gradient border ring */}
-              <div className="relative rounded-[calc(1.5rem+2px)] bg-gradient-to-br from-brand/55 via-cyan/35 to-white/10 p-[2px] shadow-[0_24px_70px_-34px_rgba(0,0,0,0.7)]">
-                <div className="night-card rounded-3xl p-6 sm:p-8">
+              <div className="relative rounded-[calc(1.5rem+2px)] bg-gradient-to-br from-brand/55 via-cyan/35 to-line p-[2px] shadow-[0_24px_70px_-34px_rgba(18,184,166,0.5)]">
+                <div className="rounded-3xl border border-line/60 bg-white p-6 sm:p-8">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand/15 text-sm font-bold text-brand">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-sm font-bold text-brand-strong">
                   AS
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white">Aarav Sharma</p>
-                  <p className="text-xs text-white/60">Office Backpack - QR-7F3K</p>
+                  <p className="text-sm font-semibold text-ink">Aarav Sharma</p>
+                  <p className="text-xs text-ink-soft">Office Backpack - QR-7F3K</p>
                 </div>
-                <span className="ml-auto rounded-full bg-white/[0.06] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white/70">
+                <span className="ml-auto rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-accent-foreground">
                   Owner
                 </span>
               </div>
 
-              <div className="mt-6 divide-y divide-white/10">
+              <div className="mt-6 divide-y divide-line">
                 {FIELDS.map((field) => {
                   const on = fields[field.key]
                   return (
                     <div
                       key={field.key}
-                      className="-mx-3 flex items-center gap-4 rounded-xl px-3 py-4 transition-colors duration-300 hover:bg-white/[0.04]"
+                      className="-mx-3 flex items-center gap-4 rounded-xl px-3 py-4 transition-colors duration-300 hover:bg-mint/30"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-semibold text-white">{field.label}</p>
+                          <p className="text-sm font-semibold text-ink">{field.label}</p>
                           {field.hiddenByDefault && !on && (
-                            <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-white/50">
+                            <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-ink-soft">
                               Hidden by default
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-xs leading-relaxed text-white/55">{field.hint}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-ink-soft">{field.hint}</p>
                       </div>
                       <Switch
                         checked={on}
@@ -222,7 +222,7 @@ export default function PrivacyDemo() {
                   >
                     <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-warn/50 bg-warn/10 px-3.5 py-3">
                       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" />
-                      <p className="text-xs font-medium leading-relaxed text-white/90">
+                      <p className="text-xs font-medium leading-relaxed text-ink">
                         {sensitiveOn.map((f) => f.label).join(' and ')}{' '}
                         will be visible to anyone who scans.
                       </p>
@@ -231,8 +231,8 @@ export default function PrivacyDemo() {
                 )}
               </AnimatePresence>
 
-              <div className="mt-6 border-t border-white/10 pt-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
+              <div className="mt-6 border-t border-line pt-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
                   Privacy presets
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -246,7 +246,7 @@ export default function PrivacyDemo() {
                         'inline-flex h-10 items-center rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                         activePreset?.key === preset.key
                           ? 'border-brand bg-brand text-white'
-                          : 'border-white/10 bg-white/[0.06] text-white/70 hover:border-brand/40 hover:text-white',
+                          : 'border-line bg-white text-ink hover:border-brand/40',
                       )}
                     >
                       {preset.label}
@@ -261,7 +261,7 @@ export default function PrivacyDemo() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.25 }}
-                      className="mt-3 flex items-start gap-2 rounded-xl bg-white/[0.06] px-3.5 py-2.5 text-xs leading-relaxed text-white/80"
+                      className="mt-3 flex items-start gap-2 rounded-xl bg-secondary px-3.5 py-2.5 text-xs leading-relaxed text-ink"
                     >
                       <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-brand" />
                       <span>
@@ -278,19 +278,12 @@ export default function PrivacyDemo() {
 
           {/* Finder preview */}
           <Reveal delay={0.1}>
-            <Tilt3D max={9} lift={16} className="mx-auto w-full max-w-sm">
-              <div className="ground-shadow relative pb-2 [transform-style:preserve-3d]">
-                {/* Accent orbit ring behind the mock (desktop only) */}
-                <div
-                  aria-hidden="true"
-                  className="orbit-3d pointer-events-none absolute -right-14 top-24 hidden h-72 w-72 rounded-full border-2 border-violet/25 lg:block"
-                />
-                <p className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-white/60">
-                  What a finder sees - updates live
-                </p>
-                <div className="relative rounded-[2.5rem] border border-white/10 bg-gradient-to-b from-white/[0.08] to-white/[0.03] p-2 shadow-[0_40px_80px_-34px_rgba(0,0,0,0.7)] [transform-style:preserve-3d]">
-                  <Z depth={34}>
-                    <div className="overflow-hidden rounded-[2.15rem] bg-white">
+            <div className="mx-auto w-full max-w-sm">
+              <p className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
+                What a finder sees - updates live
+              </p>
+              <div className="rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.3)]">
+                <div className="overflow-hidden rounded-[2.15rem] bg-white">
                   <div className="flex items-center gap-2 bg-secondary px-4 py-2.5">
                     <Lock className="size-3.5 text-good" />
                     <span className="text-[11px] font-medium text-ink-soft">
@@ -387,40 +380,18 @@ export default function PrivacyDemo() {
                       </span>
                     </div>
                   </div>
-                    </div>
-                  </Z>
                 </div>
-
-                {/* Floating chips pop above the screen in 3D */}
-                <Z depth={60} className="pointer-events-none absolute -right-5 top-24 hidden sm:block">
-                  <div
-                    aria-hidden="true"
-                    className="float-slow night-glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold text-white shadow-[0_14px_30px_-14px_rgba(0,0,0,0.7)]"
-                  >
-                    <ShieldCheck className="size-3.5 text-good" />
-                    Server-side redaction
-                  </div>
-                </Z>
-                <Z depth={60} className="pointer-events-none absolute -left-6 bottom-24 hidden sm:block">
-                  <div
-                    aria-hidden="true"
-                    className="float-slower night-glass flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold text-white shadow-[0_14px_30px_-14px_rgba(0,0,0,0.7)]"
-                  >
-                    <Lock className="size-3.5 text-brand" />
-                    Live preview
-                  </div>
-                </Z>
               </div>
-            </Tilt3D>
+            </div>
           </Reveal>
         </div>
 
         <Reveal delay={0.15} className="mx-auto mt-12 max-w-3xl">
-          <div className="night-card flex items-start gap-3 rounded-2xl px-5 py-4">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-brand">
+          <div className="flex items-start gap-3 rounded-2xl border border-line bg-secondary/80 px-5 py-4">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand">
               <ServerCog className="size-4.5" />
             </span>
-            <p className="text-sm leading-relaxed text-white/80">
+            <p className="text-sm leading-relaxed text-ink">
               On QRSafe, hidden data is <span className="font-semibold">never sent</span> to the
               scanner&apos;s device - hiding is enforced on our servers, not in the
               browser.

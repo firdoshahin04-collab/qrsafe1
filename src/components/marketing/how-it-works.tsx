@@ -21,7 +21,7 @@ import {
   UserRoundPlus,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Reveal, Reveal3D, Z } from '@/components/shared/reveal'
+import { Reveal, Reveal3D } from '@/components/shared/reveal'
 
 interface Step {
   n: string
@@ -68,16 +68,16 @@ export default function HowItWorks() {
   const reduce = useReducedMotion()
 
   return (
-    <section id="how-it-works" className="night-section-alt scroll-mt-24">
+    <section id="how-it-works" className="aurora-mesh scroll-mt-24 bg-secondary/60">
       <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand/15 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
+          <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
             How it works
           </span>
-          <h2 className="font-display text-3d-night text-glow-white mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             From lost to found, in six calm steps.
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-white/60">
+          <p className="mt-4 text-base leading-relaxed text-ink-soft">
             One identity, one tag, one scan. Everything in between is designed to
             be obvious for the finder and private for you.
           </p>
@@ -139,7 +139,7 @@ function StickyStory() {
 
   return (
     <div ref={ref} className="relative h-[300vh]">
-      <div className="scene-deep sticky top-0 flex h-screen items-center overflow-hidden">
+      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
           {/* Left: crossfading step copy */}
           <div>
@@ -147,60 +147,58 @@ function StickyStory() {
               {STEPS.map((step, i) => (
                 <StepLayer key={step.n} index={i} count={STEPS.length} progress={scrollYProgress}>
                   <div className="flex flex-col gap-4">
-                    <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand font-display text-sm font-bold text-white shadow-[0_14px_28px_-10px_rgba(0,0,0,0.7)]">
+                    <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand font-display text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(18,184,166,0.8)]">
                       {step.n}
                     </span>
-                    <h3 className="font-display text-3xl font-semibold tracking-tight text-white">
+                    <h3 className="font-display text-3xl font-semibold tracking-tight text-ink">
                       {step.title}
                     </h3>
-                    <p className="max-w-md text-base leading-relaxed text-white/60">{step.copy}</p>
+                    <p className="max-w-md text-base leading-relaxed text-ink-soft">{step.copy}</p>
                   </div>
                 </StepLayer>
               ))}
             </div>
 
             <div className="mt-8 flex items-center gap-4" aria-hidden="true">
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
                 <motion.div
                   style={{ scaleX: progressScale }}
                   className="h-full w-full origin-left rounded-full bg-brand"
                 />
               </div>
-              <span className="font-display text-xs font-semibold tracking-wider text-white/60">
+              <span className="font-display text-xs font-semibold tracking-wider text-ink-soft">
                 {active + 1} / {STEPS.length}
               </span>
             </div>
           </div>
 
           {/* Right: the phone stays while screens swap */}
-          <div className="scene-mid flex justify-center">
-            <Z depth={44}>
-              <div className="ground-shadow w-[260px] rounded-[2.5rem] border border-white/10 bg-white/[0.06] p-2 shadow-[0_40px_80px_-34px_rgba(0,0,0,0.7)]">
-                <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-background">
-                  <div className="flex items-center justify-between border-b border-line bg-white px-4 py-2.5">
-                    <span className="text-xs font-bold tracking-tight text-ink">
-                      QR<span className="text-brand">Safe</span>
-                    </span>
-                    <span className="text-[10px] font-medium text-ink-soft">Secure preview</span>
-                  </div>
-                  <div className="absolute inset-x-0 bottom-0 top-[45px]">
-                    {STEPS.map((_, i) => {
-                      const Icon = STEP_ICONS[i]
-                      return (
-                        <StepLayer
-                          key={i}
-                          index={i}
-                          count={STEPS.length}
-                          progress={scrollYProgress}
-                        >
-                          <PhoneStepScreen index={i} icon={Icon} />
-                        </StepLayer>
-                      )
-                    })}
-                  </div>
+          <div className="flex justify-center">
+            <div className="w-[260px] rounded-[2.5rem] border border-line bg-gradient-to-b from-white to-secondary p-2 shadow-[0_40px_80px_-34px_rgba(16,27,43,0.35)]">
+              <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-background">
+                <div className="flex items-center justify-between border-b border-line bg-white px-4 py-2.5">
+                  <span className="text-xs font-bold tracking-tight text-ink">
+                    QR<span className="text-brand">Safe</span>
+                  </span>
+                  <span className="text-[10px] font-medium text-ink-soft">Secure preview</span>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 top-[45px]">
+                  {STEPS.map((_, i) => {
+                    const Icon = STEP_ICONS[i]
+                    return (
+                      <StepLayer
+                        key={i}
+                        index={i}
+                        count={STEPS.length}
+                        progress={scrollYProgress}
+                      >
+                        <PhoneStepScreen index={i} icon={Icon} />
+                      </StepLayer>
+                    )
+                  })}
                 </div>
               </div>
-            </Z>
+            </div>
           </div>
         </div>
       </div>
@@ -356,21 +354,21 @@ function MobileSteps({ className }: { className?: string }) {
             <li key={step.n}>
               <Reveal className="relative flex gap-4 pb-8 last:pb-0" delay={i * 0.05}>
                 <div className="flex flex-col items-center">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand/15 text-brand">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-mint text-brand-strong">
                     <Icon className="size-5" />
                   </span>
                   {i < STEPS.length - 1 && (
-                    <span className="mt-2 w-px flex-1 border-l border-dashed border-white/15" />
+                    <span className="mt-2 w-px flex-1 border-l border-dashed border-line" />
                   )}
                 </div>
                 <div className="pb-1 pt-1">
-                  <p className="text-xs font-semibold tracking-wider text-brand">
+                  <p className="text-xs font-semibold tracking-wider text-brand-strong">
                     STEP {step.n}
                   </p>
-                  <h3 className="font-display mt-1 text-lg font-semibold tracking-tight text-white">
+                  <h3 className="font-display mt-1 text-lg font-semibold tracking-tight text-ink">
                     {step.title}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-white/60">{step.copy}</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{step.copy}</p>
                 </div>
               </Reveal>
             </li>
