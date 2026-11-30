@@ -70,10 +70,10 @@ const CARDS: MemberCard[] = [
 ]
 
 const ACCENTS: Record<MemberCard['accent'], string> = {
-  mint: 'bg-gradient-to-br from-mint to-cyan/30 text-brand-strong',
-  warn: 'bg-gradient-to-br from-warn/25 to-warn/10 text-[#8a5a00]',
-  cyan: 'bg-gradient-to-br from-cyan/30 to-cyan/10 text-[#0b6c85]',
-  soft: 'bg-gradient-to-br from-accent to-mint text-accent-foreground',
+  mint: 'bg-brand/15 text-brand',
+  warn: 'bg-gold/15 text-gold',
+  cyan: 'bg-cyan/15 text-cyan',
+  soft: 'bg-violet/15 text-violet',
 }
 
 const CONNECTORS = [
@@ -105,7 +105,7 @@ export default function FamilySafety() {
   const reduce = useReducedMotion()
 
   return (
-    <section id="family-safety" className="aurora-mesh scroll-mt-24 bg-secondary/60">
+    <section id="family-safety" className="night-section-alt scroll-mt-24">
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:py-28">
         <Reveal>
           <Scroll3DRotate from={8}>
@@ -164,7 +164,7 @@ export default function FamilySafety() {
                       <Tilt3D className="h-full rounded-2xl" max={8} lift={12}>
                         <article
                           className={cn(
-                            'card-lift group rounded-2xl border border-line bg-white p-5 transition-transform',
+                            'card-lift night-card group rounded-2xl p-5 transition-transform',
                             card.rotate,
                             'lg:hover:rotate-0',
                           )}
@@ -179,10 +179,10 @@ export default function FamilySafety() {
                               <card.icon className="size-5" />
                             </span>
                             <div className="min-w-0">
-                              <h3 className="font-display text-base font-semibold tracking-tight text-ink">
+                              <h3 className="font-display text-base font-semibold tracking-tight text-white">
                                 {card.title}
                               </h3>
-                              <p className="truncate text-xs text-ink-soft">{card.subtitle}</p>
+                              <p className="truncate text-xs text-white/60">{card.subtitle}</p>
                             </div>
                           </div>
 
@@ -198,7 +198,7 @@ export default function FamilySafety() {
                           )}
 
                           {card.badge && (
-                            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground">
+                            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-violet/15 px-2.5 py-1 text-[11px] font-semibold text-violet">
                               <BadgeCheck className="size-3.5" />
                               {card.badge}
                             </p>
@@ -207,8 +207,8 @@ export default function FamilySafety() {
                           {card.restricted && (
                             <ul className="mt-3 space-y-1.5">
                               {card.restricted.map((r) => (
-                                <li key={r} className="flex items-center gap-2 text-xs text-ink-soft">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-danger-soft" />
+                                <li key={r} className="flex items-center gap-2 text-xs text-white/60">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-coral" />
                                   {r}
                                 </li>
                               ))}
@@ -219,7 +219,7 @@ export default function FamilySafety() {
                             {card.chips.map((chip) => (
                               <span
                                 key={chip}
-                                className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-ink"
+                                className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-white/80"
                               >
                                 {chip}
                               </span>
@@ -235,7 +235,7 @@ export default function FamilySafety() {
                 <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 transform-3d lg:block">
                   <div className={cn(!reduce && 'sway-3d')}>
                     <Z depth={50}>
-                      <div className="surface-glass float-slow flex h-16 w-16 items-center justify-center rounded-full shadow-[0_16px_36px_-14px_rgba(16,27,43,0.35)]">
+                      <div className="night-glass float-slow flex h-16 w-16 items-center justify-center rounded-full shadow-[0_16px_36px_-14px_rgba(0,0,0,0.7)]">
                         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white">
                           <ShieldCheck className="size-5" />
                         </span>
@@ -250,13 +250,13 @@ export default function FamilySafety() {
 
         <div>
           <Reveal3D>
-            <span className="inline-flex items-center rounded-full border border-brand/25 bg-mint px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-strong">
+            <span className="inline-flex items-center rounded-full border border-brand/25 bg-brand/15 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">
               Family safety
             </span>
-            <h2 className="font-display text-3d mt-5 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+            <h2 className="font-display text-3d-night text-glow-white mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
               Safety that fits every family member.
             </h2>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-ink-soft">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-white/60">
               One family dashboard, four very different needs. QRSafe adapts to
               each person - without ever weakening the privacy of the rest.
             </p>
@@ -266,14 +266,14 @@ export default function FamilySafety() {
             {BENEFITS.map((b, i) => (
               <Reveal key={b.title} delay={0.1 + i * 0.06}>
                 <div className="flex gap-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-gradient-to-br from-mint to-white text-brand">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/25 bg-brand/15 text-brand">
                     <b.icon className="size-4.5" />
                   </span>
                   <div>
-                    <h3 className="font-display text-base font-semibold tracking-tight text-ink">
+                    <h3 className="font-display text-base font-semibold tracking-tight text-white">
                       {b.title}
                     </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{b.text}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-white/60">{b.text}</p>
                   </div>
                 </div>
               </Reveal>

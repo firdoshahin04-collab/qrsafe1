@@ -108,7 +108,7 @@ export default function Footer() {
   const openDashboard = useAppStore((s) => s.openDashboard)
 
   return (
-    <footer className="relative mt-auto border-t border-line bg-white">
+    <footer className="relative mt-auto border-t border-white/10 bg-black/20">
       {/* Vibrant animated gradient hairline on the top edge */}
       <div
         aria-hidden="true"
@@ -122,7 +122,7 @@ export default function Footer() {
       />
 
       {/* Context-aware closing CTA strip */}
-      <div className="border-b border-line bg-gradient-to-r from-mint/70 via-white to-cyan/15">
+      <div className="border-b border-white/10 bg-gradient-to-r from-brand/[0.10] via-white/[0.03] to-cyan/[0.08]">
         <motion.div
           initial={reduce ? false : { opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -131,10 +131,10 @@ export default function Footer() {
           className="mx-auto flex w-full max-w-7xl flex-col items-start gap-3 px-4 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
         >
           <div>
-            <p className="font-display text-lg font-semibold tracking-tight text-ink">
+            <p className="font-display text-lg font-semibold tracking-tight text-white">
               {user ? 'Your identities are one tap away.' : 'Ready to make anything findable?'}
             </p>
-            <p className="mt-0.5 text-sm text-ink-soft">
+            <p className="mt-0.5 text-sm text-white/60">
               {user
                 ? 'Jump back into your dashboard to manage QRs, items and family safety.'
                 : 'Create a free account in under a minute - no card required.'}
@@ -163,15 +163,15 @@ export default function Footer() {
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <div className="flex w-fit items-center gap-2 transition-transform duration-300 hover:-translate-y-0.5">
-              <BrandMark className="h-7 w-7 text-ink" />
-              <span className="font-display text-lg font-semibold tracking-tight text-ink">
+              <BrandMark className="h-7 w-7 text-white" />
+              <span className="font-display text-lg font-semibold tracking-tight text-white">
                 QR<span className="text-brand">Safe</span>
               </span>
             </div>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/60">
               Your identity. Your belongings. Your control.
             </p>
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-line bg-secondary px-3 py-1 text-xs font-medium text-ink-soft">
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-medium text-white/60">
               <span className="h-1.5 w-1.5 rounded-full bg-good" />
               Made in India
             </span>
@@ -179,7 +179,7 @@ export default function Footer() {
 
           {COLUMNS.map((col) => (
             <nav key={col.title} className="lg:col-span-2" aria-label={col.title}>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white">
                 {col.title}
               </p>
               <ul className="mt-4 space-y-2.5">
@@ -188,7 +188,7 @@ export default function Footer() {
                     <button
                       type="button"
                       onClick={() => scrollToId(link.id)}
-                      className="text-sm text-ink-soft transition-colors hover:text-brand-strong"
+                      className="text-sm text-white/55 transition-colors hover:text-white"
                     >
                       {link.label}
                     </button>
@@ -201,13 +201,13 @@ export default function Footer() {
           <div className="lg:col-span-1" aria-hidden="true" />
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-line pt-6 sm:flex-row sm:items-center">
-          <p className="text-xs text-ink-soft">
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center">
+          <p className="text-xs text-white/40">
             © {year} QRSafe Labs · Made in India ·{' '}
             <button
               type="button"
               onClick={() => scrollToId('security')}
-              className="underline-offset-2 hover:text-ink hover:underline"
+              className="underline-offset-2 hover:text-white hover:underline"
             >
               Terms
             </button>{' '}
@@ -215,7 +215,7 @@ export default function Footer() {
             <button
               type="button"
               onClick={() => scrollToId('privacy')}
-              className="underline-offset-2 hover:text-ink hover:underline"
+              className="underline-offset-2 hover:text-white hover:underline"
             >
               Privacy Policy
             </button>{' '}
@@ -229,7 +229,7 @@ export default function Footer() {
               Track order
             </button>
           </p>
-          <div className="flex items-center gap-4 text-xs text-ink-soft">
+          <div className="flex items-center gap-4 text-xs text-white/40">
             <a
               href="mailto:help@qrsafe.in"
               className="transition-colors hover:text-brand-strong"
@@ -242,7 +242,7 @@ export default function Footer() {
               whileHover={reduce ? undefined : { y: -3 }}
               whileTap={reduce ? undefined : { scale: 0.92 }}
               aria-label="Back to top"
-              className="flex size-10 items-center justify-center rounded-full border border-line bg-white text-ink shadow-sm transition-colors hover:border-brand/50 hover:text-brand-strong"
+              className="night-glass flex size-10 items-center justify-center rounded-full text-white shadow-sm transition-colors hover:border-brand/50 hover:text-brand"
             >
               <ArrowUp className="size-4" />
             </motion.button>
@@ -307,13 +307,13 @@ function TrackOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={openAndReset}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-md">
+      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#0a0f1a] text-white sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display flex items-center gap-2 text-lg text-ink">
-            <PackageSearch className="size-4.5 text-brand-strong" />
+          <DialogTitle className="font-display flex items-center gap-2 text-lg text-white">
+            <PackageSearch className="size-4.5 text-brand" />
             Track your order
           </DialogTitle>
-          <DialogDescription className="text-sm text-ink-soft">
+          <DialogDescription className="text-sm text-white/60">
             Enter the order reference from your confirmation email.
           </DialogDescription>
         </DialogHeader>
@@ -333,7 +333,7 @@ function TrackOrderDialog({
               setRef(e.target.value)
               setError(null)
             }}
-            className="h-11 flex-1 font-mono uppercase tracking-wide"
+            className="h-11 flex-1 border-white/15 font-mono uppercase tracking-wide text-white placeholder:text-white/40"
             autoComplete="off"
             spellCheck={false}
           />
@@ -356,9 +356,9 @@ function TrackOrderDialog({
         )}
 
         {!order && !error && !loading && (
-          <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center">
-            <p className="text-sm font-medium text-ink">No order loaded yet</p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+          <div className="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center">
+            <p className="text-sm font-medium text-white">No order loaded yet</p>
+            <p className="mt-1 text-xs leading-relaxed text-white/60">
               References look like ORD-4F2K9Q and are included in every order
               confirmation we send.
             </p>
@@ -368,7 +368,7 @@ function TrackOrderDialog({
         {order && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-bold tracking-wide text-ink">
+              <span className="font-mono text-sm font-bold tracking-wide text-white">
                 {order.ref}
               </span>
               <span
@@ -379,13 +379,13 @@ function TrackOrderDialog({
               >
                 {statusLabel(order.status)}
               </span>
-              <span className="rounded-full border border-line bg-secondary px-2.5 py-1 text-[11px] font-medium text-ink-soft">
+              <span className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-white/60">
                 Payment: {statusLabel(order.paymentStatus)}
               </span>
             </div>
 
             {(order.carrier || order.trackingCode) && (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-secondary/60 px-3 py-2.5 text-xs text-ink">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-xs text-white">
                 {order.carrier && (
                   <span className="inline-flex items-center gap-1.5 font-medium">
                     <Truck className="size-3.5 text-brand-strong" />
@@ -393,7 +393,7 @@ function TrackOrderDialog({
                   </span>
                 )}
                 {order.carrier && order.trackingCode && (
-                  <span aria-hidden="true" className="text-line">
+                  <span aria-hidden="true" className="text-white/30">
                     |
                   </span>
                 )}
@@ -406,39 +406,39 @@ function TrackOrderDialog({
             )}
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-white">
                 Journey
               </p>
               <div className="relative mt-4 ml-2 space-y-5">
                 <span
                   aria-hidden="true"
-                  className="absolute left-[7px] top-1 bottom-1 w-px bg-gradient-to-b from-brand/70 via-line to-line"
+                  className="absolute left-[7px] top-1 bottom-1 w-px bg-gradient-to-b from-brand/70 via-white/15 to-white/10"
                 />
                 {events.map((ev, i) => (
                   <div key={`${ev.status}-${ev.createdAt}-${i}`} className="relative pl-7">
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'absolute left-0 top-0.5 flex size-[15px] items-center justify-center rounded-full border-2 bg-white',
-                        i === 0 ? 'border-brand' : 'border-line',
+                        'absolute left-0 top-0.5 flex size-[15px] items-center justify-center rounded-full border-2 bg-[#0a0f1a]',
+                        i === 0 ? 'border-brand' : 'border-white/15',
                       )}
                     >
                       <span
                         className={cn(
                           'flex size-1.5 items-center justify-center rounded-full',
-                          i === 0 ? 'bg-brand' : 'bg-ink-soft/40',
+                          i === 0 ? 'bg-brand' : 'bg-white/30',
                         )}
                       >
                         {i === 0 && <span className="sr-only">Latest update</span>}
                       </span>
                     </span>
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
                       {statusLabel(ev.status)}
                       {i === 0 && <Check className="size-3 text-brand" aria-hidden="true" />}
                     </p>
-                    <p className="text-[11px] text-ink-soft">{fmtDate(ev.createdAt)}</p>
+                    <p className="text-[11px] text-white/55">{fmtDate(ev.createdAt)}</p>
                     {ev.note && (
-                      <p className="mt-0.5 text-[11px] leading-relaxed text-ink-soft">
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-white/55">
                         {ev.note}
                       </p>
                     )}

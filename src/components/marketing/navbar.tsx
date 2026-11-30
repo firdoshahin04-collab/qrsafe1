@@ -214,7 +214,7 @@ export default function Navbar() {
         className={cn(
           'mx-auto flex w-full max-w-7xl items-center gap-2 rounded-2xl px-3 py-2 transition-all duration-300 sm:px-4',
           scrolled
-            ? 'surface-glass shadow-[0_18px_44px_-16px_rgba(16,27,43,0.32)] ring-1 ring-white/60'
+            ? 'surface-night-glass shadow-[0_18px_44px_-16px_rgba(0,0,0,0.6)]'
             : 'border border-transparent bg-transparent',
         )}
       >
@@ -224,7 +224,7 @@ export default function Navbar() {
           className="rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           aria-label="QRSafe home"
         >
-          <BrandWordmark />
+          <BrandWordmark markClassName="h-7 w-7 text-white" textClassName="text-lg font-semibold text-white" />
         </button>
 
         <div className="mx-auto hidden items-center gap-1 lg:flex">
@@ -236,8 +236,8 @@ export default function Navbar() {
               className={cn(
                 'rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                 activeId === link.id
-                  ? 'bg-accent text-accent-foreground'
-                  : 'text-ink-soft hover:bg-accent/60 hover:text-ink',
+                  ? 'bg-white/10 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]'
+                  : 'text-white/60 hover:bg-white/[0.06] hover:text-white',
               )}
             >
               {link.label}
@@ -302,7 +302,7 @@ export default function Navbar() {
               <Button
                 variant="ghost"
                 onClick={() => openAuth('signin')}
-                className="hidden h-11 px-4 text-sm font-medium text-ink hover:bg-accent sm:inline-flex"
+                className="hidden h-11 px-4 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white sm:inline-flex"
               >
                 Sign in
               </Button>
@@ -322,17 +322,17 @@ export default function Navbar() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 text-ink lg:hidden"
+                className="h-11 w-11 text-white/85 hover:text-white hover:bg-white/10 lg:hidden"
                 aria-label="Open menu"
               >
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-[86%] max-w-xs border-line p-0">
-              <SheetHeader className="border-b border-line px-5 py-4 text-left">
+            <SheetContent side="right" className="w-[86%] max-w-xs border-white/10 bg-[#0a101d] p-0 text-white">
+              <SheetHeader className="border-b border-white/10 px-5 py-4 text-left">
                 <SheetTitle asChild>
                   <div>
-                    <BrandWordmark />
+                    <BrandWordmark markClassName="h-7 w-7 text-white" textClassName="text-lg font-semibold text-white" />
                   </div>
                 </SheetTitle>
               </SheetHeader>
@@ -345,16 +345,16 @@ export default function Navbar() {
                     className={cn(
                       'flex h-11 items-center justify-between rounded-xl px-4 text-left text-sm font-medium transition-colors',
                       activeId === link.id
-                        ? 'bg-accent text-accent-foreground'
-                        : 'text-ink hover:bg-secondary',
+                        ? 'bg-white/10 text-white'
+                        : 'text-white/70 hover:bg-white/[0.06] hover:text-white',
                     )}
                   >
                     {link.label}
-                    <ArrowRight className="size-4 text-ink-soft" />
+                    <ArrowRight className="size-4 text-white/40" />
                   </button>
                 ))}
               </div>
-              <div className="mt-auto flex flex-col gap-2 border-t border-line px-4 py-4">
+              <div className="mt-auto flex flex-col gap-2 border-t border-white/10 px-4 py-4">
                 {user ? (
                   <>
                     <Button
@@ -374,7 +374,7 @@ export default function Navbar() {
                     </div>
                     <Button
                       variant="outline"
-                      className="h-11 w-full text-danger-soft hover:bg-danger-soft/10"
+                      className="h-11 w-full border-white/15 bg-transparent text-danger-soft hover:bg-danger-soft/10"
                       onClick={() => void logout()}
                     >
                       <LogOut className="size-4" />
@@ -395,7 +395,7 @@ export default function Navbar() {
                     </Button>
                     <Button
                       variant="outline"
-                      className="h-11 w-full"
+                      className="h-11 w-full border-white/15 bg-transparent text-white/85 hover:bg-white/10 hover:text-white"
                       onClick={() => {
                         setMobileOpen(false)
                         openAuth('signin')
@@ -496,7 +496,7 @@ function CartMenu() {
           <Button
             variant="ghost"
             size="icon"
-            className="relative h-11 w-11 text-ink"
+            className="relative h-11 w-11 text-white/85 hover:text-white"
             aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
           >
             <ShoppingBag className="size-5" />

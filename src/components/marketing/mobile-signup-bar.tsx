@@ -45,21 +45,21 @@ export default function MobileSignupBar() {
             transition={{ duration: 0.4, ease: EASE_OUT }}
             role="complementary"
             aria-label="Quick sign up"
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-line/80 bg-white/85 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-14px_40px_-18px_rgba(16,27,43,0.35)] backdrop-blur-md lg:hidden"
+            className="night-glass fixed inset-x-0 bottom-0 z-30 border-t border-white/10 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-14px_40px_-18px_rgba(0,0,0,0.7)] lg:hidden"
           >
             <div className="mx-auto flex w-full max-w-lg items-center gap-2 px-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-bold text-ink">
+                <p className="truncate text-[13px] font-bold text-white">
                   Free QR identity
                 </p>
-                <p className="hidden min-[420px]:block truncate text-[11px] leading-tight text-ink-soft">
+                <p className="hidden min-[420px]:block truncate text-[11px] leading-tight text-white/55">
                   Set up in 30 seconds - no app needed
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => openAuth('signin')}
-                className="h-11 shrink-0 rounded-xl px-3 text-[13px] font-semibold text-ink transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="h-11 shrink-0 rounded-xl px-3 text-[13px] font-semibold text-white transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 Sign in
               </button>

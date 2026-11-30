@@ -120,7 +120,7 @@ export default function HeroScene() {
     >
       {/* Ambient rings behind the phone */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 -ml-[210px] -mt-[210px] h-[420px] w-[420px] rounded-full border border-brand/15" />
-      <div className="pointer-events-none absolute left-1/2 top-1/2 -ml-[265px] -mt-[265px] h-[530px] w-[530px] rounded-full border border-line/70" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 -ml-[265px] -mt-[265px] h-[530px] w-[530px] rounded-full border border-white/12" />
       {!reduce && (
         <div className="ping-ring pointer-events-none absolute left-1/2 top-1/2 -ml-[210px] -mt-[210px] h-[420px] w-[420px] rounded-full border-2 border-brand/30" />
       )}
@@ -166,7 +166,7 @@ export default function HeroScene() {
           className="absolute left-1/2 top-8 -ml-[120px] sm:top-6 sm:-ml-[126px]"
         >
           <motion.div style={reduce ? undefined : { rotate: phoneRotate }}>
-            <div className="w-[240px] rounded-[2.6rem] border border-line bg-gradient-to-b from-white to-secondary p-[7px] shadow-[0_48px_90px_-32px_rgba(16,27,43,0.4)] sm:w-[252px]">
+            <div className="w-[240px] rounded-[2.6rem] border border-line bg-gradient-to-b from-white to-secondary p-[7px] shadow-[0_48px_90px_-32px_rgba(0,0,0,0.75)] sm:w-[252px]">
               <div className="relative overflow-hidden rounded-[2.25rem] bg-white">
                 {/* status bar */}
                 <div className="flex items-center justify-between px-5 pb-1 pt-3">
@@ -235,7 +235,7 @@ export default function HeroScene() {
           style={reduce ? undefined : { y: tagY, x: tagX, rotate: tagRotate, z: 70 }}
           className="absolute -left-2 top-40 sm:left-2 sm:top-44"
         >
-          <div className="w-[142px] rounded-2xl border border-line bg-white p-3 shadow-[0_24px_48px_-20px_rgba(16,27,43,0.35)]">
+          <div className="w-[142px] rounded-2xl border border-line bg-white p-3 shadow-[0_32px_64px_-24px_rgba(0,0,0,0.75)]">
             <div className="relative overflow-hidden rounded-xl border border-line/70">
               {qrImage ? (
                 <img
@@ -291,13 +291,13 @@ export default function HeroScene() {
             className="absolute -bottom-2 left-6 sm:left-10"
             style={{ transform: 'translateZ(96px)' }}
           >
-            <div className="sway-3d flex items-center gap-2 rounded-2xl border border-brand/30 bg-white px-3.5 py-2.5 shadow-[0_18px_40px_-14px_rgba(18,184,166,0.55)]">
+            <div className="sway-3d flex items-center gap-2 rounded-2xl border border-brand/40 bg-[rgba(10,15,26,0.72)] px-3.5 py-2.5 shadow-[0_18px_40px_-14px_rgba(18,184,166,0.55)] backdrop-blur-md backdrop-saturate-150">
               <span className="flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-cyan text-white">
                 <ShieldCheck className="size-4" />
               </span>
               <div>
-                <p className="text-[11px] font-bold text-ink">Scan me</p>
-                <p className="text-[10px] leading-tight text-ink-soft">try the tilt - move your mouse</p>
+                <p className="text-[11px] font-bold text-white">Scan me</p>
+                <p className="text-[10px] leading-tight text-white/55">try the tilt - move your mouse</p>
               </div>
             </div>
           </div>
@@ -306,7 +306,7 @@ export default function HeroScene() {
       </motion.div>
 
       {/* Soft realistic shadow under the phone */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -ml-28 h-9 w-56 rounded-[50%] bg-ink/15 blur-2xl" />
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -ml-28 h-9 w-56 rounded-[50%] bg-black/50 blur-2xl" />
     </div>
   )
 }

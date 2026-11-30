@@ -14,8 +14,8 @@ export default function FinalCta() {
   const reduce = useReducedMotion()
 
   return (
-    <section className="hero-mesh relative overflow-hidden">
-      <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden="true" />
+    <section className="hero-night relative overflow-hidden">
+      <div className="grid-texture-night pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto w-full max-w-5xl px-4 py-20 sm:px-6 lg:py-28">
         {/* Saturn-style orbit rings sweeping behind the panel */}
         <div

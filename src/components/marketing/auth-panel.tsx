@@ -58,9 +58,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export default function AuthPanel() {
   const navigate = useAppStore((s) => s.navigate)
   return (
-    <div className="grid min-h-screen bg-background lg:grid-cols-[1.05fr_1fr]">
+    <div className="night-shell grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       {/* Brand panel */}
-      <div className="surface-night relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
+      <div className="hero-night relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
           <div className="float-slow absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand/15 blur-3xl" />
           <div className="float-slower absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-cyan/10 blur-3xl" />
@@ -81,9 +81,9 @@ export default function AuthPanel() {
         </div>
 
         <div className="relative max-w-md">
-          <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-white xl:text-[2.75rem]">
+          <h1 className="text-glow-white font-display text-4xl font-semibold leading-tight tracking-tight text-white xl:text-[2.75rem]">
             One QR. Everything connected.
-            <span className="block text-brand">Nothing over-shared.</span>
+            <span className="text-glow-brand block text-brand">Nothing over-shared.</span>
           </h1>
           <ul className="mt-10 space-y-5">
             {PROMISES.map((p) => (
@@ -93,7 +93,7 @@ export default function AuthPanel() {
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-white">{p.title}</p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-white/55">{p.text}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-white/60">{p.text}</p>
                 </div>
               </li>
             ))}
@@ -129,23 +129,23 @@ function AuthCard() {
     >
       <div className="mb-6 lg:hidden">
         <button type="button" onClick={() => navigate('home')} aria-label="Back to QRSafe home">
-          <BrandWordmark />
+          <BrandWordmark markClassName="h-7 w-7 text-white" textClassName="text-lg font-semibold text-white" />
         </button>
       </div>
 
       <button
         type="button"
         onClick={() => navigate('home')}
-        className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-ink-soft transition-colors hover:text-ink"
+        className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-white/60 transition-colors hover:text-white"
       >
         <ArrowRight className="size-3.5 rotate-180" />
         Back to site
       </button>
 
-      <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
+      <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
         Welcome to QRSafe
       </h2>
-      <p className="mt-1.5 text-sm text-ink-soft">
+      <p className="mt-1.5 text-sm text-white/60">
         Sign in to manage your identities, or create an account in under a minute.
       </p>
 
@@ -162,16 +162,16 @@ function AuthCard() {
         onValueChange={(v) => setMode(v as Mode)}
         className="mt-7"
       >
-        <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl bg-secondary p-1">
+        <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl border border-white/10 bg-white/[0.06] p-1">
           <TabsTrigger
             value="signin"
-            className="h-9 rounded-lg text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-sm"
+            className="h-9 rounded-lg border-transparent text-sm font-semibold text-white/60 data-[state=active]:border-white/15 data-[state=active]:bg-white/10 data-[state=active]:text-white data-[state=active]:shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
           >
             Sign in
           </TabsTrigger>
           <TabsTrigger
             value="register"
-            className="h-9 rounded-lg text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-sm"
+            className="h-9 rounded-lg border-transparent text-sm font-semibold text-white/60 data-[state=active]:border-white/15 data-[state=active]:bg-white/10 data-[state=active]:text-white data-[state=active]:shadow-[0_2px_10px_rgba(0,0,0,0.5)]"
           >
             Create account
           </TabsTrigger>
@@ -208,7 +208,7 @@ function PasswordInput({
       <Input
         id={id}
         type={visible ? 'text' : 'password'}
-        className="h-11 pr-11"
+        className="h-11 pr-11 border-white/10 bg-white/[0.06] text-white placeholder:text-white/30 focus-visible:ring-brand/40"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
@@ -217,7 +217,7 @@ function PasswordInput({
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? 'Hide password' : 'Show password'}
-        className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-secondary hover:text-ink"
+        className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-lg text-white/50 transition-colors hover:bg-white/10 hover:text-white"
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -279,13 +279,13 @@ function SignInForm({ onForgot }: { onForgot: (email: string) => void }) {
       }}
     >
       <div className="space-y-1.5">
-        <Label htmlFor="si-email" className="text-xs font-medium text-ink">
+        <Label htmlFor="si-email" className="text-xs font-medium text-white/70">
           Email
         </Label>
         <Input
           id="si-email"
           type="email"
-          className="h-11"
+          className="h-11 border-white/10 bg-white/[0.06] text-white placeholder:text-white/30 focus-visible:ring-brand/40"
           placeholder="you@example.in"
           value={email}
           onChange={(e) => {
@@ -299,7 +299,7 @@ function SignInForm({ onForgot }: { onForgot: (email: string) => void }) {
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Label htmlFor="si-password" className="text-xs font-medium text-ink">
+          <Label htmlFor="si-password" className="text-xs font-medium text-white/70">
             Password
           </Label>
           <button
@@ -411,12 +411,12 @@ function RegisterForm() {
       }}
     >
       <div className="space-y-1.5">
-        <Label htmlFor="rg-name" className="text-xs font-medium text-ink">
+        <Label htmlFor="rg-name" className="text-xs font-medium text-white/70">
           Full name
         </Label>
         <Input
           id="rg-name"
-          className="h-11"
+          className="h-11 border-white/10 bg-white/[0.06] text-white placeholder:text-white/30 focus-visible:ring-brand/40"
           placeholder="Aarav Sharma"
           value={name}
           onChange={(e) => {
@@ -429,13 +429,13 @@ function RegisterForm() {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rg-email" className="text-xs font-medium text-ink">
+        <Label htmlFor="rg-email" className="text-xs font-medium text-white/70">
           Email
         </Label>
         <Input
           id="rg-email"
           type="email"
-          className="h-11"
+          className="h-11 border-white/10 bg-white/[0.06] text-white placeholder:text-white/30 focus-visible:ring-brand/40"
           placeholder="you@example.in"
           value={email}
           onChange={(e) => {
@@ -448,7 +448,7 @@ function RegisterForm() {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rg-password" className="text-xs font-medium text-ink">
+        <Label htmlFor="rg-password" className="text-xs font-medium text-white/70">
           Password
         </Label>
         <PasswordInput
@@ -460,18 +460,18 @@ function RegisterForm() {
           }}
           autoComplete="new-password"
         />
-        <p className="text-[11px] text-ink-soft">Minimum 8 characters.</p>
+        <p className="text-[11px] text-white/50">Minimum 8 characters.</p>
         <FieldError message={errors.password} />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rg-phone" className="text-xs font-medium text-ink">
-          Phone <span className="font-normal text-ink-soft">(optional)</span>
+        <Label htmlFor="rg-phone" className="text-xs font-medium text-white/70">
+          Phone <span className="font-normal text-white/50">(optional)</span>
         </Label>
         <Input
           id="rg-phone"
           inputMode="tel"
-          className="h-11"
+          className="h-11 border-white/10 bg-white/[0.06] text-white placeholder:text-white/30 focus-visible:ring-brand/40"
           placeholder="10-digit mobile"
           value={phone}
           onChange={(e) => {
@@ -483,14 +483,14 @@ function RegisterForm() {
         <FieldError message={errors.phone} />
       </div>
 
-      <label className="flex items-start gap-2.5 rounded-xl bg-secondary/70 px-3.5 py-3">
+      <label className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-3.5 py-3">
         <Checkbox
           checked={consent}
           onCheckedChange={(v) => setConsent(v === true)}
           aria-label="Receive product updates"
           className="mt-0.5"
         />
-        <span className="text-xs leading-relaxed text-ink-soft">
+        <span className="text-xs leading-relaxed text-white/60">
           Send me product updates and safety tips. You can unsubscribe at any
           time.
         </span>
@@ -579,28 +579,28 @@ function ResetForm({
       <button
         type="button"
         onClick={onBack}
-        className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft hover:text-ink"
+        className="flex items-center gap-1.5 text-xs font-semibold text-white/60 hover:text-white"
       >
         <ArrowRight className="size-3.5 rotate-180" />
         Back to sign in
       </button>
 
       <div>
-        <h3 className="font-display text-lg font-semibold text-ink">Reset password</h3>
-        <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+        <h3 className="font-display text-lg font-semibold text-white">Reset password</h3>
+        <p className="mt-1 text-xs leading-relaxed text-white/60">
           Enter your registered email and choose a new password to regain
           access to your account.
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rs-email" className="text-xs font-medium text-ink">
+        <Label htmlFor="rs-email" className="text-xs font-medium text-white/70">
           Email
         </Label>
         <Input
           id="rs-email"
           type="email"
-          className="h-11"
+          className="h-11 border-white/10 bg-white/[0.06] text-white placeholder:text-white/30 focus-visible:ring-brand/40"
           placeholder="you@example.in"
           value={email}
           onChange={(e) => {
@@ -613,7 +613,7 @@ function ResetForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rs-password" className="text-xs font-medium text-ink">
+        <Label htmlFor="rs-password" className="text-xs font-medium text-white/70">
           New password
         </Label>
         <PasswordInput
@@ -629,7 +629,7 @@ function ResetForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="rs-confirm" className="text-xs font-medium text-ink">
+        <Label htmlFor="rs-confirm" className="text-xs font-medium text-white/70">
           Confirm new password
         </Label>
         <PasswordInput
@@ -692,11 +692,11 @@ function DemoHint({ onUseDemo }: { onUseDemo: () => void }) {
   }
 
   return (
-    <div className="mt-6 flex items-start gap-3 rounded-2xl border border-brand/25 bg-mint/60 px-4 py-3.5">
-      <Sparkles className="mt-0.5 size-4 shrink-0 text-brand-strong" />
+    <div className="mt-6 flex items-start gap-3 rounded-2xl border border-brand/25 bg-brand/10 px-4 py-3.5">
+      <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold text-ink">Try the demo</p>
-        <p className="mt-0.5 font-mono text-[11px] leading-relaxed text-ink-soft">
+        <p className="text-xs font-semibold text-white">Try the demo</p>
+        <p className="mt-0.5 font-mono text-[11px] leading-relaxed text-white/60">
           demo@qrsafe.in / Demo@12345
         </p>
       </div>
@@ -704,7 +704,7 @@ function DemoHint({ onUseDemo }: { onUseDemo: () => void }) {
         type="button"
         variant="outline"
         onClick={setEmailAndFill}
-        className="h-9 shrink-0 rounded-lg border-brand/40 bg-white text-xs font-semibold text-brand-strong hover:bg-mint"
+        className="h-9 shrink-0 rounded-lg border-brand/40 bg-brand/20 text-xs font-semibold text-brand hover:bg-brand/30 hover:text-brand"
       >
         Fill
       </Button>
