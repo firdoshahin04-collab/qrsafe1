@@ -1,10 +1,11 @@
 'use client'
 
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, ChevronDown, LayoutDashboard, MapPin, PlayCircle, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
+import { ArrowRight, BellRing, ChevronDown, LayoutDashboard, MapPin, PlayCircle, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
 import HeroScene from './hero-scene'
 import { scrollToId } from '@/components/shared/scroll-to'
-import { EASE_OUT } from '@/components/shared/reveal'
+import { EASE_OUT, Tilt3D } from '@/components/shared/reveal'
+import { Float3D, Orbit3D, ScrollZoom } from '@/components/shared/scroll-3d'
 import { useAppStore } from '@/store/app-store'
 import { CountUp } from '@/components/shared/counter'
 
@@ -216,14 +217,58 @@ export default function Hero() {
           </div>
         </div>
 
-        <motion.div
-          initial={reduce ? false : { opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.7, delay: 0.15, ease: EASE_OUT }}
-          className="relative"
-        >
-          <HeroScene />
-        </motion.div>
+        <ScrollZoom from={0.9} blur={6}>
+          <motion.div
+            initial={reduce ? false : { opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.7, delay: 0.15, ease: EASE_OUT }}
+            className="relative isolate"
+          >
+            {/* Perspective grid floor - decorative, locked behind the mockup */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 opacity-70 bg-[linear-gradient(to_right,rgba(18,184,166,0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(18,184,166,0.07)_1px,transparent_1px)] bg-[size:44px_44px] [transform:perspective(600px)_rotateX(58deg)] [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
+            />
+
+            {/* Rotating orbit rings centred behind the mockup */}
+            <Orbit3D
+              size={380}
+              rings={2}
+              duration={18}
+              className="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2"
+            />
+
+            {/* Floating status chips - decorative layer above the mockup */}
+            <Float3D
+              y={7}
+              rotate={1.4}
+              duration={6}
+              className="pointer-events-none absolute inset-0 z-20"
+            >
+              <div
+                aria-hidden="true"
+                className="absolute -top-2 right-0 flex items-center gap-2 rounded-full border border-line bg-white/85 px-3.5 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur sm:-right-2"
+              >
+                <ShieldCheck className="size-4 text-brand" />
+                Scan verified
+              </div>
+              <div
+                aria-hidden="true"
+                className="absolute bottom-6 left-0 flex items-center gap-2 rounded-full border border-line bg-white/85 px-3.5 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur sm:-left-2 sm:bottom-20"
+              >
+                <BellRing className="size-4 text-violet" />
+                Family notified
+              </div>
+            </Float3D>
+
+            {/* Mockup: scroll zoom > gentle float > mouse-follow tilt */}
+            <Float3D y={9} rotate={1.2} duration={7}>
+              <Tilt3D max={8} glare>
+                <HeroScene />
+              </Tilt3D>
+            </Float3D>
+          </motion.div>
+        </ScrollZoom>
       </div>
 
       {/* Scroll cue */}

@@ -18,6 +18,16 @@ import FinalCta from './final-cta'
 import Footer from './footer'
 import AuthPanel from './auth-panel'
 import { ScrollProgress, BackToTop } from '@/components/shared/scroll-fx'
+import { Ticker, GlowDivider } from '@/components/shared/scroll-3d'
+
+const TICKER_ITEMS = [
+  'Lost & Found QR',
+  'Instant Scan Alerts',
+  'Family Safety Hub',
+  '100% Private by Design',
+  'Fraud Shield',
+  'Trusted across India',
+]
 
 /**
  * Guards against double toaster viewports: sonner is documented as mounted
@@ -63,15 +73,19 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
       <ScrollProgress />
       <main id="main" className="flex-1">
         <Hero />
+        <Ticker items={TICKER_ITEMS} className="border-y border-line/60 bg-white/60" />
         <HowItWorks />
+        <GlowDivider className="mx-auto max-w-6xl" />
         <ProductEcosystem />
         <SignupBanner />
         <LostFound />
         <PrivacyDemo />
         <FamilySafety />
+        <GlowDivider className="mx-auto max-w-6xl" />
         <Testimonials />
         <TrustSecurity />
         <FaqSupport />
+        <Ticker items={TICKER_ITEMS} className="border-y border-line/60 bg-white/60" />
         <FinalCta />
       </main>
       <Footer />

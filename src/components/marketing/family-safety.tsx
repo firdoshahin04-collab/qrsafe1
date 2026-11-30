@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { ClipReveal, ScrollScale, SlideIn, Stagger, StaggerItem } from '@/components/shared/scroll-fx'
+import { Float3D, Orbit3D } from '@/components/shared/scroll-3d'
 import { cn } from '@/lib/utils'
 
 interface MemberCard {
@@ -154,90 +155,108 @@ export default function FamilySafety() {
             </svg>
 
             <Stagger className="relative grid gap-5 sm:grid-cols-2 lg:gap-x-16 lg:gap-y-14">
-              {CARDS.map((card, i) => (
-                <StaggerItem key={card.key}>
-                  {/* Idle float lives on an inner wrapper so the card keeps its own hover rotate/lift */}
-                  <div
+              {CARDS.map((card, i) => {
+                const avatar = (
+                  <span
                     className={cn(
-                      'h-full',
-                      i % 2 === 0 ? 'float-slow' : 'float-slower [animation-delay:-2.5s]',
+                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110',
+                      ACCENTS[card.accent],
                     )}
                   >
-                  <article
-                    className={cn(
-                      'group rounded-2xl border border-line bg-white p-5 transition hover:-translate-y-1 hover:border-brand/40 hover:shadow-md',
-                      card.rotate,
-                      'lg:hover:rotate-0',
-                    )}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={cn(
-                          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110',
-                          ACCENTS[card.accent],
-                        )}
-                      >
-                        <card.icon className="size-5" />
-                      </span>
-                      <div className="min-w-0">
-                        <h3 className="font-display text-base font-semibold tracking-tight text-ink">
-                          {card.title}
-                        </h3>
-                        <p className="truncate text-xs text-ink-soft">{card.subtitle}</p>
-                      </div>
-                    </div>
-
-                    {card.largeText && (
-                      <div className="mt-3 rounded-xl border border-line bg-background px-3 py-2.5">
-                        <p className="text-[15px] font-semibold leading-snug text-ink">
-                          Please help me contact my family.
-                        </p>
-                        <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-ink-soft">
-                          Sample scan page - large text
-                        </p>
-                      </div>
-                    )}
-
-                    {card.badge && (
-                      <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground">
-                        <BadgeCheck className="size-3.5" />
-                        {card.badge}
-                      </p>
-                    )}
-
-                    {card.restricted && (
-                      <ul className="mt-3 space-y-1.5">
-                        {card.restricted.map((r) => (
-                          <li key={r} className="flex items-center gap-2 text-xs text-ink-soft">
-                            <span className="h-1.5 w-1.5 rounded-full bg-danger-soft" />
-                            {r}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <div className="mt-4 flex flex-wrap gap-1.5">
-                      {card.chips.map((chip) => (
-                        <span
-                          key={chip}
-                          className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-ink"
-                        >
-                          {chip}
-                        </span>
-                      ))}
-                    </div>
-                  </article>
-                  </div>
-                </StaggerItem>
-              ))}
-
-              {/* Family hub */}
-              <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
-                <div className="float-slow flex h-16 w-16 items-center justify-center rounded-full border border-line bg-white shadow-md">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white">
-                    <ShieldCheck className="size-5" />
+                    <card.icon className="size-5" />
                   </span>
-                </div>
+                )
+                return (
+                  <StaggerItem key={card.key}>
+                    {/* Idle float lives on an inner wrapper so the card keeps its own hover rotate/lift */}
+                    <div
+                      className={cn(
+                        'h-full',
+                        i % 2 === 0 ? 'float-slow' : 'float-slower [animation-delay:-2.5s]',
+                      )}
+                    >
+                    <article
+                      className={cn(
+                        'group rounded-2xl border border-line bg-white p-5 transition hover:-translate-y-1 hover:border-brand/40 hover:shadow-md',
+                        card.rotate,
+                        'lg:hover:rotate-0',
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        {/* Gentle 3D float on two avatar chips only — cards keep their clean stagger */}
+                        {i === 0 ? (
+                          <Float3D duration={6} delay={0} y={6} rotate={2} className="shrink-0">
+                            {avatar}
+                          </Float3D>
+                        ) : i === 2 ? (
+                          <Float3D duration={7.5} delay={0.8} y={6} rotate={-2} className="shrink-0">
+                            {avatar}
+                          </Float3D>
+                        ) : (
+                          avatar
+                        )}
+                        <div className="min-w-0">
+                          <h3 className="font-display text-base font-semibold tracking-tight text-ink">
+                            {card.title}
+                          </h3>
+                          <p className="truncate text-xs text-ink-soft">{card.subtitle}</p>
+                        </div>
+                      </div>
+
+                      {card.largeText && (
+                        <div className="mt-3 rounded-xl border border-line bg-background px-3 py-2.5">
+                          <p className="text-[15px] font-semibold leading-snug text-ink">
+                            Please help me contact my family.
+                          </p>
+                          <p className="mt-1 text-[10px] font-medium uppercase tracking-wider text-ink-soft">
+                            Sample scan page - large text
+                          </p>
+                        </div>
+                      )}
+
+                      {card.badge && (
+                        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground">
+                          <BadgeCheck className="size-3.5" />
+                          {card.badge}
+                        </p>
+                      )}
+
+                      {card.restricted && (
+                        <ul className="mt-3 space-y-1.5">
+                          {card.restricted.map((r) => (
+                            <li key={r} className="flex items-center gap-2 text-xs text-ink-soft">
+                              <span className="h-1.5 w-1.5 rounded-full bg-danger-soft" />
+                              {r}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {card.chips.map((chip) => (
+                          <span
+                            key={chip}
+                            className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-ink"
+                          >
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    </article>
+                    </div>
+                  </StaggerItem>
+                )
+              })}
+
+              {/* Family hub — avatar framed by a slow 3D orbit of brand rings (desktop only) */}
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
+                <Orbit3D size={300} rings={2} duration={18} className="pointer-events-none">
+                  <div className="float-slow flex h-16 w-16 items-center justify-center rounded-full border border-line bg-white shadow-md">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-white">
+                      <ShieldCheck className="size-5" />
+                    </span>
+                  </div>
+                </Orbit3D>
               </div>
             </Stagger>
             </div>

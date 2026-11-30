@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   motion,
   useMotionValueEvent,
@@ -21,8 +21,9 @@ import {
   UserRoundPlus,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { EASE_OUT, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
+import { EASE_OUT, Parallax, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { WordReveal } from '@/components/shared/scroll-fx'
+import { ScrollRotate } from '@/components/shared/scroll-3d'
 
 interface Step {
   n: string
@@ -69,8 +70,29 @@ export default function HowItWorks() {
   const reduce = useReducedMotion()
 
   return (
-    <section id="how-it-works" className="aurora-mesh scroll-mt-24 bg-secondary/60">
-      <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+    <section id="how-it-works" className="aurora-mesh relative scroll-mt-24 bg-secondary/60">
+      {/* Decorative depth behind the pinned stage - contained, non-interactive. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <Parallax speed={36} className="absolute inset-0">
+          <div className="absolute left-[2%] top-24 h-72 w-72 rounded-full bg-brand/10 blur-3xl sm:left-[6%] sm:h-96 sm:w-96" />
+          <div className="absolute right-[2%] top-[560px] h-64 w-64 rounded-full bg-violet/10 blur-3xl sm:right-[6%] sm:top-[820px] sm:h-80 sm:w-80" />
+        </Parallax>
+      </div>
+
+      {/* Ghost step numeral that levels out as it scrolls into view. */}
+      <ScrollRotate
+        from={10}
+        className="pointer-events-none absolute right-[2%] top-20 hidden select-none lg:block"
+      >
+        <span
+          aria-hidden="true"
+          className="font-display block text-[9rem] font-bold leading-none tracking-tight text-brand/10 xl:text-[12rem]"
+        >
+          06
+        </span>
+      </ScrollRotate>
+
+      <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
             <span aria-hidden="true" className="h-px w-8 bg-brand" />
@@ -126,6 +148,26 @@ function StepLayer({
   )
 }
 
+/**
+ * whileInView 3D settle for step content. Deliberately independent from the
+ * scroll-linked StepLayer crossfade above - transform/opacity only, and the
+ * entrance is skipped entirely when reduced motion is preferred.
+ */
+function StepSettle({ children, className }: { children: React.ReactNode; className?: string }) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.div
+      className={className}
+      initial={reduce ? false : { opacity: 0, rotateX: 6, y: 18, transformPerspective: 900 }}
+      whileInView={{ opacity: 1, rotateX: 0, y: 0, transformPerspective: 900 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.7, ease: EASE_OUT }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
 function StickyStory() {
   const reduce = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
@@ -149,37 +191,39 @@ function StickyStory() {
             <div className="relative h-56">
               {STEPS.map((step, i) => (
                 <StepLayer key={step.n} index={i} count={STEPS.length} progress={scrollYProgress}>
-                  <div className="flex flex-col gap-4">
-                    {/* Step badge: spring pulse + glow ring each time the step becomes active */}
-                    <motion.span
-                      animate={
-                        reduce
-                          ? undefined
-                          : active === i
-                            ? { scale: [1, 1.12, 1] }
-                            : { scale: 1 }
-                      }
-                      transition={{ duration: 0.55, ease: EASE_OUT }}
-                      className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand font-display text-sm font-bold text-white shadow-sm"
-                    >
+                  <StepSettle>
+                    <div className="flex flex-col gap-4">
+                      {/* Step badge: spring pulse + glow ring each time the step becomes active */}
                       <motion.span
-                        aria-hidden="true"
-                        initial={{ opacity: 0 }}
                         animate={
                           reduce
                             ? undefined
-                            : { opacity: active === i ? [0, 0.9, 0] : 0 }
+                            : active === i
+                              ? { scale: [1, 1.12, 1] }
+                              : { scale: 1 }
                         }
-                        transition={{ duration: 0.9, ease: EASE_OUT }}
-                        className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-brand/60"
-                      />
-                      {step.n}
-                    </motion.span>
-                    <h3 className="font-display text-3xl font-semibold tracking-tight text-ink">
-                      {step.title}
-                    </h3>
-                    <p className="max-w-md text-base leading-relaxed text-ink-soft">{step.copy}</p>
-                  </div>
+                        transition={{ duration: 0.55, ease: EASE_OUT }}
+                        className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand font-display text-sm font-bold text-white shadow-sm"
+                      >
+                        <motion.span
+                          aria-hidden="true"
+                          initial={{ opacity: 0 }}
+                          animate={
+                            reduce
+                              ? undefined
+                              : { opacity: active === i ? [0, 0.9, 0] : 0 }
+                          }
+                          transition={{ duration: 0.9, ease: EASE_OUT }}
+                          className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-brand/60"
+                        />
+                        {step.n}
+                      </motion.span>
+                      <h3 className="font-display text-3xl font-semibold tracking-tight text-ink">
+                        {step.title}
+                      </h3>
+                      <p className="max-w-md text-base leading-relaxed text-ink-soft">{step.copy}</p>
+                    </div>
+                  </StepSettle>
                 </StepLayer>
               ))}
             </div>
@@ -218,7 +262,9 @@ function StickyStory() {
                           count={STEPS.length}
                           progress={scrollYProgress}
                         >
-                          <PhoneStepScreen index={i} icon={Icon} />
+                          <StepSettle className="h-full">
+                            <PhoneStepScreen index={i} icon={Icon} />
+                          </StepSettle>
                         </StepLayer>
                       )
                     })}

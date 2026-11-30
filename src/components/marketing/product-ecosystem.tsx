@@ -54,8 +54,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/shared/empty-state'
 import { useApi } from '@/lib/use-api'
 import { useAppStore, type CartLine } from '@/store/app-store'
-import { Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
+import { AuroraBlobs, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { Stagger, StaggerItem, WordReveal } from '@/components/shared/scroll-fx'
+import { Counter, Float3D, PerspectiveGrid } from '@/components/shared/scroll-3d'
 import { cn } from '@/lib/utils'
 
 interface DetailField {
@@ -300,8 +301,9 @@ export default function ProductEcosystem() {
   }, [products, filter])
 
   return (
-    <section id="products" className="aurora-mesh scroll-mt-24 bg-secondary/40">
-      <div className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+    <section id="products" className="aurora-mesh relative scroll-mt-24 bg-secondary/40">
+      <AuroraBlobs variant="violet" />
+      <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <Reveal3D className="max-w-2xl">
           <span className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-strong">
             <span aria-hidden="true" className="h-px w-8 bg-brand" />
@@ -349,7 +351,7 @@ export default function ProductEcosystem() {
             <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
               <Star className="size-3.5 fill-warn text-warn" />
-              4.8 loved by families
+              <Counter value={4.8} decimals={1} /> loved by families
             </span>
             <span className="h-1 w-1 rounded-full bg-line" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5">
@@ -400,22 +402,24 @@ export default function ProductEcosystem() {
             />
           )}
           {!loading && !error && visible.length > 0 && (
-            <Stagger
-              key={filter}
-              gap={0.06}
-              className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-4"
-            >
-              {visible.map((product, i) => (
-                <StaggerItem key={product.id} y={30} className="h-full">
-                  <ProductCard
-                    product={product}
-                    bestseller={i === 0}
-                    commerceEnabled={commerceEnabled}
-                    onSelect={() => setActive(product)}
-                  />
-                </StaggerItem>
-              ))}
-            </Stagger>
+            <PerspectiveGrid tilt={14} from={0.92}>
+              <Stagger
+                key={filter}
+                gap={0.06}
+                className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-4"
+              >
+                {visible.map((product, i) => (
+                  <StaggerItem key={product.id} y={30} className="h-full">
+                    <ProductCard
+                      product={product}
+                      bestseller={i === 0}
+                      commerceEnabled={commerceEnabled}
+                      onSelect={() => setActive(product)}
+                    />
+                  </StaggerItem>
+                ))}
+              </Stagger>
+            </PerspectiveGrid>
           )}
         </div>
       </div>
@@ -470,15 +474,22 @@ function ProductCard({
   const features = Array.isArray(product.features) ? product.features : []
 
   return (
-    <Tilt3D className="h-full rounded-2xl" max={6}>
+    <Tilt3D className="h-full rounded-2xl" max={7} glare>
       <article className="card-lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white">
         <div className="p-3 pb-0">
           <div className="relative overflow-hidden rounded-xl border border-line bg-secondary">
             <ProductImage product={product} />
             {bestseller && (
-              <span className="absolute left-2 top-2 z-10 rounded-full bg-night/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
-                Bestseller
-              </span>
+              <Float3D
+                duration={6.5}
+                y={5}
+                rotate={2}
+                className="absolute left-2 top-2 z-10 w-fit"
+              >
+                <span className="block rounded-full bg-night/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">
+                  Bestseller
+                </span>
+              </Float3D>
             )}
             {outOfStock && (
               <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/65">

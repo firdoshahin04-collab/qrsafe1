@@ -222,7 +222,7 @@ export default function Footer() {
             <button
               type="button"
               onClick={() => scrollToId('security')}
-              className="underline-offset-2 hover:text-ink hover:underline"
+              className="transition-colors underline-offset-2 hover:text-ink hover:underline"
             >
               Terms
             </button>{' '}
@@ -230,7 +230,7 @@ export default function Footer() {
             <button
               type="button"
               onClick={() => scrollToId('privacy')}
-              className="underline-offset-2 hover:text-ink hover:underline"
+              className="transition-colors underline-offset-2 hover:text-ink hover:underline"
             >
               Privacy Policy
             </button>{' '}
@@ -238,7 +238,7 @@ export default function Footer() {
             <button
               type="button"
               onClick={() => setTrackOpen(true)}
-              className="inline-flex items-center gap-1 underline-offset-2 hover:text-brand-strong hover:underline"
+              className="inline-flex items-center gap-1 underline-offset-2 transition-colors hover:text-brand-strong hover:underline"
             >
               <PackageSearch className="size-3.5" />
               Track order

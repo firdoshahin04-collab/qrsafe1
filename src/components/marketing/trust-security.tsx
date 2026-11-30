@@ -10,23 +10,16 @@ import {
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react'
-import { Reveal, Tilt3D } from '@/components/shared/reveal'
-import {
-  ScrollScale,
-  SlideIn,
-  Stagger,
-  StaggerItem,
-  WordReveal,
-} from '@/components/shared/scroll-fx'
+import { Reveal } from '@/components/shared/reveal'
+import { ScrollScale, SlideIn, WordReveal } from '@/components/shared/scroll-fx'
+import { Orbit3D, ScrollStack } from '@/components/shared/scroll-3d'
 import { cn } from '@/lib/utils'
 
 interface TrustItem {
   icon: LucideIcon
   title: string
   text: string
-  span: string
   accent: string
-  large?: boolean
 }
 
 const ITEMS: TrustItem[] = [
@@ -34,43 +27,62 @@ const ITEMS: TrustItem[] = [
     icon: KeyRound,
     title: 'Opaque tokens',
     text: 'Every QR carries a random opaque token with no personal data baked in. Guessing a valid identity is computationally impractical.',
-    span: 'md:col-span-4',
     accent: 'bg-brand/15 text-brand',
-    large: true,
   },
   {
     icon: ServerCog,
     title: 'Server-side privacy enforcement',
     text: 'Hidden fields are stripped on our servers before a scan page is served - never merely hidden in the browser.',
-    span: 'md:col-span-2',
     accent: 'bg-violet/20 text-violet',
   },
   {
     icon: CirclePause,
     title: 'Pause or revoke instantly',
     text: 'Freeze any identity in one tap. Scans stop resolving immediately; reactivate whenever you like.',
-    span: 'md:col-span-2',
     accent: 'bg-coral/18 text-coral',
   },
   {
     icon: BadgeCheck,
     title: 'Verified domain indicator',
     text: 'Scans resolve only on qrsafe.in. The page shows a verified badge so finders know it is genuine.',
-    span: 'md:col-span-2',
     accent: 'bg-cyan/18 text-cyan',
   },
   {
     icon: Lock,
     title: 'Session security',
     text: 'Hashed tokens, short-lived sessions and rate-limited endpoints throughout the platform.',
-    span: 'md:col-span-2',
     accent: 'bg-gold/18 text-gold',
   },
 ]
 
-export default function TrustSecurity() {
+const STACK_CARD_CLASS = 'rounded-2xl border border-line bg-white p-6 shadow-sm'
+
+function TrustCard({ item }: { item: TrustItem }) {
   return (
-    <section id="security" className="relative scroll-mt-24 overflow-hidden bg-ink">
+    <div className="flex items-start gap-4 sm:gap-5">
+      <span
+        className={cn(
+          'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12',
+          item.accent,
+        )}
+      >
+        <item.icon className="size-5 sm:size-6" />
+      </span>
+      <div>
+        <h3 className="font-display text-lg font-semibold tracking-tight text-ink sm:text-xl">
+          {item.title}
+        </h3>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">{item.text}</p>
+      </div>
+    </div>
+  )
+}
+
+export default function TrustSecurity() {
+  const stackCards = ITEMS.map((item) => <TrustCard key={item.title} item={item} />)
+
+  return (
+    <section id="security" className="relative scroll-mt-24 bg-ink">
       <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between">
           <SlideIn from="left" className="max-w-2xl">
@@ -87,61 +99,34 @@ export default function TrustSecurity() {
             </p>
           </SlideIn>
 
-          {/* Decorative shield panel with a live radar pulse (scroll-scaled) */}
-          <ScrollScale from={0.9} className="shrink-0">
-            <div
-              aria-hidden="true"
-              className="relative flex size-28 items-center justify-center rounded-3xl border border-white/10 bg-white/5"
-            >
-              <span className="ping-ring pointer-events-none absolute inset-0 rounded-3xl border border-brand/40" />
-              <span className="pulse-dot absolute right-3.5 top-3.5 size-2 rounded-full bg-brand" />
-              <ShieldCheck className="size-12 text-brand" />
+          {/* Decorative shield panel with a live radar pulse, wrapped by an orbit ring (scroll-scaled) */}
+          <ScrollScale from={0.9} className="mx-auto shrink-0 lg:mx-0">
+            <div className="relative grid size-60 place-items-center">
+              <Orbit3D
+                size={240}
+                rings={1}
+                duration={15}
+                className="pointer-events-none absolute inset-0"
+              />
+              <div
+                aria-hidden="true"
+                className="relative z-10 flex size-28 items-center justify-center rounded-3xl border border-white/10 bg-white/5"
+              >
+                <span className="ping-ring pointer-events-none absolute inset-0 rounded-3xl border border-brand/40" />
+                <span className="pulse-dot absolute right-3.5 top-3.5 size-2 rounded-full bg-brand" />
+                <ShieldCheck className="size-12 text-brand" />
+              </div>
             </div>
           </ScrollScale>
         </div>
 
-        <Stagger className="mt-12 grid gap-4 md:grid-cols-6" gap={0.08}>
-          {ITEMS.map((item) => (
-            <StaggerItem key={item.title} className={item.span} y={30}>
-              <Tilt3D className="h-full rounded-2xl" max={6}>
-                <div
-                  className={cn(
-                    'group flex h-full rounded-2xl border border-white/10 bg-white/5 p-6 transition-colors duration-300 hover:border-brand/40 hover:bg-white/[0.07]',
-                    item.large && 'gap-5 sm:flex-row sm:items-start',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'flex shrink-0 items-center justify-center rounded-xl transition-all duration-300 group-hover:rotate-6 group-hover:scale-110',
-                      item.accent,
-                      item.large ? 'h-12 w-12' : 'h-10 w-10',
-                    )}
-                  >
-                    <item.icon className={item.large ? 'size-6' : 'size-5'} />
-                  </span>
-                  <div className={cn(item.large && 'sm:mt-1')}>
-                    <h3
-                      className={cn(
-                        'font-display font-semibold tracking-tight text-white',
-                        item.large ? 'text-xl' : 'text-base',
-                      )}
-                    >
-                      {item.title}
-                    </h3>
-                    <p
-                      className={cn(
-                        'mt-2 leading-relaxed text-white/55',
-                        item.large ? 'max-w-md text-sm' : 'text-[13px]',
-                      )}
-                    >
-                      {item.text}
-                    </p>
-                  </div>
-                </div>
-              </Tilt3D>
-            </StaggerItem>
-          ))}
-        </Stagger>
+        {/* Sticky stacking panels: each card pins and the next folds over it while scrolling */}
+        <ScrollStack
+          cards={stackCards}
+          className="mx-auto mt-14 w-full max-w-3xl"
+          cardClassName={STACK_CARD_CLASS}
+          stickyOffset={104}
+        />
 
         <Reveal delay={0.2} className="mt-8">
           <p className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs leading-relaxed text-white/50">

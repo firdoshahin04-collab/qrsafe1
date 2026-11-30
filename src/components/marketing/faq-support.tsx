@@ -21,8 +21,9 @@ import {
 } from '@/components/ui/accordion'
 import { apiPost } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
-import { Reveal, Reveal3D } from '@/components/shared/reveal'
+import { Parallax, Reveal, Reveal3D } from '@/components/shared/reveal'
 import { Stagger, StaggerItem } from '@/components/shared/scroll-fx'
+import { ScrollRotate } from '@/components/shared/scroll-3d'
 
 const FAQS = [
   {
@@ -81,6 +82,12 @@ export default function FaqSupport() {
       id="support"
       className="relative scroll-mt-24 bg-gradient-to-b from-background via-mint/20 to-background"
     >
+      {/* Soft decorative blob drifting with the scroll (contained, aria-hidden) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <Parallax speed={26} className="absolute -left-24 top-24 max-sm:hidden">
+          <div className="size-72 rounded-full bg-mint/50 blur-3xl" />
+        </Parallax>
+      </div>
       <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-8 lg:py-28">
         <div>
           <Reveal3D>
@@ -128,9 +135,11 @@ export default function FaqSupport() {
         <Reveal delay={0.15}>
           <div className="rounded-2xl border border-line bg-white p-6 transition-colors duration-300 hover:border-brand/40 hover:shadow-md sm:p-8">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-brand-strong">
-                <LifeBuoy className="size-5" />
-              </span>
+              <ScrollRotate from={5} className="shrink-0">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-mint text-brand-strong">
+                  <LifeBuoy className="size-5" />
+                </span>
+              </ScrollRotate>
               <div>
                 <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
                   Talk to a human.

@@ -2,8 +2,10 @@
 
 import { motion, useReducedMotion } from 'framer-motion'
 import { BadgeCheck, Quote, Star } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { SectionHeading } from '@/components/shared/section-heading'
-import { AuroraBlobs } from '@/components/shared/reveal'
+import { AuroraBlobs, Reveal } from '@/components/shared/reveal'
+import { Counter } from '@/components/shared/scroll-3d'
 
 interface Testimonial {
   name: string
@@ -90,6 +92,14 @@ const BOTTOM_ROW: Testimonial[] = [
   },
 ]
 
+/** Aggregate proof strip values — the counters run once when scrolled into view. */
+const STATS: Array<{ value: ReactNode; label: string }> = [
+  { value: <Counter value={10000} suffix="+" />, label: 'Scans resolved' },
+  { value: <Counter value={4.9} decimals={1} suffix="/5" />, label: 'Average rating' },
+  { value: '< 30 min', label: 'Median reunion time' },
+  { value: '100%', label: 'Private by design' },
+]
+
 function Stars() {
   return (
     <div className="flex items-center gap-0.5" aria-label="5 out of 5 stars">
@@ -137,7 +147,8 @@ function TestimonialCard({ t }: { t: Testimonial }) {
 
 /**
  * Social-proof section: two counter-scrolling marquee rows of verified
- * customer stories. Static grid under reduced motion.
+ * customer stories, each resting on a static 3D tilt plane. Static grid
+ * under reduced motion.
  */
 export default function Testimonials() {
   const reduce = useReducedMotion()
@@ -164,43 +175,46 @@ export default function Testimonials() {
       </div>
 
       <div className="relative mt-12 space-y-5">
-        <div
-          className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
-          aria-label="Customer testimonials"
-        >
-          <motion.div className="flex w-max gap-5 px-5" {...marqueeProps(false)}>
-            {(reduce ? TOP_ROW : [...TOP_ROW, ...TOP_ROW]).map((t, i) => (
-              <TestimonialCard key={`top-${t.name}-${i}`} t={t} />
-            ))}
-          </motion.div>
+        <div style={{ perspective: '1000px' }}>
+          <div
+            className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+            style={{ transform: 'rotateX(7deg)', transformStyle: 'preserve-3d' }}
+            aria-label="Customer testimonials"
+          >
+            <motion.div className="flex w-max gap-5 px-5" {...marqueeProps(false)}>
+              {(reduce ? TOP_ROW : [...TOP_ROW, ...TOP_ROW]).map((t, i) => (
+                <TestimonialCard key={`top-${t.name}-${i}`} t={t} />
+              ))}
+            </motion.div>
+          </div>
         </div>
-        <div
-          className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
-          aria-hidden={reduce ? undefined : 'true'}
-        >
-          <motion.div className="flex w-max gap-5 px-5" {...marqueeProps(true)}>
-            {(reduce ? BOTTOM_ROW : [...BOTTOM_ROW, ...BOTTOM_ROW]).map((t, i) => (
-              <TestimonialCard key={`bottom-${t.name}-${i}`} t={t} />
-            ))}
-          </motion.div>
+        <div style={{ perspective: '1000px' }}>
+          <div
+            className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+            style={{ transform: 'rotateX(7deg)', transformStyle: 'preserve-3d' }}
+            aria-hidden={reduce ? undefined : 'true'}
+          >
+            <motion.div className="flex w-max gap-5 px-5" {...marqueeProps(true)}>
+              {(reduce ? BOTTOM_ROW : [...BOTTOM_ROW, ...BOTTOM_ROW]).map((t, i) => (
+                <TestimonialCard key={`bottom-${t.name}-${i}`} t={t} />
+              ))}
+            </motion.div>
+          </div>
         </div>
       </div>
 
       {/* Aggregate proof strip */}
       <div className="relative mx-auto mt-12 w-full max-w-5xl px-4 sm:px-6">
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-white p-5 sm:grid-cols-4 sm:p-6">
-          {[
-            { value: '10,000+', label: 'Scans resolved' },
-            { value: '4.9 / 5', label: 'Average rating' },
-            { value: '< 30 min', label: 'Median reunion time' },
-            { value: '100%', label: 'Private by design' },
-          ].map((s) => (
-            <div key={s.label} className="text-center">
-              <p className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">{s.value}</p>
-              <p className="mt-1 text-[11px] font-medium text-ink-soft sm:text-xs">{s.label}</p>
-            </div>
-          ))}
-        </div>
+        <Reveal>
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-white p-5 sm:grid-cols-4 sm:p-6">
+            {STATS.map((s) => (
+              <div key={s.label} className="text-center">
+                <p className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">{s.value}</p>
+                <p className="mt-1 text-[11px] font-medium text-ink-soft sm:text-xs">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </Reveal>
       </div>
     </section>
   )

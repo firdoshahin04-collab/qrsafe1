@@ -212,7 +212,7 @@ export default function Navbar() {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.55, ease: EASE_OUT }}
         className={cn(
-          'mx-auto flex w-full max-w-7xl items-center gap-2 rounded-2xl px-3 py-2 transition-all duration-300 sm:px-4',
+          'mx-auto flex w-full max-w-7xl items-center gap-2 rounded-2xl px-3 py-2 transition-[box-shadow,background-color,border-color,backdrop-filter] duration-300 sm:px-4',
           scrolled
             ? 'border border-line/80 bg-white/85 shadow-[0_12px_40px_-18px_rgba(16,27,43,0.28)] backdrop-blur-xl'
             : 'border border-transparent bg-transparent',
@@ -308,7 +308,7 @@ export default function Navbar() {
               </Button>
               <Button
                 onClick={() => openAuth('register')}
-                className="hidden h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-ink/90 sm:inline-flex"
+                className="hidden h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white transition-all duration-300 hover:bg-ink/90 hover:shadow-lg hover:shadow-brand/25 active:scale-[0.97] sm:inline-flex"
               >
                 <Sparkles className="size-4" />
                 Create free account

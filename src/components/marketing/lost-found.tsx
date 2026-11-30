@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { apiGet } from '@/lib/use-api'
 import { useAppStore } from '@/store/app-store'
 import { CountUp } from '@/components/shared/counter'
+import { Parallax } from '@/components/shared/reveal'
 import {
   ClipReveal,
   ScrollScale,
@@ -25,6 +26,7 @@ import {
   Stagger,
   StaggerItem,
 } from '@/components/shared/scroll-fx'
+import { Float3D, ScrollRotate, ScrollZoom } from '@/components/shared/scroll-3d'
 import { SectionHeading } from '@/components/shared/section-heading'
 import { QrPattern } from '@/components/shared/qr-pattern'
 import { cn } from '@/lib/utils'
@@ -46,7 +48,17 @@ type StageKey = (typeof STAGES)[number]['key']
 
 export default function LostFound() {
   return (
-    <section id="lost-found" className="aurora-mesh scroll-mt-24 bg-secondary/60">
+    <section
+      id="lost-found"
+      className="aurora-mesh relative isolate scroll-mt-24 overflow-hidden bg-secondary/60"
+    >
+      {/* Soft brand blob drifting behind the copy - purely decorative */}
+      <Parallax
+        speed={34}
+        className="pointer-events-none absolute -left-20 top-28 -z-10 hidden lg:block"
+      >
+        <div aria-hidden="true" className="h-64 w-64 rounded-full bg-brand/10 blur-3xl" />
+      </Parallax>
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-28">
         <SlideIn from="left">
           <SectionHeading
@@ -86,11 +98,35 @@ export default function LostFound() {
         </SlideIn>
 
         <SlideIn from="right" delay={0.12} className="flex justify-center">
-          <ScrollScale from={0.9}>
-            {/* ClipReveal box gets a little padding so the phone's drop shadow is not clipped away */}
-            <ClipReveal className="px-2 pb-6">
-              <StageCycle />
-            </ClipReveal>
+          <ScrollScale from={0.9} className="relative">
+            <ScrollZoom from={0.88} blur={6}>
+              {/* ClipReveal box gets a little padding so the phone's drop shadow is not clipped away */}
+              <ClipReveal className="px-2 pb-6">
+                <StageCycle />
+              </ClipReveal>
+            </ScrollZoom>
+            <ScrollRotate
+              from={8}
+              className="pointer-events-none absolute -bottom-4 left-2 z-20 hidden sm:block"
+            >
+              <span
+                aria-hidden="true"
+                className="flex size-14 items-center justify-center rounded-full border border-line bg-white/85 text-brand shadow-lg backdrop-blur"
+              >
+                <ShieldCheck className="size-6" />
+              </span>
+            </ScrollRotate>
+            <Float3D
+              y={8}
+              rotate={1.5}
+              duration={6.5}
+              className="pointer-events-none absolute -top-7 right-3 z-20 hidden sm:block"
+            >
+              <span className="flex items-center gap-2 rounded-full border border-line bg-white/85 px-3.5 py-2 text-xs font-semibold text-ink shadow-lg backdrop-blur">
+                <BellRing className="size-4 text-brand" />
+                Scan alerts instantly
+              </span>
+            </Float3D>
           </ScrollScale>
         </SlideIn>
       </div>
