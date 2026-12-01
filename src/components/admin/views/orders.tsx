@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { IndianRupee, Loader2, Package, Search, Truck, Undo2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
-import { Reveal, RevealSide } from '@/components/shared/reveal'
+import { Reveal, RevealSide, Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Float3D } from '@/components/shared/scroll-3d'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -280,23 +282,38 @@ export default function OrdersView() {
             ))}
           </SelectContent>
         </Select>
+        <Float3D y={6} className="hidden sm:block">
+          <span
+            aria-hidden
+            className="glass-chip neon-teal flex h-10 w-10 items-center justify-center rounded-xl text-brand"
+          >
+            <Truck className="h-5 w-5" aria-hidden />
+          </span>
+        </Float3D>
       </div>
       </RevealSide>
 
       {loading && !data ? (
-        <TableSkeleton rows={6} cols={6} />
+        <Reveal y={14}>
+          <TableSkeleton rows={6} cols={6} />
+        </Reveal>
       ) : error ? (
-        <LoadError message={error} onRetry={refresh} />
+        <Reveal y={14}>
+          <LoadError message={error} onRetry={refresh} />
+        </Reveal>
       ) : !data || data.orders.length === 0 ? (
-        <EmptyState
-          icon={<Package className="h-5 w-5" aria-hidden />}
-          title="No orders found"
-          description={q ? `Nothing matches "${q}".` : 'Orders placed in the store will appear here.'}
-        />
+        <Reveal y={14}>
+          <EmptyState
+            icon={<Package className="h-5 w-5" aria-hidden />}
+            title="No orders found"
+            description={q ? `Nothing matches "${q}".` : 'Orders placed in the store will appear here.'}
+          />
+        </Reveal>
       ) : (
         <>
           <Reveal delay={0.12} y={18}>
-          <div className="hidden overflow-hidden rounded-xl border border-line bg-card md:block">
+          <div className="relative hidden overflow-hidden rounded-xl border border-line bg-card md:block">
+            <FloatingOrbs count={4} className="opacity-50" />
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -336,14 +353,13 @@ export default function OrdersView() {
           </div>
           </Reveal>
 
-          <Reveal delay={0.12} y={18}>
-          <div className="space-y-2.5 md:hidden">
+          <Stagger className="space-y-2.5 md:hidden">
             {data.orders.map((o) => (
-              <button
-                key={o.id}
-                onClick={() => openOrder(o)}
-                className="w-full rounded-xl border border-line bg-card p-4 text-left"
-              >
+              <StaggerItem key={o.id}>
+                <button
+                  onClick={() => openOrder(o)}
+                  className="w-full rounded-xl border border-line bg-card p-4 text-left"
+                >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-mono text-sm font-medium text-ink">{o.ref}</p>
@@ -356,12 +372,14 @@ export default function OrdersView() {
                   {paymentChip(o.paymentStatus)}
                   <span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}</span>
                 </div>
-              </button>
+                </button>
+              </StaggerItem>
             ))}
-          </div>
-          </Reveal>
+          </Stagger>
 
-          <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
+          <Reveal delay={0.18} y={10}>
+            <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
+          </Reveal>
         </>
       )}
 

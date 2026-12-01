@@ -43,10 +43,10 @@ export default function Hero() {
     target: sectionRef,
     offset: ['start start', 'end start'],
   })
-  const exitY = useTransform(scrollYProgress, [0, 1], [0, 120])
+  const exitY = useTransform(scrollYProgress, [0, 1], [0, 90])
   const exitScale = useTransform(scrollYProgress, [0, 1], [1, 0.94])
-  const exitOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0])
-  const exitBlur = useTransform(scrollYProgress, [0, 0.8], ['blur(0px)', 'blur(10px)'])
+  const exitOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0])
+  const exitBlur = useTransform(scrollYProgress, [0, 0.65], ['blur(0px)', 'blur(12px)'])
   const sceneY = useTransform(scrollYProgress, [0, 1], [0, -70])
 
   const enter = (delay: number) => ({
@@ -78,7 +78,7 @@ export default function Hero() {
 
       <motion.div
         style={reduce ? undefined : { y: exitY, scale: exitScale, opacity: exitOpacity, filter: exitBlur }}
-        className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-20 pt-32 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-6 lg:px-8 lg:pb-28 lg:pt-40"
+        className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-20 pt-10 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-6 lg:px-8 lg:pb-28 lg:pt-14"
       >
         <div className="relative min-w-0">
           <div className="relative min-w-0">

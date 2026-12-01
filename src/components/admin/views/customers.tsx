@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Lock, MailCheck, Search, ShieldOff, ShieldPlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
-import { Reveal, RevealSide } from '@/components/shared/reveal'
+import { Reveal, RevealSide, Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Float3D } from '@/components/shared/scroll-3d'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -149,23 +151,38 @@ export default function CustomersView() {
             <SelectItem value="SUSPENDED">Suspended</SelectItem>
           </SelectContent>
         </Select>
+        <Float3D y={6} className="hidden sm:block">
+          <span
+            aria-hidden
+            className="glass-chip neon-teal flex h-10 w-10 items-center justify-center rounded-xl text-brand"
+          >
+            <ShieldPlus className="h-5 w-5" aria-hidden />
+          </span>
+        </Float3D>
       </div>
       </RevealSide>
 
       {loading && !data ? (
-        <TableSkeleton rows={7} cols={6} />
+        <Reveal y={14}>
+          <TableSkeleton rows={7} cols={6} />
+        </Reveal>
       ) : error ? (
-        <LoadError message={error} onRetry={refresh} />
+        <Reveal y={14}>
+          <LoadError message={error} onRetry={refresh} />
+        </Reveal>
       ) : !data || data.customers.length === 0 ? (
-        <EmptyState
-          title="No customers found"
-          description={q ? `Nothing matches "${q}". Try a different search.` : 'Customer accounts will appear here as people register.'}
-        />
+        <Reveal y={14}>
+          <EmptyState
+            title="No customers found"
+            description={q ? `Nothing matches "${q}". Try a different search.` : 'Customer accounts will appear here as people register.'}
+          />
+        </Reveal>
       ) : (
         <>
           {/* Desktop table */}
           <Reveal delay={0.15} y={20}>
-          <div className="hidden overflow-hidden rounded-xl border border-line bg-card md:block">
+          <div className="relative hidden overflow-hidden rounded-xl border border-line bg-card md:block">
+            <FloatingOrbs count={4} className="opacity-50" />
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -241,10 +258,10 @@ export default function CustomersView() {
           </Reveal>
 
           {/* Mobile cards */}
-          <Reveal delay={0.15} y={20}>
-          <div className="space-y-2.5 md:hidden">
+          <Stagger className="space-y-2.5 md:hidden">
             {data.customers.map((c) => (
-              <div key={c.id} className="rounded-xl border border-line bg-card p-4">
+              <StaggerItem key={c.id}>
+                <div className="rounded-xl border border-line bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">{c.name || '(no name)'}</p>
@@ -270,12 +287,14 @@ export default function CustomersView() {
                     {c.status === 'ACTIVE' ? 'Suspend account' : 'Unsuspend account'}
                   </Button>
                 ) : null}
-              </div>
+                </div>
+              </StaggerItem>
             ))}
-          </div>
-          </Reveal>
+          </Stagger>
 
-          <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
+          <Reveal delay={0.18} y={10}>
+            <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
+          </Reveal>
         </>
       )}
 

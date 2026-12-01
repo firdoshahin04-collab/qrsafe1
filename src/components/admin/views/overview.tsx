@@ -24,7 +24,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Reveal, Reveal3D } from '@/components/shared/reveal'
+import { Reveal, Reveal3D, Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Counter, Float3D, PerspectiveGrid } from '@/components/shared/scroll-3d'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import { MetricCard } from '@/components/shared/metric-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useApi } from '@/lib/use-api'
@@ -77,15 +79,19 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
     return (
       <div className="space-y-6">
         <AdminPageHeader title="Overview" description="Platform health at a glance." />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-xl" />
-          ))}
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Skeleton className="h-64 rounded-xl" />
-          <Skeleton className="h-64 rounded-xl" />
-        </div>
+        <Reveal y={14}>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-xl" />
+            ))}
+          </div>
+        </Reveal>
+        <Reveal delay={0.08} y={14}>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Skeleton className="h-64 rounded-xl" />
+            <Skeleton className="h-64 rounded-xl" />
+          </div>
+        </Reveal>
       </div>
     )
   }
@@ -122,23 +128,25 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <MetricCard
           label="Customers"
-          value={m.customers}
+          value={<Counter value={m.customers} />}
           icon={<Users className="h-4 w-4" aria-hidden />}
           tone="default"
           hint={`${m.activeCustomers} active`}
           onClick={() => onNavigate('customers')}
         />
-        <MetricCard
-          label="QR identities"
-          value={m.totalQrs}
-          icon={<QrCode className="h-4 w-4" aria-hidden />}
-          tone="brand"
-          hint={`${m.activeQrs} active / ${m.pausedQrs} paused / ${m.revokedQrs} revoked`}
-          onClick={() => onNavigate('qrs')}
-        />
+        <div className="fx-ring h-full rounded-xl">
+          <MetricCard
+            label="QR identities"
+            value={<Counter value={m.totalQrs} />}
+            icon={<QrCode className="h-4 w-4" aria-hidden />}
+            tone="brand"
+            hint={`${m.activeQrs} active / ${m.pausedQrs} paused / ${m.revokedQrs} revoked`}
+            onClick={() => onNavigate('qrs')}
+          />
+        </div>
         <MetricCard
           label="Orders"
-          value={m.orders}
+          value={<Counter value={m.orders} />}
           icon={<ClipboardList className="h-4 w-4" aria-hidden />}
           tone="default"
           hint={`${m.pendingPayments} payments pending`}
@@ -146,7 +154,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
         />
         <MetricCard
           label="Low stock"
-          value={m.lowStock}
+          value={<Counter value={m.lowStock} />}
           icon={<PackageMinus className="h-4 w-4" aria-hidden />}
           tone={m.lowStock > 0 ? 'warn' : 'good'}
           hint="At or below threshold"
@@ -154,7 +162,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
         />
         <MetricCard
           label="Out of stock"
-          value={m.outOfStock}
+          value={<Counter value={m.outOfStock} />}
           icon={<PackageX className="h-4 w-4" aria-hidden />}
           tone={m.outOfStock > 0 ? 'danger' : 'good'}
           hint="Needs restocking"
@@ -162,7 +170,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
         />
         <MetricCard
           label="Open tickets"
-          value={m.openTickets}
+          value={<Counter value={m.openTickets} />}
           icon={<LifeBuoy className="h-4 w-4" aria-hidden />}
           tone={m.openTickets > 0 ? 'warn' : 'good'}
           hint="Support queue"
@@ -170,7 +178,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
         />
         <MetricCard
           label="Security alerts"
-          value={m.securityAlerts}
+          value={<Counter value={m.securityAlerts} />}
           icon={<ShieldAlert className="h-4 w-4" aria-hidden />}
           tone={m.securityAlerts > 0 ? 'danger' : 'good'}
           hint="Medium/High, last 7 days"
@@ -178,21 +186,21 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
         />
         <MetricCard
           label="New found reports"
-          value={m.newReports}
+          value={<Counter value={m.newReports} />}
           icon={<FileQuestion className="h-4 w-4" aria-hidden />}
           tone={m.newReports > 0 ? 'warn' : 'good'}
           hint="Awaiting owner review"
         />
         <MetricCard
           label="Lost cases"
-          value={m.lostCases}
+          value={<Counter value={m.lostCases} />}
           icon={<HeartHandshake className="h-4 w-4" aria-hidden />}
           tone="default"
           hint={`${recoveryRate}% recovered`}
         />
         <MetricCard
           label="Recovered"
-          value={m.recoveredCases}
+          value={<Counter value={m.recoveredCases} />}
           icon={<PackageCheck className="h-4 w-4" aria-hidden />}
           tone="good"
           hint="Items reunited with owners"
@@ -201,14 +209,26 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Reveal3D delay={0.08} lift={40} amount={10}>
-        <section className="rounded-xl border border-line bg-card p-5" aria-label="Monthly scans">
+        <section className="relative overflow-hidden rounded-xl border border-line bg-card p-5" aria-label="Monthly scans">
+          <FloatingOrbs count={4} className="opacity-50" />
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="font-display text-sm font-semibold text-ink">Scans per month</h3>
+            <div className="flex items-center gap-2.5">
+              <Float3D y={6}>
+                <span
+                  aria-hidden
+                  className="glass-chip neon-teal flex h-9 w-9 items-center justify-center rounded-xl text-brand"
+                >
+                  <Activity className="h-4 w-4" aria-hidden />
+                </span>
+              </Float3D>
+              <h3 className="font-display text-sm font-semibold text-ink">Scans per month</h3>
+            </div>
             <span className="flex items-center gap-1.5 text-xs text-ink-soft">
               <Activity className="h-3.5 w-3.5" aria-hidden /> last 6 months
             </span>
           </div>
-          <div className="h-48">
+          <PerspectiveGrid tilt={10}>
+            <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.monthly} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e3e8ea" />
@@ -229,6 +249,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
               </BarChart>
             </ResponsiveContainer>
           </div>
+          </PerspectiveGrid>
         </section>
         </Reveal3D>
 
@@ -238,29 +259,33 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
           {data.recentActions.length === 0 ? (
             <p className="py-8 text-center text-sm text-ink-soft">No actions recorded yet.</p>
           ) : (
-            <ul className="space-y-1">
-              {data.recentActions.slice(0, 6).map((a) => (
-                <li key={a.id} className="flex items-start gap-3 rounded-lg px-2 py-2 hover:bg-muted/50">
-                  <span
-                    className={cn(
-                      'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
-                      ACTION_TONE[a.action] ?? 'bg-secondary text-ink-soft'
-                    )}
-                    aria-hidden
-                  >
-                    {a.actorName.slice(0, 1).toUpperCase()}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] text-ink">
-                      <span className="font-medium">{a.actorName}</span>
-                      <span className="text-ink-soft"> - {a.action.replaceAll('_', ' ').toLowerCase()}</span>
-                      {a.target ? <span className="text-ink-soft"> on {a.target}</span> : null}
-                    </p>
-                    <p className="text-[11px] text-ink-soft">{fmtDate(a.createdAt)}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <Stagger step={0.06} firstDelay={0.1}>
+              <ul className="space-y-1">
+                {data.recentActions.slice(0, 6).map((a) => (
+                  <li key={a.id}>
+                    <StaggerItem className="flex items-start gap-3 rounded-lg px-2 py-2 hover:bg-muted/50">
+                      <span
+                        className={cn(
+                          'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
+                          ACTION_TONE[a.action] ?? 'bg-secondary text-ink-soft'
+                        )}
+                        aria-hidden
+                      >
+                        {a.actorName.slice(0, 1).toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] text-ink">
+                          <span className="font-medium">{a.actorName}</span>
+                          <span className="text-ink-soft"> - {a.action.replaceAll('_', ' ').toLowerCase()}</span>
+                          {a.target ? <span className="text-ink-soft"> on {a.target}</span> : null}
+                        </p>
+                        <p className="text-[11px] text-ink-soft">{fmtDate(a.createdAt)}</p>
+                      </div>
+                    </StaggerItem>
+                  </li>
+                ))}
+              </ul>
+            </Stagger>
           )}
         </section>
         </Reveal3D>

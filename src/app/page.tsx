@@ -6,6 +6,7 @@ import { useAppStore, View } from '@/store/app-store'
 import { useThemeStore } from '@/store/theme-store'
 import { apiGet } from '@/lib/use-api'
 import { FxBackdrop } from '@/components/shared/app-fx'
+import { initDeviceDetection } from '@/store/device-store'
 import MarketingSite from '@/components/marketing/marketing-site'
 
 // Heavy, rarely-visited views are code-split so the landing page stays lean.
@@ -54,6 +55,13 @@ export default function Page() {
   const setAuthReady = useAppStore((s) => s.setAuthReady)
 
   // Boot: restore session + handle deep link params.
+  useEffect(() => {
+    // Auto-detect phone / tablet / PC and mirror it to <html data-device> so
+    // every view (marketing, dashboard, admin, scan) optimises itself.
+    const stopDevice = initDeviceDetection()
+    return () => stopDevice()
+  }, [])
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const scanParam = params.get('scan')

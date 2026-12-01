@@ -35,7 +35,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Chip, ErrorPanel, Field, ListSkeleton, PageHeader, safeJsonParse, showErr } from '../ui'
-import { Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Reveal, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
+import { Float3D } from '@/components/shared/scroll-3d'
 import type { DashboardNav } from '../types'
 import { Accessibility, BadgeCheck, CircleAlert, Pencil, Trash2, UserRoundPlus, UsersRound } from 'lucide-react'
 
@@ -88,6 +89,14 @@ export default function FamilyView({ initialAction }: { nav?: DashboardNav; init
   return (
     <div>
       <PageHeader title="Family" description="The people tied to your identities - kids, elders and co-managers.">
+        <Float3D y={6} className="hidden sm:block">
+          <span
+            aria-hidden
+            className="glass-chip neon-teal flex h-11 w-11 items-center justify-center rounded-xl text-brand"
+          >
+            <UsersRound className="size-5" aria-hidden />
+          </span>
+        </Float3D>
         <Button className="h-11" onClick={() => setAddOpen(true)}>
           <UserRoundPlus className="size-4" aria-hidden /> Add member
         </Button>
@@ -96,25 +105,30 @@ export default function FamilyView({ initialAction }: { nav?: DashboardNav; init
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
       ) : loading ? (
-        <ListSkeleton rows={3} />
+        <Reveal y={14}>
+          <ListSkeleton rows={3} />
+        </Reveal>
       ) : members.length === 0 ? (
-        <EmptyState
-          icon={<UsersRound className="size-5" aria-hidden />}
-          title="No family members yet"
-          description="Add the people who matter. Child profiles get guardian consent and elder profiles get a large-text emergency page."
-          action={
-            <Button className="h-11" onClick={() => setAddOpen(true)}>
-              <UserRoundPlus className="size-4" aria-hidden /> Add your first member
-            </Button>
-          }
-        />
+        <Reveal y={14}>
+          <EmptyState
+            icon={<UsersRound className="size-5" aria-hidden />}
+            title="No family members yet"
+            description="Add the people who matter. Child profiles get guardian consent and elder profiles get a large-text emergency page."
+            action={
+              <Button className="h-11" onClick={() => setAddOpen(true)}>
+                <UserRoundPlus className="size-4" aria-hidden /> Add your first member
+              </Button>
+            }
+          />
+        </Reveal>
       ) : (
         <Stagger className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {members.map((m) => {
             const perms = safeJsonParse<Record<string, boolean>>(m.permissions, {})
             return (
               <StaggerItem key={m.id} className="h-full">
-                <Card className="card-lift">
+                <Tilt3D max={5} className="h-full rounded-xl">
+                  <Card className="card-lift h-full">
                   <CardContent className="p-4">
                     <div className="flex items-start gap-3">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-base font-semibold text-white">
@@ -186,6 +200,7 @@ export default function FamilyView({ initialAction }: { nav?: DashboardNav; init
                     </div>
                   </CardContent>
                 </Card>
+                </Tilt3D>
               </StaggerItem>
             )
           })}

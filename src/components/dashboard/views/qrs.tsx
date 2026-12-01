@@ -47,7 +47,8 @@ import {
 } from '@/components/ui/alert-dialog'
 import { PageHeader, PURPOSE_META, Chip, Field, ListSkeleton, ErrorPanel, showErr, timeAgo } from '../ui'
 import { OpenPreviewButton } from './preview-dialog'
-import { Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Reveal, RevealSide, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
+import { Float3D } from '@/components/shared/scroll-3d'
 import type { DashboardNav } from '../types'
 import {
   ArrowLeft,
@@ -268,12 +269,21 @@ export default function QrsView({
   return (
     <div>
       <PageHeader title="QR identities" description="Every scannable identity you own, with full lifecycle control.">
+        <Float3D y={6} className="hidden sm:block">
+          <span
+            aria-hidden
+            className="glass-chip neon-teal flex h-11 w-11 items-center justify-center rounded-xl text-brand"
+          >
+            <Sparkles className="size-5" aria-hidden />
+          </span>
+        </Float3D>
         <Button className="h-11" onClick={() => setCreateOpen(true)}>
           <Plus className="size-4" aria-hidden /> Create QR
         </Button>
       </PageHeader>
 
       {/* Filters */}
+      <RevealSide direction="left" delay={0.05} distance={44}>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
@@ -324,12 +334,16 @@ export default function QrsView({
           <RefreshCw className="size-4" aria-hidden />
         </Button>
       </div>
+      </RevealSide>
 
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
       ) : loading ? (
-        <ListSkeleton rows={4} />
+        <Reveal y={14}>
+          <ListSkeleton rows={4} />
+        </Reveal>
       ) : qrs.length === 0 ? (
+        <Reveal y={14}>
         <EmptyState
           icon={<PackageSearch className="size-5" aria-hidden />}
           title={q || status !== 'all' || purpose !== 'all' ? 'No identities match these filters' : 'No QR identities yet'}
@@ -358,6 +372,7 @@ export default function QrsView({
             )
           }
         />
+        </Reveal>
       ) : (
         <>
           {/* Select-all row */}
@@ -378,7 +393,8 @@ export default function QrsView({
               const Icon = PURPOSE_ICON[qr.purpose] ?? meta?.Icon ?? PackageSearch
               return (
                 <StaggerItem key={qr.id} className="h-full">
-                  <Card className="card-lift overflow-hidden">
+                  <Tilt3D max={5} className="h-full rounded-xl">
+                    <Card className="card-lift h-full overflow-hidden">
                     <CardContent className="p-4">
                       <div className="flex items-start gap-2">
                         <Checkbox
@@ -477,6 +493,7 @@ export default function QrsView({
                       </div>
                     </CardContent>
                   </Card>
+                  </Tilt3D>
                 </StaggerItem>
               )
             })}

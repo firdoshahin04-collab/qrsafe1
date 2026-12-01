@@ -1,10 +1,13 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { ChevronDown, Loader2, PackageOpen, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Boxes, ChevronDown, Loader2, PackageOpen, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
-import { Reveal } from '@/components/shared/reveal'
+import { EASE_OUT, Reveal, Reveal3D, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
+import { Counter, Float3D } from '@/components/shared/scroll-3d'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -102,6 +105,7 @@ const EMPTY_FORM: FormState = {
 export default function ProductsView() {
   const { admin } = useAdminSession()
   const canManage = admin.permissions.includes('products.manage')
+  const reduce = useReducedMotion()
   const { data, error, loading, refresh } = useApi<{ products: Product[] }>('/api/admin/products')
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -286,25 +290,89 @@ export default function ProductsView() {
         }
       />
 
+      {/* Inventory at a glance - 3D glass stat strip */}
+      {!loading && !error ? (
+        <Reveal3D delay={0.05} lift={34} amount={10}>
+          <div className="fx-aurora relative overflow-hidden rounded-2xl border border-line bg-card p-4 sm:p-5">
+            <FloatingOrbs count={4} className="opacity-50" />
+            <Float3D y={6} className="absolute right-4 top-4 hidden sm:block">
+              <span
+                aria-hidden
+                className="glass-chip neon-teal flex h-10 w-10 items-center justify-center rounded-xl text-brand"
+              >
+                <Boxes className="h-5 w-5" aria-hidden />
+              </span>
+            </Float3D>
+            <h2 className="font-display text-sm font-semibold text-ink">Inventory at a glance</h2>
+            <motion.span
+              aria-hidden
+              className="mt-1.5 block h-[2px] w-16 origin-left rounded-full bg-gradient-to-r from-brand to-cyan"
+              initial={reduce ? false : { scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.7, delay: 0.15, ease: EASE_OUT }}
+            />
+            <Stagger className="mt-4 grid grid-cols-3 gap-3" firstDelay={0.15}>
+              <StaggerItem className="h-full">
+                <Tilt3D max={7} className="h-full">
+                  <div className="fx-tile h-full border border-line bg-muted/40 p-3.5 sm:p-4">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-ink-soft">Listed</p>
+                    <p className="mt-1 text-xl font-semibold tabular-nums text-ink">
+                      <Counter value={products.length} />
+                    </p>
+                  </div>
+                </Tilt3D>
+              </StaggerItem>
+              <StaggerItem className="h-full">
+                <Tilt3D max={7} className="h-full">
+                  <div className="fx-tile fx-ring h-full border border-brand/30 bg-accent/40 p-3.5 sm:p-4">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-brand-strong">Active</p>
+                    <p className="mt-1 text-xl font-semibold tabular-nums text-brand-strong">
+                      <Counter value={activeCount} />
+                    </p>
+                  </div>
+                </Tilt3D>
+              </StaggerItem>
+              <StaggerItem className="h-full">
+                <Tilt3D max={7} className="h-full">
+                  <div className="fx-tile h-full border border-line bg-muted/40 p-3.5 sm:p-4">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-ink-soft">Disabled</p>
+                    <p className="mt-1 text-xl font-semibold tabular-nums text-ink">
+                      <Counter value={products.length - activeCount} />
+                    </p>
+                  </div>
+                </Tilt3D>
+              </StaggerItem>
+            </Stagger>
+          </div>
+        </Reveal3D>
+      ) : null}
+
       {loading && !data ? (
-        <TableSkeleton rows={5} cols={6} />
+        <Reveal y={14}>
+          <TableSkeleton rows={5} cols={6} />
+        </Reveal>
       ) : error ? (
-        <LoadError message={error} onRetry={refresh} />
+        <Reveal y={14}>
+          <LoadError message={error} onRetry={refresh} />
+        </Reveal>
       ) : products.length === 0 ? (
-        <EmptyState
-          icon={<PackageOpen className="h-5 w-5" aria-hidden />}
-          title="No products yet"
-          description="Create the QR kits and cards you want to sell in the store."
-          action={
-            canManage ? (
-              <Button size="sm" onClick={openCreate}>
-                <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Create first product
-              </Button>
-            ) : null
-          }
-        />
+        <Reveal y={14}>
+          <EmptyState
+            icon={<PackageOpen className="h-5 w-5" aria-hidden />}
+            title="No products yet"
+            description="Create the QR kits and cards you want to sell in the store."
+            action={
+              canManage ? (
+                <Button size="sm" onClick={openCreate}>
+                  <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Create first product
+                </Button>
+              ) : null
+            }
+          />
+        </Reveal>
       ) : (
-        <Reveal delay={0.1} y={18}>
+        <Reveal3D delay={0.1} lift={44} amount={12}>
         <div className="overflow-hidden rounded-xl border border-line bg-card">
           <Table>
             <TableHeader>
@@ -372,7 +440,7 @@ export default function ProductsView() {
             </TableBody>
           </Table>
         </div>
-        </Reveal>
+        </Reveal3D>
       )}
 
       {/* Create / edit dialog */}

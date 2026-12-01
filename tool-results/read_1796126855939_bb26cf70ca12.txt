@@ -1,0 +1,924 @@
+     1→'use client'
+     2→
+     3→import { useMemo, useState } from 'react'
+     4→import {
+     5→  ArrowRight,
+     6→  BadgeCheck,
+     7→  Backpack,
+     8→  Baby,
+     9→  Bike,
+    10→  Building2,
+    11→  Cat,
+    12→  Check,
+    13→  CreditCard,
+    14→  Dog,
+    15→  GraduationCap,
+    16→  HeartHandshake,
+    17→  KeyRound,
+    18→  Luggage,
+    19→  Minus,
+    20→  Package,
+    21→  Plane,
+    22→  Plus,
+    23→  QrCode,
+    24→  RotateCcw,
+    25→  ScanLine,
+    26→  ShieldCheck,
+    27→  Siren,
+    28→  Star,
+    29→  Sticker,
+    30→  Truck,
+    31→  UserRound,
+    32→  Users,
+    33→  Car,
+    34→  type LucideIcon,
+    35→} from 'lucide-react'
+    36→import { toast } from 'sonner'
+    37→import { Button } from '@/components/ui/button'
+    38→import {
+    39→  Dialog,
+    40→  DialogContent,
+    41→  DialogDescription,
+    42→  DialogTitle,
+    43→} from '@/components/ui/dialog'
+    44→import { Input } from '@/components/ui/input'
+    45→import { Label } from '@/components/ui/label'
+    46→import {
+    47→  Select,
+    48→  SelectContent,
+    49→  SelectItem,
+    50→  SelectTrigger,
+    51→  SelectValue,
+    52→} from '@/components/ui/select'
+    53→import { Textarea } from '@/components/ui/textarea'
+    54→import { EmptyState } from '@/components/shared/empty-state'
+    55→import { useApi } from '@/lib/use-api'
+    56→import { useAppStore, type CartLine } from '@/store/app-store'
+    57→import { AuroraBlobs, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
+    58→import { Stagger, StaggerItem, WordReveal } from '@/components/shared/scroll-fx'
+    59→import { Counter, Float3D, PerspectiveGrid } from '@/components/shared/scroll-3d'
+    60→import { cn } from '@/lib/utils'
+    61→
+    62→interface DetailField {
+    63→  key: string
+    64→  label: string
+    65→  type: 'text' | 'tel' | 'number' | 'select' | 'textarea' | 'date'
+    66→  required?: boolean
+    67→  placeholder?: string | null
+    68→  help?: string | null
+    69→  options?: string[]
+    70→}
+    71→
+    72→interface Product {
+    73→  id: string
+    74→  name: string
+    75→  slug: string
+    76→  description: string
+    77→  category: string
+    78→  price: number
+    79→  compareAt: number | null
+    80→  image: string | null
+    81→  icon: string
+    82→  features: string[]
+    83→  detailsSchema: DetailField[]
+    84→  includesQrs: number
+    85→  stock: number
+    86→}
+    87→
+    88→interface ProductsData {
+    89→  products: Product[]
+    90→  commerceEnabled: boolean
+    91→}
+    92→
+    93→const inr = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`
+    94→
+    95→const ICONS: Record<string, LucideIcon> = {
+    96→  'user-round': UserRound,
+    97→  backpack: Backpack,
+    98→  users: Users,
+    99→  siren: Siren,
+   100→  'heart-handshake': HeartHandshake,
+   101→  baby: Baby,
+   102→  'building-2': Building2,
+   103→  dog: Dog,
+   104→  cat: Cat,
+   105→  bike: Bike,
+   106→  bicycle: Bike,
+   107→  car: Car,
+   108→  luggage: Luggage,
+   109→  plane: Plane,
+   110→  'key-round': KeyRound,
+   111→  sticker: Sticker,
+   112→  'graduation-cap': GraduationCap,
+   113→  'credit-card': CreditCard,
+   114→  'id-card': CreditCard,
+   115→  'scan-line': ScanLine,
+   116→  'qr-code': QrCode,
+   117→}
+   118→
+   119→/** Shared with the navbar cart so stored icon names resolve identically. */
+   120→export function ProductIcon({ name, className }: { name: string; className?: string }) {
+   121→  const Icon = (name && ICONS[name]) || Package
+   122→  return <Icon className={className} />
+   123→}
+   124→
+   125→const CATEGORY_FILTERS = [
+   126→  { key: 'ALL', label: 'All', match: () => true },
+   127→  { key: 'PERSONAL', label: 'Personal', match: (c: string) => c === 'PERSONAL' },
+   128→  { key: 'LOST_ITEM', label: 'Everyday carry', match: (c: string) => c === 'LOST_ITEM' },
+   129→  { key: 'FAMILY', label: 'Family', match: (c: string) => ['FAMILY', 'SENIOR'].includes(c) },
+   130→  { key: 'CHILD', label: 'Kids', match: (c: string) => c === 'CHILD' },
+   131→  { key: 'EMERGENCY', label: 'Emergency', match: (c: string) => c === 'EMERGENCY_CARD' },
+   132→  { key: 'CUSTOM', label: 'Organisations', match: (c: string) => c === 'CUSTOM' },
+   133→] as const
+   134→
+   135→const CATEGORY_LABELS: Record<string, string> = {
+   136→  PERSONAL: 'Personal',
+   137→  LOST_ITEM: 'Lost & found',
+   138→  FAMILY: 'Family',
+   139→  EMERGENCY_CARD: 'Emergency',
+   140→  SENIOR: 'Seniors',
+   141→  CHILD: 'Children',
+   142→  CUSTOM: 'Organisations',
+   143→}
+   144→
+   145→/** Per-category tint for the illustrated product tiles (subtle, editorial). */
+   146→const TILE_ACCENTS: Record<string, { grad: string; icon: string; badge: string }> = {
+   147→  PERSONAL: {
+   148→    grad: 'bg-violet/10',
+   149→    icon: 'text-violet',
+   150→    badge: '',
+   151→  },
+   152→  LOST_ITEM: {
+   153→    grad: 'bg-brand/10',
+   154→    icon: 'text-brand',
+   155→    badge: '',
+   156→  },
+   157→  FAMILY: {
+   158→    grad: 'bg-cyan/10',
+   159→    icon: 'text-cyan',
+   160→    badge: '',
+   161→  },
+   162→  SENIOR: {
+   163→    grad: 'bg-gold/15',
+   164→    icon: 'text-gold',
+   165→    badge: '',
+   166→  },
+   167→  EMERGENCY_CARD: {
+   168→    grad: 'bg-coral/10',
+   169→    icon: 'text-coral',
+   170→    badge: '',
+   171→  },
+   172→  CHILD: {
+   173→    grad: 'bg-gold/15',
+   174→    icon: 'text-gold',
+   175→    badge: '',
+   176→  },
+   177→  CUSTOM: {
+   178→    grad: 'bg-white/[0.06]',
+   179→    icon: 'text-white/70',
+   180→    badge: '',
+   181→  },
+   182→}
+   183→const DEFAULT_TILE = TILE_ACCENTS.LOST_ITEM
+   184→
+   185→function discountPct(product: Product): number {
+   186→  if (!product.compareAt || product.compareAt <= product.price) return 0
+   187→  return Math.round(((product.compareAt - product.price) / product.compareAt) * 100)
+   188→}
+   189→
+   190→function ProductImage({
+   191→  product,
+   192→  iconClassName,
+   193→}: {
+   194→  product: Product
+   195→  iconClassName?: string
+   196→}) {
+   197→  if (product.image) {
+   198→    return (
+   199→      <img
+   200→        src={product.image}
+   201→        alt={product.name}
+   202→        loading="lazy"
+   203→        className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
+   204→      />
+   205→    )
+   206→  }
+   207→  const accent = TILE_ACCENTS[product.category] ?? DEFAULT_TILE
+   208→  return (
+   209→    <div
+   210→      className={cn(
+   211→        'relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105',
+   212→        accent.grad,
+   213→      )}
+   214→    >
+   215→      {/* Faint neon blueprint grid so tiles read as engineered, not empty */}
+   216→      <div className="fx-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+   217→      <span
+   218→        className={cn(
+   219→          'relative flex size-20 items-center justify-center rounded-2xl bg-white/[0.06] ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-105',
+   220→          accent.badge,
+   221→        )}
+   222→      >
+   223→        <ProductIcon
+   224→          name={product.icon}
+   225→          className={cn('size-12', accent.icon, iconClassName)}
+   226→        />
+   227→      </span>
+   228→      <span className="relative mt-3.5 text-[10px] font-bold uppercase tracking-[0.22em] text-white/45">
+   229→        QRSafe
+   230→      </span>
+   231→    </div>
+   232→  )
+   233→}
+   234→
+   235→function PriceBlock({ product, size = 'md' }: { product: Product; size?: 'md' | 'lg' }) {
+   236→  const pct = discountPct(product)
+   237→  return (
+   238→    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+   239→      <span
+   240→        className={cn(
+   241→          'font-display font-bold tracking-tight text-white',
+   242→          size === 'lg' ? 'text-2xl' : 'text-lg',
+   243→        )}
+   244→      >
+   245→        {inr(product.price)}
+   246→      </span>
+   247→      {product.compareAt && product.compareAt > product.price && (
+   248→        <span className={cn('text-white/40 line-through', size === 'lg' ? 'text-sm' : 'text-xs')}>
+   249→          {inr(product.compareAt)}
+   250→        </span>
+   251→      )}
+   252→      {pct > 0 && (
+   253→        <span className="glass-chip neon-teal rounded-full px-2 py-0.5 text-[11px] font-semibold text-brand">
+   254→          {pct}% OFF
+   255→        </span>
+   256→      )}
+   257→    </div>
+   258→  )
+   259→}
+   260→
+   261→function CategoryTag({ category }: { category: string }) {
+   262→  const STYLES: Record<string, string> = {
+   263→    PERSONAL: 'bg-violet/15 text-violet border-violet/30',
+   264→    LOST_ITEM: 'bg-brand/12 text-brand border-brand/25',
+   265→    FAMILY: 'bg-cyan/15 text-cyan border-cyan/30',
+   266→    EMERGENCY_CARD: 'bg-coral/12 text-coral border-coral/25',
+   267→    SENIOR: 'bg-gold/15 text-gold border-gold/30',
+   268→    CHILD: 'bg-gold/12 text-gold border-gold/25',
+   269→    CUSTOM: 'bg-white/[0.06] text-white/70 border-white/15',
+   270→  }
+   271→  return (
+   272→    <span
+   273→      className={cn(
+   274→        'glass-chip inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]',
+   275→        STYLES[category] ?? 'bg-brand/12 text-brand border-brand/25',
+   276→      )}
+   277→    >
+   278→      {CATEGORY_LABELS[category] ?? category}
+   279→    </span>
+   280→  )
+   281→}
+   282→
+   283→function FieldError({ message }: { message: string }) {
+   284→  return (
+   285→    <p role="alert" className="text-[11px] font-medium text-coral">
+   286→      {message}
+   287→    </p>
+   288→  )
+   289→}
+   290→
+   291→export default function ProductEcosystem() {
+   292→  const { data, error, loading, refresh } = useApi<ProductsData>('/api/public/products')
+   293→  const [filter, setFilter] = useState<(typeof CATEGORY_FILTERS)[number]['key']>('ALL')
+   294→  const [active, setActive] = useState<Product | null>(null)
+   295→
+   296→  const products = data?.products ?? []
+   297→  const commerceEnabled = !!data?.commerceEnabled
+   298→  const visible = useMemo(() => {
+   299→    const f = CATEGORY_FILTERS.find((x) => x.key === filter) ?? CATEGORY_FILTERS[0]
+   300→    return products.filter((p) => f.match(p.category))
+   301→  }, [products, filter])
+   302→
+   303→  return (
+   304→    <section id="products" className="aurora-mesh relative scroll-mt-24">
+   305→      <AuroraBlobs variant="violet" />
+   306→      {/* Decorative nebula glows - never interactive */}
+   307→      <div
+   308→        aria-hidden="true"
+   309→        className="pointer-events-none absolute -left-32 top-24 size-96 rounded-full bg-brand/15 blur-[110px]"
+   310→      />
+   311→      <div
+   312→        aria-hidden="true"
+   313→        className="pointer-events-none absolute -right-28 bottom-10 size-[26rem] rounded-full bg-violet/15 blur-[120px]"
+   314→      />
+   315→      <div className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+   316→        <Reveal3D className="max-w-2xl">
+   317→          <span className="glass-chip inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-brand">
+   318→            <span
+   319→              aria-hidden="true"
+   320→              className="h-1.5 w-1.5 rounded-full bg-brand shadow-[0_0_10px_rgba(20,217,194,0.8)]"
+   321→            />
+   322→            QRSafe Store
+   323→          </span>
+   324→          <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+   325→            <WordReveal text="Everything you carry," />{' '}
+   326→            <span className="text-aurora">
+   327→              <WordReveal text="protected." delay={0.18} />
+   328→            </span>
+   329→          </h2>
+   330→          <p className="mt-4 text-base leading-relaxed text-white/60">
+   331→            Physical QR tags paired with digital privacy controls. Pick a product,
+   332→            customise it, and check out in minutes - every order ships with access
+   333→            to the full QRSafe platform.
+   334→          </p>
+   335→        </Reveal3D>
+   336→
+   337→        {/* Trust strip: shipping / returns / checkout reassurance */}
+   338→        <Reveal delay={0.06} className="mt-6">
+   339→          <div className="flex flex-wrap items-center gap-2">
+   340→            <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/70">
+   341→              <Truck className="size-3.5 text-brand" aria-hidden="true" />
+   342→              Free shipping
+   343→            </span>
+   344→            <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/70">
+   345→              <RotateCcw className="size-3.5 text-cyan" aria-hidden="true" />
+   346→              Easy returns
+   347→            </span>
+   348→            <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/70">
+   349→              <ShieldCheck className="size-3.5 text-violet" aria-hidden="true" />
+   350→              Secure checkout
+   351→            </span>
+   352→          </div>
+   353→        </Reveal>
+   354→
+   355→        <Reveal delay={0.1} className="mt-3">
+   356→          <div className="glass-chip inline-flex flex-wrap items-center gap-x-3 gap-y-2 rounded-full px-4 py-2.5 text-xs font-medium text-white/70">
+   357→            <span className="inline-flex items-center gap-1.5">
+   358→              <Package className="size-3.5 text-brand" />
+   359→              {products.length} products
+   360→            </span>
+   361→            <span className="h-1 w-1 rounded-full bg-white/20" aria-hidden="true" />
+   362→            <span className="inline-flex items-center gap-1.5">
+   363→              <Star className="size-3.5 fill-gold text-gold" />
+   364→              <Counter value={4.8} decimals={1} /> loved by families
+   365→            </span>
+   366→            <span className="h-1 w-1 rounded-full bg-white/20" aria-hidden="true" />
+   367→            <span className="inline-flex items-center gap-1.5">
+   368→              <Truck className="size-3.5 text-brand" />
+   369→              Ships across India
+   370→            </span>
+   371→          </div>
+   372→        </Reveal>
+   373→
+   374→        <Reveal delay={0.12} className="mt-8 flex flex-wrap gap-2">
+   375→          {CATEGORY_FILTERS.map((f) => (
+   376→            <button
+   377→              key={f.key}
+   378→              type="button"
+   379→              onClick={() => setFilter(f.key)}
+   380→              aria-pressed={filter === f.key}
+   381→              className={cn(
+   382→                'glass-chip inline-flex h-10 items-center rounded-full px-4 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
+   383→                filter === f.key
+   384→                  ? 'border-brand/50 bg-brand/20 text-brand shadow-[0_0_18px_-4px_rgba(20,217,194,0.6)]'
+   385→                  : 'text-white/60 hover:border-brand/40 hover:text-white',
+   386→              )}
+   387→            >
+   388→              {f.label}
+   389→            </button>
+   390→          ))}
+   391→        </Reveal>
+   392→
+   393→        <div className="mt-10">
+   394→          {loading && <LoadingGrid />}
+   395→          {!loading && error && (
+   396→            <EmptyState
+   397→              icon={<QrCode className="size-5" />}
+   398→              title="Products could not be loaded"
+   399→              description={error}
+   400→              action={
+   401→                <Button variant="outline" className="h-11" onClick={refresh}>
+   402→                  Try again
+   403→                </Button>
+   404→              }
+   405→            />
+   406→          )}
+   407→          {!loading && !error && visible.length === 0 && (
+   408→            <EmptyState
+   409→              icon={<Package className="size-5" />}
+   410→              title="No products in this category yet"
+   411→              description="Try another filter - new identity kits are added regularly."
+   412→            />
+   413→          )}
+   414→          {!loading && !error && visible.length > 0 && (
+   415→            <PerspectiveGrid tilt={14} from={0.92}>
+   416→              <Stagger
+   417→                key={filter}
+   418→                gap={0.06}
+   419→                className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-4"
+   420→              >
+   421→                {visible.map((product, i) => (
+   422→                  <StaggerItem key={product.id} y={30} className="h-full">
+   423→                    <ProductCard
+   424→                      product={product}
+   425→                      bestseller={i === 0}
+   426→                      commerceEnabled={commerceEnabled}
+   427→                      onSelect={() => setActive(product)}
+   428→                    />
+   429→                  </StaggerItem>
+   430→                ))}
+   431→              </Stagger>
+   432→            </PerspectiveGrid>
+   433→          )}
+   434→        </div>
+   435→      </div>
+   436→
+   437→      {active && (
+   438→        <ProductDialog
+   439→          product={active}
+   440→          commerceEnabled={commerceEnabled}
+   441→          onClose={() => setActive(null)}
+   442→        />
+   443→      )}
+   444→    </section>
+   445→  )
+   446→}
+   447→
+   448→function LoadingGrid() {
+   449→  return (
+   450→    <div
+   451→      className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-4"
+   452→      aria-live="polite"
+   453→      aria-busy="true"
+   454→    >
+   455→      {Array.from({ length: 8 }).map((_, i) => (
+   456→        <div
+   457→          key={i}
+   458→          className="glass min-h-[300px] rounded-2xl"
+   459→        >
+   460→          <div className="m-3 aspect-square animate-pulse rounded-xl bg-white/[0.06]" />
+   461→          <div className="space-y-2 px-4 pb-4">
+   462→            <div className="h-3 w-1/3 animate-pulse rounded bg-white/[0.06]" />
+   463→            <div className="h-3.5 w-3/4 animate-pulse rounded bg-white/[0.06]" />
+   464→            <div className="h-3 w-1/2 animate-pulse rounded bg-white/[0.06]" />
+   465→          </div>
+   466→        </div>
+   467→      ))}
+   468→    </div>
+   469→  )
+   470→}
+   471→
+   472→function ProductCard({
+   473→  product,
+   474→  bestseller,
+   475→  commerceEnabled,
+   476→  onSelect,
+   477→}: {
+   478→  product: Product
+   479→  bestseller: boolean
+   480→  commerceEnabled: boolean
+   481→  onSelect: () => void
+   482→}) {
+   483→  const outOfStock = product.stock <= 0
+   484→  const features = Array.isArray(product.features) ? product.features : []
+   485→
+   486→  return (
+   487→    <Tilt3D className="h-full rounded-2xl" max={7} glare>
+   488→      <article className="glass glass-hover group relative flex h-full flex-col overflow-hidden rounded-2xl">
+   489→        <div className="p-3 pb-0">
+   490→          <div className="relative overflow-hidden rounded-xl bg-gradient-to-b from-white/[0.08] to-transparent">
+   491→            <ProductImage product={product} />
+   492→            {bestseller && (
+   493→              <Float3D
+   494→                duration={6.5}
+   495→                y={5}
+   496→                rotate={2}
+   497→                className="absolute left-2 top-2 z-10 w-fit"
+   498→              >
+   499→                <span className="glass-chip neon-teal block rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">
+   500→                  Bestseller
+   501→                </span>
+   502→              </Float3D>
+   503→            )}
+   504→            {outOfStock && (
+   505→              <div className="dk absolute inset-0 z-10 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
+   506→                <span className="glass-chip rounded-full px-3 py-1.5 text-xs font-bold text-white">
+   507→                  Out of stock
+   508→                </span>
+   509→              </div>
+   510→            )}
+   511→          </div>
+   512→        </div>
+   513→
+   514→      <div className="flex flex-1 flex-col gap-2 p-4">
+   515→        <CategoryTag category={product.category} />
+   516→        <h3 className="font-display line-clamp-2 text-sm font-semibold leading-snug tracking-tight text-white">
+   517→          {product.name}
+   518→        </h3>
+   519→        <ul className="space-y-1">
+   520→          {features.slice(0, 2).map((f) => (
+   521→            <li key={f} className="flex items-start gap-1.5 text-xs text-white/60">
+   522→              <Check className="mt-0.5 size-3 shrink-0 text-brand" />
+   523→              <span className="line-clamp-1">{f}</span>
+   524→            </li>
+   525→          ))}
+   526→        </ul>
+   527→        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+   528→          {product.stock > 0 && product.stock < 20 && (
+   529→            <span className="text-[11px] font-medium text-gold">
+   530→              Only {product.stock} left
+   531→            </span>
+   532→          )}
+   533→          {product.includesQrs > 1 && (
+   534→            <span className="text-[11px] text-white/50">
+   535→              Includes {product.includesQrs} QR tags
+   536→            </span>
+   537→          )}
+   538→        </div>
+   539→        <div className="mt-auto flex items-end justify-between gap-2 border-t border-white/10 pt-3">
+   540→          <PriceBlock product={product} />
+   541→          <span
+   542→            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand transition-transform group-hover:translate-x-0.5"
+   543→            aria-hidden="true"
+   544→          >
+   545→            <ArrowRight className="size-4" />
+   546→          </span>
+   547→        </div>
+   548→      </div>
+   549→
+   550→      {!commerceEnabled && (
+   551→        <span className="glass-chip pointer-events-none absolute bottom-3 left-4 z-10 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white/75">
+   552→          Store paused
+   553→        </span>
+   554→      )}
+   555→
+   556→      <button
+   557→        type="button"
+   558→        onClick={onSelect}
+   559→        className="absolute inset-0 z-20 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+   560→      >
+   561→        <span className="sr-only">
+   562→          {product.name} - view details{!commerceEnabled ? ' (store paused)' : ''}
+   563→        </span>
+   564→      </button>
+   565→      </article>
+   566→    </Tilt3D>
+   567→  )
+   568→}
+   569→
+   570→/* ------------------------------------------------------------------ */
+   571→/* Product detail popup with schema-driven customisation form          */
+   572→/* ------------------------------------------------------------------ */
+   573→
+   574→function ProductDialog({
+   575→  product,
+   576→  commerceEnabled,
+   577→  onClose,
+   578→}: {
+   579→  product: Product
+   580→  commerceEnabled: boolean
+   581→  onClose: () => void
+   582→}) {
+   583→  const addToCart = useAppStore((s) => s.addToCart)
+   584→  const schema: DetailField[] = Array.isArray(product.detailsSchema)
+   585→    ? product.detailsSchema
+   586→    : []
+   587→  const features = Array.isArray(product.features) ? product.features : []
+   588→  const outOfStock = product.stock <= 0
+   589→  const maxQty = Math.max(1, Math.min(10, product.stock))
+   590→
+   591→  const [qty, setQty] = useState(1)
+   592→  const [details, setDetails] = useState<Record<string, string>>({})
+   593→  const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
+   594→  const [justAdded, setJustAdded] = useState(false)
+   595→
+   596→  const setDetail = (key: string, value: string) => {
+   597→    setDetails((d) => ({ ...d, [key]: value }))
+   598→    setErrors((e) => ({ ...e, [key]: undefined }))
+   599→    setJustAdded(false)
+   600→  }
+   601→
+   602→  const filledDetails = (): Record<string, string> => {
+   603→    const out: Record<string, string> = {}
+   604→    for (const f of schema) {
+   605→      const v = (details[f.key] ?? '').trim()
+   606→      if (v) out[f.key] = v
+   607→    }
+   608→    return out
+   609→  }
+   610→
+   611→  const validate = (): boolean => {
+   612→    const next: Record<string, string> = {}
+   613→    for (const f of schema) {
+   614→      const v = (details[f.key] ?? '').trim()
+   615→      if (f.required && !v) {
+   616→        next[f.key] = `${f.label} is required`
+   617→        continue
+   618→      }
+   619→      if (f.type === 'tel' && v && v.replace(/\D/g, '').length < 10) {
+   620→        next[f.key] = 'Enter a 10-digit phone number'
+   621→      }
+   622→    }
+   623→    setErrors(next)
+   624→    return Object.keys(next).length === 0
+   625→  }
+   626→
+   627→  const buildLine = (): CartLine => ({
+   628→    productId: product.id,
+   629→    name: product.name,
+   630→    price: product.price,
+   631→    qty,
+   632→    icon: product.icon || undefined,
+   633→    image: product.image ?? undefined,
+   634→    details: filledDetails(),
+   635→  })
+   636→
+   637→  const handleAdd = () => {
+   638→    if (!validate()) return
+   639→    addToCart(buildLine())
+   640→    setJustAdded(true)
+   641→    toast.success(`${product.name} added to cart`)
+   642→  }
+   643→
+   644→  const handleBuyNow = () => {
+   645→    if (!validate()) return
+   646→    addToCart(buildLine())
+   647→    onClose()
+   648→    toast.success('Added to cart', {
+   649→      description: 'Complete checkout from the bag icon in the top navigation.',
+   650→    })
+   651→  }
+   652→
+   653→  const pct = discountPct(product)
+   654→  const customised = Object.keys(filledDetails()).length
+   655→
+   656→  return (
+   657→    <Dialog open onOpenChange={(v) => !v && onClose()}>
+   658→      <DialogContent className="mkt-root max-h-[92vh] overflow-y-auto rounded-2xl border-white/10 p-0 sm:max-w-3xl">
+   659→        <div className="grid md:grid-cols-[0.9fr_1.1fr]">
+   660→          {/* Left: product visual */}
+   661→          <div className="flex flex-col gap-4 bg-white/[0.04] p-5 md:p-6">
+   662→            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.08] to-transparent">
+   663→              <ProductImage product={product} iconClassName="size-16" />
+   664→              {outOfStock && (
+   665→                <div className="dk absolute inset-0 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
+   666→                  <span className="glass-chip rounded-full px-3 py-1.5 text-xs font-bold text-white">
+   667→                    Out of stock
+   668→                  </span>
+   669→                </div>
+   670→              )}
+   671→            </div>
+   672→            {product.includesQrs > 1 && (
+   673→              <p className="text-xs text-white/50">
+   674→                Includes {product.includesQrs} QR tags in the box.
+   675→              </p>
+   676→            )}
+   677→          </div>
+   678→
+   679→          {/* Right: details + customisation */}
+   680→          <div className="flex flex-col gap-4 p-5 md:p-6">
+   681→            <div>
+   682→              <CategoryTag category={product.category} />
+   683→              <DialogTitle className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-white">
+   684→                {product.name}
+   685→              </DialogTitle>
+   686→              <div className="mt-2.5 flex flex-wrap gap-2">
+   687→                <span
+   688→                  className={cn(
+   689→                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+   690→                    outOfStock
+   691→                      ? 'bg-coral/15 text-coral'
+   692→                      : 'bg-brand/15 text-brand',
+   693→                  )}
+   694→                >
+   695→                  <span
+   696→                    className={cn(
+   697→                      'h-1.5 w-1.5 rounded-full',
+   698→                      outOfStock ? 'bg-coral' : 'bg-brand',
+   699→                    )}
+   700→                  />
+   701→                  {outOfStock ? 'Out of stock' : `In stock${product.stock < 20 ? ` - only ${product.stock} left` : ''}`}
+   702→                </span>
+   703→                {!commerceEnabled && (
+   704→                  <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-semibold text-gold">
+   705→                    Store paused
+   706→                  </span>
+   707→                )}
+   708→              </div>
+   709→              <div className="mt-2.5 flex flex-wrap gap-2">
+   710→                <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/70">
+   711→                  <Truck className="size-3.5 text-brand" />
+   712→                  Free shipping
+   713→                </span>
+   714→                <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/70">
+   715→                  <ShieldCheck className="size-3.5 text-brand" />
+   716→                  Secure QR
+   717→                </span>
+   718→                <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/70">
+   719→                  <BadgeCheck className="size-3.5 text-brand" />
+   720→                  Quality checked
+   721→                </span>
+   722→              </div>
+   723→            </div>
+   724→
+   725→            <PriceBlock product={product} size="lg" />
+   726→            {pct > 0 && product.compareAt && (
+   727→              <p className="-mt-2 text-[11px] font-medium text-brand">
+   728→                You save {inr(product.compareAt - product.price)}
+   729→              </p>
+   730→            )}
+   731→
+   732→            <DialogDescription className="text-sm leading-relaxed text-white/60">
+   733→              {product.description}
+   734→            </DialogDescription>
+   735→
+   736→            {features.length > 0 && (
+   737→              <ul className="space-y-1.5">
+   738→                {features.slice(0, 5).map((f) => (
+   739→                  <li key={f} className="flex items-start gap-2 text-sm text-white/70">
+   740→                    <Check className="mt-0.5 size-3.5 shrink-0 text-brand" />
+   741→                    {f}
+   742→                  </li>
+   743→                ))}
+   744→              </ul>
+   745→            )}
+   746→
+   747→            {schema.length > 0 && (
+   748→              <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.04] p-4">
+   749→                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-white">
+   750→                  Customise
+   751→                  {customised > 0 && (
+   752→                    <span className="rounded-full bg-brand/20 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-brand">
+   753→                      {customised} field{customised === 1 ? '' : 's'} filled
+   754→                    </span>
+   755→                  )}
+   756→                </p>
+   757→                {schema.map((field) => (
+   758→                  <DetailInput
+   759→                    key={field.key}
+   760→                    field={field}
+   761→                    idBase="pd"
+   762→                    value={details[field.key] ?? ''}
+   763→                    error={errors[field.key]}
+   764→                    onChange={(v) => setDetail(field.key, v)}
+   765→                  />
+   766→                ))}
+   767→              </div>
+   768→            )}
+   769→
+   770→            <div className="mt-auto flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+   771→              <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.06] px-1 py-0.5">
+   772→                <button
+   773→                  type="button"
+   774→                  aria-label="Decrease quantity"
+   775→                  className="flex h-7 w-7 items-center justify-center rounded-md text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+   776→                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+   777→                  disabled={qty <= 1}
+   778→                >
+   779→                  <Minus className="size-3.5" />
+   780→                </button>
+   781→                <span className="w-6 text-center text-sm font-semibold text-white">{qty}</span>
+   782→                <button
+   783→                  type="button"
+   784→                  aria-label="Increase quantity"
+   785→                  className="flex h-7 w-7 items-center justify-center rounded-md text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+   786→                  onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
+   787→                  disabled={qty >= maxQty}
+   788→                >
+   789→                  <Plus className="size-3.5" />
+   790→                </button>
+   791→              </div>
+   792→              <div className="text-right">
+   793→                <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/45">
+   794→                  Total
+   795→                </span>
+   796→                <span className="font-display text-lg font-bold tracking-tight text-white">
+   797→                  {inr(product.price * qty)}
+   798→                </span>
+   799→              </div>
+   800→            </div>
+   801→
+   802→            {outOfStock ? (
+   803→              <p className="rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-center text-xs font-medium text-white/50">
+   804→                Currently unavailable - check back soon.
+   805→              </p>
+   806→            ) : (
+   807→              <div className="grid grid-cols-2 gap-2">
+   808→                <Button
+   809→                  className="h-11 rounded-lg bg-brand text-[#04121a] shadow-[0_0_24px_-6px_rgba(20,217,194,0.6)] transition-colors hover:bg-brand/90"
+   810→                  onClick={handleAdd}
+   811→                  disabled={!commerceEnabled}
+   812→                >
+   813→                  {justAdded ? (
+   814→                    <>
+   815→                      <Check className="size-4" />
+   816→                      Added
+   817→                    </>
+   818→                  ) : (
+   819→                    <>
+   820→                      <Plus className="size-4" />
+   821→                      Add to cart
+   822→                    </>
+   823→                  )}
+   824→                </Button>
+   825→                <Button
+   826→                  variant="outline"
+   827→                  className="h-11 rounded-lg border-white/15 text-white transition-colors hover:bg-white/10 hover:text-white"
+   828→                  onClick={handleBuyNow}
+   829→                  disabled={!commerceEnabled}
+   830→                >
+   831→                  Buy now
+   832→                  <ArrowRight className="size-4" />
+   833→                </Button>
+   834→              </div>
+   835→            )}
+   836→            {!outOfStock && !commerceEnabled && (
+   837→              <p className="text-center text-[11px] text-white/50">
+   838→                The store is temporarily paused - ordering opens again shortly.
+   839→              </p>
+   840→            )}
+   841→          </div>
+   842→        </div>
+   843→      </DialogContent>
+   844→    </Dialog>
+   845→  )
+   846→}
+   847→
+   848→/** Renders one schema field with label, required marker, help and error. */
+   849→function DetailInput({
+   850→  field,
+   851→  value,
+   852→  error,
+   853→  onChange,
+   854→  idBase,
+   855→}: {
+   856→  field: DetailField
+   857→  value: string
+   858→  error?: string
+   859→  onChange: (v: string) => void
+   860→  idBase: string
+   861→}) {
+   862→  const id = `${idBase}-${field.key}`
+   863→  const inputType =
+   864→    field.type === 'tel'
+   865→      ? 'tel'
+   866→      : field.type === 'number'
+   867→        ? 'number'
+   868→        : field.type === 'date'
+   869→          ? 'date'
+   870→          : 'text'
+   871→
+   872→  return (
+   873→    <div className="space-y-1.5">
+   874→      <Label htmlFor={id} className="text-xs font-medium text-white/80">
+   875→        {field.label}
+   876→        {field.required && <span className="text-coral"> *</span>}
+   877→      </Label>
+   878→      {field.type === 'select' ? (
+   879→        <Select value={value} onValueChange={onChange}>
+   880→          <SelectTrigger
+   881→            id={id}
+   882→            className="h-11 w-full rounded-xl"
+   883→          >
+   884→            <SelectValue
+   885→              placeholder={field.placeholder || `Select ${field.label.toLowerCase()}`}
+   886→            />
+   887→          </SelectTrigger>
+   888→          <SelectContent className="mkt-root rounded-xl">
+   889→            {(field.options ?? []).map((opt) => (
+   890→              <SelectItem key={opt} value={opt} className="rounded-lg">
+   891→                {opt}
+   892→              </SelectItem>
+   893→            ))}
+   894→          </SelectContent>
+   895→        </Select>
+   896→      ) : field.type === 'textarea' ? (
+   897→        <Textarea
+   898→          id={id}
+   899→          rows={3}
+   900→          className="min-h-20 rounded-xl"
+   901→          placeholder={field.placeholder || undefined}
+   902→          value={value}
+   903→          onChange={(e) => onChange(e.target.value)}
+   904→        />
+   905→      ) : (
+   906→        <Input
+   907→          id={id}
+   908→          type={inputType}
+   909→          className="h-11 rounded-xl"
+   910→          inputMode={field.type === 'number' ? 'numeric' : field.type === 'tel' ? 'tel' : undefined}
+   911→          placeholder={field.placeholder || undefined}
+   912→          value={value}
+   913→          onChange={(e) => onChange(e.target.value)}
+   914→        />
+   915→      )}
+   916→      {error ? (
+   917→        <FieldError message={error} />
+   918→      ) : (
+   919→        field.help && <p className="text-[11px] text-white/50">{field.help}</p>
+   920→      )}
+   921→    </div>
+   922→  )
+   923→}
+   924→

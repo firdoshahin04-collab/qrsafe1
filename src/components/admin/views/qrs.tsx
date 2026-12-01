@@ -1,10 +1,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Ban, Search, X } from 'lucide-react'
+import { Ban, QrCode, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
-import { Reveal, RevealSide } from '@/components/shared/reveal'
+import { Reveal, RevealSide, Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Float3D } from '@/components/shared/scroll-3d'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import { QR_STATUS_LABELS, StatusBadge } from '@/components/shared/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -157,22 +159,37 @@ export default function QrsView() {
             ))}
           </SelectContent>
         </Select>
+        <Float3D y={6} className="hidden sm:block">
+          <span
+            aria-hidden
+            className="glass-chip neon-teal flex h-10 w-10 items-center justify-center rounded-xl text-brand"
+          >
+            <QrCode className="h-5 w-5" aria-hidden />
+          </span>
+        </Float3D>
       </div>
       </RevealSide>
 
       {loading && !data ? (
-        <TableSkeleton rows={7} cols={6} />
+        <Reveal y={14}>
+          <TableSkeleton rows={7} cols={6} />
+        </Reveal>
       ) : error ? (
-        <LoadError message={error} onRetry={refresh} />
+        <Reveal y={14}>
+          <LoadError message={error} onRetry={refresh} />
+        </Reveal>
       ) : !data || data.qrs.length === 0 ? (
-        <EmptyState
-          title="No QR identities found"
-          description={q ? `Nothing matches "${q}".` : 'Identities created by customers will appear here.'}
-        />
+        <Reveal y={14}>
+          <EmptyState
+            title="No QR identities found"
+            description={q ? `Nothing matches "${q}".` : 'Identities created by customers will appear here.'}
+          />
+        </Reveal>
       ) : (
         <>
           <Reveal delay={0.12} y={20}>
-          <div className="hidden overflow-hidden rounded-xl border border-line bg-card md:block">
+          <div className="relative hidden overflow-hidden rounded-xl border border-line bg-card md:block">
+            <FloatingOrbs count={4} className="opacity-50" />
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -227,10 +244,10 @@ export default function QrsView() {
           </div>
           </Reveal>
 
-          <Reveal delay={0.12} y={20}>
-          <div className="space-y-2.5 md:hidden">
+          <Stagger className="space-y-2.5 md:hidden">
             {data.qrs.map((qr) => (
-              <div key={qr.id} className="rounded-xl border border-line bg-card p-4">
+              <StaggerItem key={qr.id}>
+                <div className="rounded-xl border border-line bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-mono text-sm font-medium text-ink">{qr.ref}</p>
@@ -254,12 +271,14 @@ export default function QrsView() {
                     <Ban className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Disable identity
                   </Button>
                 ) : null}
-              </div>
+                </div>
+              </StaggerItem>
             ))}
-          </div>
-          </Reveal>
+          </Stagger>
 
-          <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
+          <Reveal delay={0.18} y={10}>
+            <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
+          </Reveal>
         </>
       )}
 

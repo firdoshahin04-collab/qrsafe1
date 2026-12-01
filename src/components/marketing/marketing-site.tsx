@@ -17,6 +17,7 @@ import FaqSupport from './faq-support'
 import FinalCta from './final-cta'
 import Footer from './footer'
 import AuthPanel from './auth-panel'
+import QuickLauncher from './quick-launcher'
 import { ScrollProgress, BackToTop } from '@/components/shared/scroll-fx'
 import { Ticker } from '@/components/shared/scroll-3d'
 import { AutoFx } from '@/components/shared/auto-fx'
@@ -124,6 +125,8 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
       {/* Thumb-reach signup CTA for logged-out mobile visitors. */}
       <MobileSignupBar />
       <BackToTop />
+      {/* One-tap access to EVERY feature, from anywhere on the site. */}
+      <QuickLauncher />
     </div>
   )
 }

@@ -82,7 +82,7 @@ export default function HeroScene() {
   return (
     <div
       ref={sceneRef}
-      className="relative mx-auto h-[520px] w-full max-w-[540px] select-none sm:h-[560px]"
+      className="relative mx-auto h-[440px] w-full max-w-[540px] select-none sm:h-[560px]"
       style={{ perspective: 1200 }}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
@@ -91,7 +91,7 @@ export default function HeroScene() {
       {/* Teal nebula glow behind the device */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/15 blur-[110px]"
+        className="pointer-events-none absolute left-1/2 top-1/2 size-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/15 blur-[70px] sm:blur-[110px]"
       />
 
       {/* Ambient rings behind the phone */}
@@ -196,7 +196,7 @@ export default function HeroScene() {
         {/* QR identity tag - real, fetched QR, gradient-border glass card */}
         <motion.div
           style={reduce ? undefined : { y: tagY, rotate: tagRotate, z: 70 }}
-          className="absolute -left-2 top-40 sm:left-2 sm:top-44"
+          className="absolute -left-2 top-44 sm:left-2 sm:top-44"
         >
           <Float3D y={6} rotate={1.2} duration={7}>
             <div className="fx-border-glow w-[142px] rounded-2xl p-px shadow-[0_24px_48px_-20px_rgba(0,0,0,0.75)]">

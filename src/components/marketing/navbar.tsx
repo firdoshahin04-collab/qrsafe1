@@ -187,7 +187,10 @@ export default function Navbar() {
   const avatarInitial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U'
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-5">
+    <header className="relative z-40 px-3 pt-3 sm:px-5">
+      {/* NOTE: intentionally NOT fixed. Scrolling moves the whole header off
+          screen with the page (owner request) so it never overlays body copy.
+          All features stay reachable via the QuickLauncher orb + mobile bar. */}
       {announcement && !bannerHidden && (
         <div
           role="status"

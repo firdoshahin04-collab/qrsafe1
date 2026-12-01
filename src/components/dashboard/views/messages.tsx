@@ -4,7 +4,9 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Chip, CASE_STATUS_LABEL, CASE_STATUS_TONE, ErrorPanel, ListSkeleton, PageHeader, timeAgo } from '../ui'
-import { Reveal3D } from '@/components/shared/reveal'
+import { Reveal, Reveal3D, Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Float3D } from '@/components/shared/scroll-3d'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import { useApi } from '@/lib/use-api'
 import type { DashboardNav } from '../types'
 import { ArrowRight, MessagesSquare } from 'lucide-react'
@@ -36,25 +38,40 @@ export default function MessagesView({ nav }: { nav: DashboardNav }) {
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
       ) : loading ? (
-        <ListSkeleton rows={4} />
+        <Reveal y={14}>
+          <ListSkeleton rows={4} />
+        </Reveal>
       ) : cases.length === 0 ? (
-        <EmptyState
-          icon={<MessagesSquare className="size-5" aria-hidden />}
-          title="No conversations yet"
-          description="When a finder messages you through a scan page, the thread shows up here."
-        />
+        <Reveal y={14}>
+          <EmptyState
+            icon={<MessagesSquare className="size-5" aria-hidden />}
+            title="No conversations yet"
+            description="When a finder messages you through a scan page, the thread shows up here."
+          />
+        </Reveal>
       ) : (
         <Reveal3D>
-          <Card>
+          <Card className="relative overflow-hidden">
+            <FloatingOrbs count={4} className="opacity-50" />
             <CardHeader>
               <CardTitle className="text-base">{cases.length} conversation{cases.length === 1 ? '' : 's'}</CardTitle>
             </CardHeader>
+            <Float3D y={6} className="absolute right-5 top-5">
+              <span
+                aria-hidden
+                className="glass-chip neon-teal flex h-9 w-9 items-center justify-center rounded-xl text-brand"
+              >
+                <MessagesSquare className="size-4" aria-hidden />
+              </span>
+            </Float3D>
           <CardContent>
+            <Stagger step={0.06} firstDelay={0.05}>
             <ul className="divide-y divide-line">
               {cases.map((c) => {
                 const last = c.messages[0]
                 return (
                   <li key={c.id}>
+                    <StaggerItem>
                     <button
                       type="button"
                       onClick={() => nav.openCase(c.id)}
@@ -80,10 +97,12 @@ export default function MessagesView({ nav }: { nav: DashboardNav }) {
                       <span className="shrink-0 text-xs text-ink-soft">{timeAgo(last?.createdAt ?? c.updatedAt)}</span>
                       <ArrowRight className="mt-1 size-4 shrink-0 text-ink-soft" aria-hidden />
                     </button>
+                    </StaggerItem>
                   </li>
                 )
               })}
             </ul>
+            </Stagger>
           </CardContent>
         </Card>
         </Reveal3D>

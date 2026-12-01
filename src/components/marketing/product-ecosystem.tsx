@@ -57,6 +57,7 @@ import { useAppStore, type CartLine } from '@/store/app-store'
 import { AuroraBlobs, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { Stagger, StaggerItem, WordReveal } from '@/components/shared/scroll-fx'
 import { Counter, Float3D, PerspectiveGrid } from '@/components/shared/scroll-3d'
+import ProductDetailPage from './product-detail'
 import { cn } from '@/lib/utils'
 
 interface DetailField {
@@ -291,7 +292,8 @@ function FieldError({ message }: { message: string }) {
 export default function ProductEcosystem() {
   const { data, error, loading, refresh } = useApi<ProductsData>('/api/public/products')
   const [filter, setFilter] = useState<(typeof CATEGORY_FILTERS)[number]['key']>('ALL')
-  const [active, setActive] = useState<Product | null>(null)
+  // Full-screen Amazon-style product page (opened from a card click).
+  const [detail, setDetail] = useState<Product | null>(null)
 
   const products = data?.products ?? []
   const commerceEnabled = !!data?.commerceEnabled
@@ -424,7 +426,7 @@ export default function ProductEcosystem() {
                       product={product}
                       bestseller={i === 0}
                       commerceEnabled={commerceEnabled}
-                      onSelect={() => setActive(product)}
+                      onSelect={() => setDetail(product)}
                     />
                   </StaggerItem>
                 ))}
@@ -434,11 +436,14 @@ export default function ProductEcosystem() {
         </div>
       </div>
 
-      {active && (
-        <ProductDialog
-          product={active}
+      {detail && (
+        <ProductDetailPage
+          key={detail.id}
+          product={detail}
+          products={products}
+          onClose={() => setDetail(null)}
+          onOpenProduct={(p) => setDetail(p)}
           commerceEnabled={commerceEnabled}
-          onClose={() => setActive(null)}
         />
       )}
     </section>
@@ -568,10 +573,12 @@ function ProductCard({
 }
 
 /* ------------------------------------------------------------------ */
-/* Product detail popup with schema-driven customisation form          */
+/* Product detail popup with schema-driven customisation form.          */
+/* Kept intact (exported) - its customisation logic powers the buy box  */
+/* inside ProductDetailPage; it stays available for quick-view reuse.   */
 /* ------------------------------------------------------------------ */
 
-function ProductDialog({
+export function ProductDialog({
   product,
   commerceEnabled,
   onClose,

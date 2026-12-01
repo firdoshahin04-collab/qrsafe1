@@ -966,3 +966,33 @@ main :is(.fx-btn-primary, .fx-btn-ghost, [data-slot="button"]) {
 main [data-slot="button"]:hover {
   box-shadow: 0 10px 26px -12px rgba(20, 217, 194, 0.45);
 }
+
+/* ===========================================================================
+   DEVICE ADAPTIVE LAYER — the site auto-detects phone / tablet / PC on load
+   (device-store.ts -> <html data-device="...">) and trims heavy effects on
+   small screens so the 3D experience stays fast, plus touch-specific fixes.
+   =========================================================================== */
+
+/* Phones: lighter backdrop blur (GPU budget), tighter grid, snappier reveals. */
+html[data-device='mobile'] .bg-card,
+html[data-device='mobile'] [data-slot="dialog-content"],
+html[data-device='mobile'] [role="dialog"] {
+  backdrop-filter: blur(10px) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.2) !important;
+}
+html[data-device='mobile'] .fx-grid { background-size: 34px 34px; }
+html[data-device='mobile'] .fxa { transition-duration: 0.55s; }
+
+/* Touch devices: sticky-hover transforms never make sense - keep taps stable. */
+@media (hover: none) {
+  main :is(.bg-card):hover,
+  .fx-tile:hover,
+  main [data-slot="button"]:hover {
+    transform: none;
+  }
+  main :is(.bg-card):hover { border-color: rgba(20, 217, 194, 0.35); }
+}
+
+/* Phones: cap the neon glow cost of the journey rail + tiles. */
+html[data-device='mobile'] .fx-journey-fill::after { animation-duration: 3.4s; }
+html[data-device='mobile'] .fx-tile:hover { box-shadow: 0 0 0 1px rgba(20, 217, 194, 0.3); }

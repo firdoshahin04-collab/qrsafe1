@@ -1,0 +1,785 @@
+     1→     1→'use client'
+     2→     2→
+     3→     3→import { useState } from 'react'
+     4→     4→import { motion, useReducedMotion } from 'framer-motion'
+     5→     5→import { toast } from 'sonner'
+     6→     6→import {
+     7→     7→  Ban,
+     8→     8→  Check,
+     9→     9→  Copy,
+    10→    10→  Info,
+    11→    11→  LifeBuoy,
+    12→    12→  MapPin,
+    13→    13→  Phone,
+    14→    14→  ReceiptText,
+    15→    15→  Truck,
+    16→    16→} from 'lucide-react'
+    17→    17→import { apiPost, useApi } from '@/lib/use-api'
+    18→    18→import { EmptyState } from '@/components/shared/empty-state'
+    19→    19→import { EASE_OUT, Reveal3D } from '@/components/shared/reveal'
+    20→    20→import { Button } from '@/components/ui/button'
+    21→    21→import { Textarea } from '@/components/ui/textarea'
+    22→    22→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+    23→    23→import {
+    24→    24→  Dialog,
+    25→    25→  DialogContent,
+    26→    26→  DialogDescription,
+    27→    27→  DialogFooter,
+    28→    28→  DialogHeader,
+    29→    29→  DialogTitle,
+    30→    30→} from '@/components/ui/dialog'
+    31→    31→import {
+    32→    32→  Chip,
+    33→    33→  ORDER_STATUS_META,
+    34→    34→  ORDER_STATUS_TONE,
+    35→    35→  PAYMENT_STATUS_TONE,
+    36→    36→  ErrorPanel,
+    37→    37→  ListSkeleton,
+    38→    38→  PageHeader,
+    39→    39→  SectionTitle,
+    40→    40→  StatusBadge,
+    41→    41→  fmtDateTime,
+    42→    42→  safeJsonParse,
+    43→    43→  showErr,
+    44→    44→} from '../ui'
+    45→    45→import { cn } from '@/lib/utils'
+    46→    46→
+    47→    47→/* ------------------------------------------------------------------ */
+    48→    48→/* Types                                                               */
+    49→    49→/* ------------------------------------------------------------------ */
+    50→    50→
+    51→    51→type OrderStatus = 'PLACED' | 'CONFIRMED' | 'PACKED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
+    52→    52→
+    53→    53→const FLOW: OrderStatus[] = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED']
+    54→    54→
+    55→    55→interface OrderEvent {
+    56→    56→  id: string
+    57→    57→  status: string
+    58→    58→  note?: string | null
+    59→    59→  createdAt: string
+    60→    60→}
+    61→    61→
+    62→    62→interface OrderItemDto {
+    63→    63→  id: string
+    64→    64→  name: string
+    65→    65→  qty: number
+    66→    66→  price: number
+    67→    67→  details?: string | null
+    68→    68→}
+    69→    69→
+    70→    70→interface ShippingInfo {
+    71→    71→  name: string
+    72→    72→  phone: string
+    73→    73→  line1: string
+    74→    74→  line2?: string
+    75→    75→  city: string
+    76→    76→  state: string
+    77→    77→  pincode: string
+    78→    78→}
+    79→    79→
+    80→    80→interface Order {
+    81→    81→  id: string
+    82→    82→  ref: string
+    83→    83→  createdAt: string
+    84→    84→  updatedAt: string
+    85→    85→  status: string
+    86→    86→  paymentStatus: string
+    87→    87→  paymentMethod: string | null
+    88→    88→  subtotal: number
+    89→    89→  total: number
+    90→    90→  trackingCode?: string | null
+    91→    91→  carrier?: string | null
+    92→    92→  shipping: string
+    93→    93→  items: OrderItemDto[]
+    94→    94→  events?: OrderEvent[]
+    95→    95→}
+    96→    96→
+    97→    97→interface OrdersPayload {
+    98→    98→  orders: Order[]
+    99→    99→}
+   100→   100→
+   101→   101→const PAYMENT_METHOD_LABEL: Record<string, string> = {
+   102→   102→  UPI_MANUAL: 'UPI (manual)',
+   103→   103→  COD: 'Cash on delivery',
+   104→   104→}
+   105→   105→
+   106→   106→/* ------------------------------------------------------------------ */
+   107→   107→/* Helpers                                                             */
+   108→   108→/* ------------------------------------------------------------------ */
+   109→   109→
+   110→   110→function money(v: number): string {
+   111→   111→  return `Rs ${v.toLocaleString('en-IN')}`
+   112→   112→}
+   113→   113→
+   114→   114→/** Event timestamps are always rendered in en-IN, per the tracker spec. */
+   115→   115→function fmtEventDate(value?: string | Date | null): string {
+   116→   116→  if (!value) return '-'
+   117→   117→  const d = new Date(value)
+   118→   118→  if (Number.isNaN(d.getTime())) return '-'
+   119→   119→  return d.toLocaleString('en-IN', {
+   120→   120→    day: 'numeric',
+   121→   121→    month: 'short',
+   122→   122→    year: 'numeric',
+   123→   123→    hour: '2-digit',
+   124→   124→    minute: '2-digit',
+   125→   125→  })
+   126→   126→}
+   127→   127→
+   128→   128→/** camelCase / snake_case -> 'Child name' style display labels. */
+   129→   129→function prettifyKey(key: string): string {
+   130→   130→  const spaced = key
+   131→   131→    .replace(/[_-]+/g, ' ')
+   132→   132→    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+   133→   133→    .toLowerCase()
+   134→   134→    .trim()
+   135→   135→  if (!spaced) return key
+   136→   136→  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+   137→   137→}
+   138→   138→
+   139→   139→/** Parses the customization JSON of an order item into label/value rows. */
+   140→   140→function parseCustomDetails(raw?: string | null): Array<[string, string]> {
+   141→   141→  const parsed = safeJsonParse<Record<string, unknown> | null>(raw ?? null, null)
+   142→   142→  if (!parsed || typeof parsed !== 'object') return []
+   143→   143→  return Object.entries(parsed)
+   144→   144→    .filter(
+   145→   145→      ([, v]) =>
+   146→   146→        (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') &&
+   147→   147→        String(v).trim() !== '',
+   148→   148→    )
+   149→   149→    .map(
+   150→   150→      ([k, v]) =>
+   151→   151→        [prettifyKey(k), typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)] as [string, string],
+   152→   152→    )
+   153→   153→}
+   154→   154→
+   155→   155→/* ------------------------------------------------------------------ */
+   156→   156→/* Small presentational pieces                                         */
+   157→   157→/* ------------------------------------------------------------------ */
+   158→   158→
+   159→   159→/** Compact five-segment progress strip shown on each order card. */
+   160→   160→function MiniProgress({ status }: { status: string }) {
+   161→   161→  const reduce = useReducedMotion()
+   162→   162→  const cancelled = status === 'CANCELLED'
+   163→   163→  const idx = cancelled ? -1 : FLOW.indexOf(status as OrderStatus)
+   164→   164→  return (
+   165→   165→    <div className="flex items-center gap-1.5" aria-hidden="true">
+   166→   166→      {FLOW.map((s, i) => {
+   167→   167→        const done = !cancelled && idx >= i
+   168→   168→        const started = cancelled && i === 0
+   169→   169→        return (
+   170→   170→          <span
+   171→   171→            key={s}
+   172→   172→            className={cn(
+   173→   173→              'relative h-1.5 flex-1 overflow-hidden rounded-full transition-colors duration-500',
+   174→   174→              done
+   175→   175→                ? 'bg-gradient-to-r from-brand to-cyan shadow-[0_0_10px_rgba(20,217,194,0.5)]'
+   176→   176→                : started
+   177→   177→                  ? 'bg-danger-soft/70'
+   178→   178→                  : 'bg-line',
+   179→   179→            )}
+   180→   180→          >
+   181→   181→            {!reduce && done && idx === i ? (
+   182→   182→              <span
+   183→   183→                aria-hidden="true"
+   184→   184→                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/70 to-transparent"
+   185→   185→                style={{
+   186→   186→                  transform: 'translateX(-130%)',
+   187→   187→                  animation: 'fx-rail-shine 2.4s ease-in-out infinite',
+   188→   188→                }}
+   189→   189→              />
+   190→   190→            ) : null}
+   191→   191→          </span>
+   192→   192→        )
+   193→   193→      })}
+   194→   194→    </div>
+   195→   195→  )
+   196→   196→}
+   197→   197→
+   198→   198→/**
+   199→   199→ * Vertical flow stepper: PLACED -> CONFIRMED -> PACKED -> SHIPPED -> DELIVERED.
+   200→   200→ * A step counts as done when an event with that status exists (falling back to
+   201→   201→ * the order's current status so the tracker still works before events stream
+   202→   202→ * in). CANCELLED renders a red branch below the normal flow.
+   203→   203→ */
+   204→   204→function Stepper({ status, events }: { status: string; events: OrderEvent[] }) {
+   205→   205→  const reduce = useReducedMotion()
+   206→   206→  const eventStatuses = new Set(events.map((e) => e.status))
+   207→   207→  const cancelled = status === 'CANCELLED'
+   208→   208→  const currentIdx = cancelled ? -1 : FLOW.indexOf(status as OrderStatus)
+   209→   209→  const isDone = (i: number) => eventStatuses.has(FLOW[i]) || (!cancelled && currentIdx >= i)
+   210→   210→  const isCurrent = (i: number) => !cancelled && i === currentIdx
+   211→   211→
+   212→   212→  return (
+   213→   213→    <ol aria-label="Delivery progress">
+   214→   214→      {FLOW.map((step, i) => {
+   215→   215→        const meta = ORDER_STATUS_META[step]
+   216→   216→        const done = isDone(i)
+   217→   217→        const current = isCurrent(i)
+   218→   218→        const nextDone = i < FLOW.length - 1 ? isDone(i + 1) : false
+   219→   219→        return (
+   220→   220→          <li key={step} className="relative flex gap-3 pb-5 last:pb-0">
+   221→   221→            {i < FLOW.length - 1 && (
+   222→   222→              <span
+   223→   223→                aria-hidden="true"
+   224→   224→                className={cn(
+   225→   225→                  'absolute left-[19px] top-10 h-[calc(100%-40px)] w-[2px] rounded-full transition-colors duration-500',
+   226→   226→                  nextDone
+   227→   227→                    ? 'bg-gradient-to-b from-brand to-cyan shadow-[0_0_8px_rgba(20,217,194,0.4)]'
+   228→   228→                    : 'bg-line',
+   229→   229→                )}
+   230→   230→              />
+   231→   231→            )}
+   232→   232→            <span className="relative flex size-10 shrink-0 items-center justify-center">
+   233→   233→              {current && !reduce && (
+   234→   234→                <span
+   235→   235→                  aria-hidden="true"
+   236→   236→                  className="ping-ring absolute inset-0 rounded-full border-2 border-brand/40"
+   237→   237→                />
+   238→   238→              )}
+   239→   239→              <motion.span
+   240→   240→                initial={reduce ? false : { scale: 0.4, opacity: 0 }}
+   241→   241→                animate={{ scale: 1, opacity: 1 }}
+   242→   242→                transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.05 + i * 0.07 }}
+   243→   243→                className={cn(
+   244→   244→                  'flex size-10 items-center justify-center rounded-full border-2',
+   245→   245→                  done
+   246→   246→                    ? 'border-transparent bg-gradient-to-br from-brand to-cyan text-white shadow-[0_0_18px_-2px_rgba(20,217,194,0.6)]'
+   247→   247→                    : 'border-line bg-white text-ink-soft',
+   248→   248→                )}
+   249→   249→              >
+   250→   250→                {done ? (
+   251→   251→                  <Check className="size-4.5" aria-hidden />
+   252→   252→                ) : meta ? (
+   253→   253→                  <meta.Icon className="size-4.5" aria-hidden />
+   254→   254→                ) : (
+   255→   255→                  <span className="size-2 rounded-full bg-line" aria-hidden="true" />
+   256→   256→                )}
+   257→   257→              </motion.span>
+   258→   258→            </span>
+   259→   259→            <div className="pb-0.5 pt-1.5">
+   260→   260→              <p
+   261→   261→                className={cn(
+   262→   262→                  'text-sm font-semibold leading-tight',
+   263→   263→                  done ? 'text-ink' : 'text-ink-soft',
+   264→   264→                )}
+   265→   265→              >
+   266→   266→                {meta?.label ?? step}
+   267→   267→              </p>
+   268→   268→              {meta?.message ? (
+   269→   269→                <p className="mt-0.5 text-xs leading-snug text-ink-soft">{meta.message}</p>
+   270→   270→              ) : null}
+   271→   271→            </div>
+   272→   272→          </li>
+   273→   273→        )
+   274→   274→      })}
+   275→   275→
+   276→   276→      {cancelled && (
+   277→   277→        <li className="relative flex gap-3 pt-2">
+   278→   278→          <span className="relative flex size-10 shrink-0 items-center justify-center">
+   279→   279→            <motion.span
+   280→   280→              initial={reduce ? false : { scale: 0.4, opacity: 0 }}
+   281→   281→              animate={{ scale: 1, opacity: 1 }}
+   282→   282→              transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.4 }}
+   283→   283→              className="flex size-10 items-center justify-center rounded-full border-2 border-danger-soft bg-danger-soft text-white"
+   284→   284→            >
+   285→   285→              <Ban className="size-4.5" aria-hidden />
+   286→   286→            </motion.span>
+   287→   287→          </span>
+   288→   288→          <div className="pb-0.5 pt-1.5">
+   289→   289→            <p className="text-sm font-semibold leading-tight text-danger-soft">Cancelled</p>
+   290→   290→            <p className="mt-0.5 text-xs leading-snug text-ink-soft">
+   291→   291→              This order will not be processed. Refunds, if any, are handled by support.
+   292→   292→            </p>
+   293→   293→          </div>
+   294→   294→        </li>
+   295→   295→      )}
+   296→   296→    </ol>
+   297→   297→  )
+   298→   298→}
+   299→   299→
+   300→   300→/**
+   301→   301→ * JourneyTracker — cinematic horizontal 3D delivery map (desktop).
+   302→   302→ * A neon rail fills toward the current stage while a glowing truck rides it;
+   303→   303→ * each stage is a glass orb with its icon, the active one pulsing.
+   304→   304→ * Mobile keeps the vertical Stepper above.
+   305→   305→ */
+   306→   306→function JourneyTracker({ status, events }: { status: string; events: OrderEvent[] }) {
+   307→   307→  const reduce = useReducedMotion()
+   308→   308→  const eventStatuses = new Set(events.map((e) => e.status))
+   309→   309→  const cancelled = status === 'CANCELLED'
+   310→   310→  const currentIdx = cancelled ? -1 : FLOW.indexOf(status as OrderStatus)
+   311→   311→  const isDone = (i: number) => eventStatuses.has(FLOW[i]) || (!cancelled && currentIdx >= i)
+   312→   312→  const isCurrent = (i: number) => !cancelled && i === currentIdx
+   313→   313→  const fillPercent = cancelled ? 0 : (Math.max(currentIdx, 0) / (FLOW.length - 1)) * 100
+   314→   314→  const delivered = status === 'DELIVERED'
+   315→   315→
+   316→   316→  return (
+   317→   317→    <div className="relative hidden pt-1 sm:block">
+   318→   318→      {/* Neon rail with animated gradient fill */}
+   319→   319→      <div aria-hidden="true" className="fx-journey-rail left-9 right-9">
+   320→   320→        <motion.div
+   321→   321→          className="fx-journey-fill"
+   322→   322→          initial={reduce ? false : { width: 0 }}
+   323→   323→          animate={{ width: `${fillPercent}%` }}
+   324→   324→          transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.25 }}
+   325→   325→        />
+   326→   326→      </div>
+   327→   327→
+   328→   328→      {/* Glowing delivery truck riding the rail to the current stage */}
+   329→   329→      {!reduce && !cancelled ? (
+   330→   330→        <div aria-hidden="true" className="absolute left-9 right-9 top-[19px] z-10">
+   331→   331→          <motion.div
+   332→   332→            className="absolute top-0 -translate-x-1/2"
+   333→   333→            initial={{ left: '0%' }}
+   334→   334→            animate={{ left: `${fillPercent}%` }}
+   335→   335→            transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.25 }}
+   336→   336→          >
+   337→   337→            <motion.span
+   338→   338→              animate={delivered ? undefined : { x: [0, 3, 0] }}
+   339→   339→              transition={delivered ? undefined : { duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
+   340→   340→              className="flex size-7 items-center justify-center rounded-full border border-brand/50 bg-[#0b1524] text-brand neon-teal"
+   341→   341→            >
+   342→   342→              <Truck className="size-3.5" aria-hidden />
+   343→   343→            </motion.span>
+   344→   344→          </motion.div>
+   345→   345→        </div>
+   346→   346→      ) : null}
+   347→   347→
+   348→   348→      <ol className="relative flex justify-between" aria-label="Delivery journey">
+   349→   349→        {FLOW.map((step, i) => {
+   350→   350→          const meta = ORDER_STATUS_META[step]
+   351→   351→          const Icon = meta?.Icon
+   352→   352→          const done = isDone(i)
+   353→   353→          const current = isCurrent(i)
+   354→   354→          return (
+   355→   355→            <li key={step} className="relative z-[1] flex w-[72px] flex-col items-center gap-2 text-center">
+   356→   356→              <span className="relative flex size-14 items-center justify-center">
+   357→   357→                {current && !reduce ? (
+   358→   358→                  <span aria-hidden="true" className="ping-ring absolute inset-0 rounded-2xl border-2 border-brand/50" />
+   359→   359→                ) : null}
+   360→   360→                <motion.span
+   361→   361→                  initial={reduce ? false : { scale: 0.5, opacity: 0, y: 14 }}
+   362→   362→                  animate={{ scale: 1, opacity: 1, y: 0 }}
+   363→   363→                  transition={{ type: 'spring', stiffness: 340, damping: 22, delay: 0.15 + i * 0.09 }}
+   364→   364→                  className={cn(
+   365→   365→                    'flex size-14 items-center justify-center rounded-2xl border backdrop-blur-md transition-colors duration-500',
+   366→   366→                    done
+   367→   367→                      ? 'fx-node-glow border-transparent bg-gradient-to-br from-brand to-cyan text-white'
+   368→   368→                      : current
+   369→   369→                        ? 'border-brand/60 bg-brand/10 text-brand'
+   370→   370→                        : 'border-line bg-card text-ink-soft/70',
+   371→   371→                  )}
+   372→   372→                >
+   373→   373→                  {done ? (
+   374→   374→                    <Check className="size-5" aria-hidden />
+   375→   375→                  ) : Icon ? (
+   376→   376→                    <Icon className="size-5" aria-hidden />
+   377→   377→                  ) : null}
+   378→   378→                </motion.span>
+   379→   379→              </span>
+   380→   380→              <div>
+   381→   381→                <p
+   382→   382→                  className={cn(
+   383→   383→                    'text-[11px] font-semibold leading-tight tracking-wide',
+   384→   384→                    done || current ? 'text-ink' : 'text-ink-soft/80',
+   385→   385→                  )}
+   386→   386→                >
+   387→   387→                  {meta?.label ?? step}
+   388→   388→                </p>
+   389→   389→                <p className="mt-0.5 hidden text-[10px] leading-tight text-ink-soft md:block">
+   390→   390→                  {meta?.message}
+   391→   391→                </p>
+   392→   392→              </div>
+   393→   393→            </li>
+   394→   394→          )
+   395→   395→        })}
+   396→   396→      </ol>
+   397→   397→
+   398→   398→      {cancelled ? (
+   399→   399→        <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-600">
+   400→   400→          <Ban className="size-4" aria-hidden />
+   401→   401→          This order was cancelled. Refunds, if any, are handled by support.
+   402→   402→        </div>
+   403→   403→      ) : null}
+   404→   404→    </div>
+   405→   405→  )
+   406→   406→}
+   407→   407→
+   408→   408→/* ------------------------------------------------------------------ */
+   409→   409→/* Track dialog                                                        */
+   410→   410→/* ------------------------------------------------------------------ */
+   411→   411→
+   412→   412→function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => void }) {
+   413→   413→  // Tracks which order's code was copied, so the flag resets automatically
+   414→   414→  // whenever another order is opened (no state-sync effect needed).
+   415→   415→  const [copiedId, setCopiedId] = useState<string | null>(null)
+   416→   416→  const reduce = useReducedMotion()
+   417→   417→  const copied = !!order && copiedId === order.id
+   418→   418→
+   419→   419→  const events = order?.events ?? []
+   420→   420→  const shipping = safeJsonParse<ShippingInfo | null>(order?.shipping ?? null, null)
+   421→   421→
+   422→   422→  const copyTracking = async () => {
+   423→   423→    if (!order?.trackingCode) return
+   424→   424→    try {
+   425→   425→      await navigator.clipboard.writeText(order.trackingCode)
+   426→   426→      setCopiedId(order.id)
+   427→   427→      toast.success('Tracking code copied')
+   428→   428→      window.setTimeout(() => setCopiedId(null), 2000)
+   429→   429→    } catch {
+   430→   430→      toast.error('Could not copy - please copy the code manually')
+   431→   431→    }
+   432→   432→  }
+   433→   433→
+   434→   434→  return (
+   435→   435→    <Dialog open={!!order} onOpenChange={(v) => !v && onClose()}>
+   436→   436→      <DialogContent className="thin-scroll max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
+   437→   437→        <DialogHeader>
+   438→   438→          <DialogTitle className="font-display">Track order - {order?.ref}</DialogTitle>
+   439→   439→          <DialogDescription>
+   440→   440→            Placed {order ? fmtDateTime(order.createdAt) : ''} - live status with every step of the
+   441→   441→            journey.
+   442→   442→          </DialogDescription>
+   443→   443→        </DialogHeader>
+   444→   444→
+   445→   445→        {order ? (
+   446→   446→          <div className="space-y-6">
+   447→   447→            {/* 1. Status header — glass banner with gradient ring + live pulse */}
+   448→   448→            <div className="fx-ring relative overflow-hidden rounded-2xl border border-line bg-secondary/60 px-4 py-4">
+   449→   449→              <span
+   450→   450→                aria-hidden="true"
+   451→   451→                className="pointer-events-none absolute -right-10 -top-10 size-28 rounded-full bg-brand/15 blur-2xl"
+   452→   452→              />
+   453→   453→              <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
+   454→   454→                <span className="relative flex size-3 shrink-0 items-center justify-center" aria-hidden="true">
+   455→   455→                  <span className="ping-ring absolute inline-flex h-full w-full rounded-full bg-brand" />
+   456→   456→                  <span className="relative inline-flex size-3 rounded-full bg-brand" />
+   457→   457→                </span>
+   458→   458→                <StatusBadge status={order.status} />
+   459→   459→                <p className="text-sm font-medium text-ink">
+   460→   460→                  {ORDER_STATUS_META[order.status]?.message ?? 'Status updating'}
+   461→   461→                </p>
+   462→   462→                <Chip tone={PAYMENT_STATUS_TONE[order.paymentStatus] ?? 'neutral'} className="ml-auto">
+   463→   463→                  Payment: {order.paymentStatus}
+   464→   464→                </Chip>
+   465→   465→              </div>
+   466→   466→            </div>
+   467→   467→
+   468→   468→            {/* 3. Courier line (as soon as a tracking code exists) */}
+   469→   469→            {order.trackingCode ? (
+   470→   470→              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-3">
+   471→   471→                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-mint text-brand-strong">
+   472→   472→                  <Truck className="size-4" aria-hidden />
+   473→   473→                </span>
+   474→   474→                <div className="min-w-0">
+   475→   475→                  {order.carrier ? (
+   476→   476→                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+   477→   477→                      {order.carrier}
+   478→   478→                    </p>
+   479→   479→                  ) : null}
+   480→   480→                  <code className="mt-0.5 inline-block rounded-md border border-line bg-secondary px-2 py-0.5 font-mono text-xs font-medium text-ink">
+   481→   481→                    {order.trackingCode}
+   482→   482→                  </code>
+   483→   483→                </div>
+   484→   484→                <Button
+   485→   485→                  variant="outline"
+   486→   486→                  size="sm"
+   487→   487→                  className="ml-auto h-8 gap-1.5 text-xs"
+   488→   488→                  onClick={() => void copyTracking()}
+   489→   489→                >
+   490→   490→                  {copied ? (
+   491→   491→                    <Check className="size-3.5 text-good" aria-hidden />
+   492→   492→                  ) : (
+   493→   493→                    <Copy className="size-3.5" aria-hidden />
+   494→   494→                  )}
+   495→   495→                  {copied ? 'Copied' : 'Copy'}
+   496→   496→                </Button>
+   497→   497→              </div>
+   498→   498→            ) : null}
+   499→   499→
+   500→   500→            {/* 2. Cinematic journey map (desktop) + vertical stepper (mobile) */}
+   501→   501→            <div className="grid gap-6 sm:grid-cols-2">
+   502→   502→              <div className="sm:col-span-2">
+   503→   503→                <SectionTitle>Live journey</SectionTitle>
+   504→   504→                <JourneyTracker status={order.status} events={events} />
+   505→   505→                <div className="sm:hidden">
+   506→   506→                  <Stepper status={order.status} events={events} />
+   507→   507→                </div>
+   508→   508→              </div>
+   509→   509→              <div>
+   510→   510→                <SectionTitle>Timeline</SectionTitle>
+   511→   511→                {events.length === 0 ? (
+   512→   512→                  <p className="rounded-xl border border-dashed border-line bg-white px-3.5 py-3 text-sm leading-relaxed text-ink-soft">
+   513→   513→                    Updates will appear here as we confirm, pack and ship your order.
+   514→   514→                  </p>
+   515→   515→                ) : (
+   516→   516→                  <ol className="relative space-y-4 border-l border-line pl-5">
+   517→   517→                    {events.map((ev, i) => (
+   518→   518→                      <motion.li
+   519→   519→                        key={ev.id ?? `${ev.status}-${i}`}
+   520→   520→                        className="relative"
+   521→   521→                        initial={reduce ? false : { opacity: 0, x: 26, filter: 'blur(3px)' }}
+   522→   522→                        animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+   523→   523→                        transition={{ duration: 0.5, delay: 0.15 + i * 0.12, ease: EASE_OUT }}
+   524→   524→                      >
+   525→   525→                        <span
+   526→   526→                          aria-hidden="true"
+   527→   527→                          className={cn(
+   528→   528→                            'absolute -left-[26.5px] top-1.5 size-3 rounded-full border-2',
+   529→   529→                            ev.status === 'CANCELLED'
+   530→   530→                              ? 'border-danger-soft bg-danger-soft'
+   531→   531→                              : 'border-brand bg-white',
+   532→   532→                          )}
+   533→   533→                        />
+   534→   534→                        <div className="flex flex-wrap items-baseline gap-x-2">
+   535→   535→                          <p
+   536→   536→                            className={cn(
+   537→   537→                              'text-sm font-semibold',
+   538→   538→                              ev.status === 'CANCELLED' ? 'text-danger-soft' : 'text-ink',
+   539→   539→                            )}
+   540→   540→                          >
+   541→   541→                            {ORDER_STATUS_META[ev.status]?.label ?? ev.status}
+   542→   542→                          </p>
+   543→   543→                          <span className="text-xs text-ink-soft">{fmtEventDate(ev.createdAt)}</span>
+   544→   544→                        </div>
+   545→   545→                        {ev.note ? (
+   546→   546→                          <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{ev.note}</p>
+   547→   547→                        ) : null}
+   548→   548→                      </motion.li>
+   549→   549→                    ))}
+   550→   550→                  </ol>
+   551→   551→                )}
+   552→   552→              </div>
+   553→   553→            </div>
+   554→   554→
+   555→   555→            {/* 5. Items (with customization details) + shipping address */}
+   556→   556→            <div className="grid gap-6 sm:grid-cols-2">
+   557→   557→              <div>
+   558→   558→                <SectionTitle>Items</SectionTitle>
+   559→   559→                <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
+   560→   560→                  {order.items.map((it) => {
+   561→   561→                    const details = parseCustomDetails(it.details)
+   562→   562→                    return (
+   563→   563→                      <li key={it.id} className="px-3.5 py-3">
+   564→   564→                        <div className="flex items-center justify-between gap-3 text-sm">
+   565→   565→                          <span className="font-medium text-ink">
+   566→   566→                            {it.name} <span className="text-ink-soft">x {it.qty}</span>
+   567→   567→                          </span>
+   568→   568→                          <span className="tabular-nums text-ink-soft">
+   569→   569→                            {money(it.price * it.qty)}
+   570→   570→                          </span>
+   571→   571→                        </div>
+   572→   572→                        {details.length > 0 && (
+   573→   573→                          <dl className="mt-2 space-y-1 rounded-lg bg-secondary/60 px-2.5 py-2">
+   574→   574→                            {details.map(([label, value]) => (
+   575→   575→                              <div key={label} className="flex items-baseline justify-between gap-3 text-xs">
+   576→   576→                                <dt className="shrink-0 text-ink-soft">{label}</dt>
+   577→   577→                                <dd className="text-right font-medium text-ink">{value}</dd>
+   578→   578→                              </div>
+   579→   579→                            ))}
+   580→   580→                          </dl>
+   581→   581→                        )}
+   582→   582→                      </li>
+   583→   583→                    )
+   584→   584→                  })}
+   585→   585→                </ul>
+   586→   586→              </div>
+   587→   587→              <div>
+   588→   588→                <SectionTitle>Shipping address</SectionTitle>
+   589→   589→                {shipping ? (
+   590→   590→                  <address className="rounded-xl border border-line bg-white px-3.5 py-3 text-sm not-italic leading-relaxed text-ink">
+   591→   591→                    <p className="font-semibold">{shipping.name}</p>
+   592→   592→                    <p className="mt-1">{shipping.line1}</p>
+   593→   593→                    {shipping.line2 ? <p>{shipping.line2}</p> : null}
+   594→   594→                    <p>
+   595→   595→                      {shipping.city}, {shipping.state} - {shipping.pincode}
+   596→   596→                    </p>
+   597→   597→                    <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-soft">
+   598→   598→                      <Phone className="size-3.5" aria-hidden />
+   599→   599→                      {shipping.phone}
+   600→   600→                    </p>
+   601→   601→                  </address>
+   602→   602→                ) : (
+   603→   603→                  <p className="rounded-xl border border-dashed border-line bg-white px-3.5 py-3 text-sm text-ink-soft">
+   604→   604→                    Address on file - contact support to review delivery details.
+   605→   605→                  </p>
+   606→   606→                )}
+   607→   607→                <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-soft">
+   608→   608→                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden />
+   609→   609→                  Delivery attempts are made at this address. We never share it on public scan
+   610→   610→                  pages.
+   611→   611→                </p>
+   612→   612→              </div>
+   613→   613→            </div>
+   614→   614→
+   615→   615→            {/* 6. Manual UPI note */}
+   616→   616→            {order.paymentMethod === 'UPI_MANUAL' && order.paymentStatus === 'PENDING' && (
+   617→   617→              <p className="flex items-start gap-2.5 rounded-xl border border-warn/50 bg-warn/10 px-3.5 py-3 text-xs font-medium leading-relaxed text-ink">
+   618→   618→                <Info className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
+   619→   619→                UPI payment being confirmed by our order desk. You will get a notification the
+   620→   620→                moment it is verified - no action needed from you.
+   621→   621→              </p>
+   622→   622→            )}
+   623→   623→          </div>
+   624→   624→        ) : null}
+   625→   625→
+   626→   626→        <DialogFooter>
+   627→   627→          <Button variant="outline" className="h-11" onClick={onClose}>
+   628→   628→            Close
+   629→   629→          </Button>
+   630→   630→        </DialogFooter>
+   631→   631→      </DialogContent>
+   632→   632→    </Dialog>
+   633→   633→  )
+   634→   634→}
+   635→   635→
+   636→   636→/* ------------------------------------------------------------------ */
+   637→   637→/* View                                                                */
+   638→   638→/* ------------------------------------------------------------------ */
+   639→   639→
+   640→   640→export default function OrdersView() {
+   641→   641→  const { data, error, loading, refresh } = useApi<OrdersPayload>('/api/orders')
+   642→   642→  const reduce = useReducedMotion()
+   643→   643→  const [refundTarget, setRefundTarget] = useState<Order | null>(null)
+   644→   644→  const [trackTarget, setTrackTarget] = useState<Order | null>(null)
+   645→   645→  const [message, setMessage] = useState('')
+   646→   646→  const [busy, setBusy] = useState(false)
+   647→   647→
+   648→   648→  const requestRefund = async () => {
+   649→   649→    if (!refundTarget) return
+   650→   650→    if (message.trim().length < 5) {
+   651→   651→      toast.error('Tell us briefly why you want a refund (at least 5 characters)')
+   652→   652→      return
+   653→   653→    }
+   654→   654→    setBusy(true)
+   655→   655→    try {
+   656→   656→      await apiPost('/api/support', {
+   657→   657→        subject: `Refund request for ${refundTarget.ref}`,
+   658→   658→        message: message.trim(),
+   659→   659→        category: 'BILLING',
+   660→   660→      })
+   661→   661→      toast.success('Refund request filed as a billing ticket - support will reply shortly')
+   662→   662→      setRefundTarget(null)
+   663→   663→      setMessage('')
+   664→   664→    } catch (e) {
+   665→   665→      showErr(e)
+   666→   666→    } finally {
+   667→   667→      setBusy(false)
+   668→   668→    }
+   669→   669→  }
+   670→   670→
+   671→   671→  const orders = data?.orders ?? []
+   672→   672→
+   673→   673→  return (
+   674→   674→    <div>
+   675→   675→      <PageHeader title="Orders" description="QR card packs and replacements you have ordered.">
+   676→   676→        <Button variant="outline" className="h-11" onClick={refresh}>
+   677→   677→          Refresh
+   678→   678→        </Button>
+   679→   679→      </PageHeader>
+   680→   680→
+   681→   681→      {error ? (
+   682→   682→        <ErrorPanel message={error} onRetry={refresh} />
+   683→   683→      ) : loading ? (
+   684→   684→        <ListSkeleton rows={3} />
+   685→   685→      ) : orders.length === 0 ? (
+   686→   686→        <EmptyState
+   687→   687→          icon={<ReceiptText className="size-5" aria-hidden />}
+   688→   688→          title="No orders yet"
+   689→   689→          description="When you order physical QR cards from the storefront, they appear here with delivery and payment status."
+   690→   690→        />
+   691→   691→      ) : (
+   692→   692→        <Reveal3D>
+   693→   693→          <div className="space-y-4">
+   694→   694→            {orders.map((o, i) => (
+   695→   695→            <motion.div
+   696→   696→              key={o.id}
+   697→   697→              initial={reduce ? false : { opacity: 0, y: 14 }}
+   698→   698→              animate={{ opacity: 1, y: 0 }}
+   699→   699→              transition={{ duration: 0.4, delay: Math.min(i * 0.06, 0.3), ease: EASE_OUT }}
+   700→   700→            >
+   701→   701→              <Card className="card-lift">
+   702→   702→                <CardHeader className="pb-2">
+   703→   703→                  <div className="flex flex-wrap items-center gap-2">
+   704→   704→                    <CardTitle className="text-base">
+   705→   705→                      Order <span className="font-mono">{o.ref}</span>
+   706→   706→                    </CardTitle>
+   707→   707→                    <Chip tone={ORDER_STATUS_TONE[o.status] ?? 'neutral'}>{o.status}</Chip>
+   708→   708→                    <Chip tone={PAYMENT_STATUS_TONE[o.paymentStatus] ?? 'neutral'}>
+   709→   709→                      Payment: {o.paymentStatus}
+   710→   710→                    </Chip>
+   711→   711→                    {o.paymentMethod ? (
+   712→   712→                      <Chip tone="neutral">{PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod}</Chip>
+   713→   713→                    ) : null}
+   714→   714→                    <span className="ml-auto text-xs text-ink-soft">{fmtDateTime(o.createdAt)}</span>
+   715→   715→                  </div>
+   716→   716→                </CardHeader>
+   717→   717→                <CardContent>
+   718→   718→                  <MiniProgress status={o.status} />
+   719→   719→                  <ul className="mt-3 divide-y divide-line">
+   720→   720→                    {o.items.map((it) => (
+   721→   721→                      <li key={it.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+   722→   722→                        <span className="text-ink">
+   723→   723→                          {it.name} <span className="text-ink-soft">x {it.qty}</span>
+   724→   724→                        </span>
+   725→   725→                        <span className="tabular-nums text-ink-soft">{money(it.price * it.qty)}</span>
+   726→   726→                      </li>
+   727→   727→                    ))}
+   728→   728→                  </ul>
+   729→   729→                  <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+   730→   730→                    <p className="text-sm font-semibold text-ink">Total: {money(o.total)}</p>
+   731→   731→                    <div className="flex flex-wrap items-center gap-2">
+   732→   732→                      <Button className="h-11 gap-2 text-xs" onClick={() => setTrackTarget(o)}>
+   733→   733→                        <Truck className="size-4" aria-hidden /> Track
+   734→   734→                      </Button>
+   735→   735→                      <Button
+   736→   736→                        variant="outline"
+   737→   737→                        className="h-11 gap-2 text-xs"
+   738→   738→                        onClick={() => setRefundTarget(o)}
+   739→   739→                      >
+   740→   740→                        <LifeBuoy className="size-4" aria-hidden /> Request refund
+   741→   741→                      </Button>
+   742→   742→                    </div>
+   743→   743→                  </div>
+   744→   744→                </CardContent>
+   745→   745→              </Card>
+   746→   746→            </motion.div>
+   747→   747→          ))}
+   748→   748→          </div>
+   749→   749→        </Reveal3D>
+   750→   750→      )}
+   751→   751→
+   752→   752→      {/* Track dialog */}
+   753→   753→      <TrackDialog order={trackTarget} onClose={() => setTrackTarget(null)} />
+   754→   754→
+   755→   755→      {/* Refund dialog */}
+   756→   756→      <Dialog open={!!refundTarget} onOpenChange={(v) => !v && setRefundTarget(null)}>
+   757→   757→        <DialogContent className="rounded-2xl sm:max-w-md">
+   758→   758→          <DialogHeader>
+   759→   759→            <DialogTitle className="font-display">Refund request - {refundTarget?.ref}</DialogTitle>
+   760→   760→            <DialogDescription>
+   761→   761→              This files a billing support ticket with your order attached. No money moves until support reviews it.
+   762→   762→            </DialogDescription>
+   763→   763→          </DialogHeader>
+   764→   764→          <Textarea
+   765→   765→            value={message}
+   766→   766→            onChange={(e) => setMessage(e.target.value)}
+   767→   767→            placeholder="Tell us what went wrong with this order..."
+   768→   768→            rows={4}
+   769→   769→            maxLength={2000}
+   770→   770→            aria-label="Refund reason"
+   771→   771→          />
+   772→   772→          <DialogFooter>
+   773→   773→            <Button variant="outline" className="h-11" onClick={() => setRefundTarget(null)} disabled={busy}>
+   774→   774→              Cancel
+   775→   775→            </Button>
+   776→   776→            <Button className="h-11" onClick={() => void requestRefund()} disabled={busy}>
+   777→   777→              {busy ? 'Filing...' : 'File refund request'}
+   778→   778→            </Button>
+   779→   779→          </DialogFooter>
+   780→   780→        </DialogContent>
+   781→   781→      </Dialog>
+   782→   782→    </div>
+   783→   783→  )
+   784→   784→}
+   785→   785→

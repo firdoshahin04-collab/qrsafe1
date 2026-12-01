@@ -38,7 +38,9 @@ import {
   showErr,
 } from '../ui'
 import type { DashboardNav } from '../types'
-import { Reveal, Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Reveal, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
+import { Float3D } from '@/components/shared/scroll-3d'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import { CalendarClock, Package, Pencil, Plus, ScrollText, Wrench } from 'lucide-react'
 
 interface ItemRow {
@@ -110,9 +112,21 @@ export default function ItemsView({ initialAction }: { nav?: DashboardNav; initi
       {/* Maintenance reminders */}
       {dueSoon.length > 0 ? (
         <Reveal>
-          <section aria-labelledby="maintenance-reminders" className="mb-6 rounded-xl border border-orange-200 bg-orange-50 p-4">
+          <section
+            aria-labelledby="maintenance-reminders"
+            className="relative mb-6 overflow-hidden rounded-xl border border-orange-200 bg-orange-50 p-4"
+          >
+            <FloatingOrbs count={4} className="opacity-50" />
             <h2 id="maintenance-reminders" className="mb-2 flex items-center gap-2 text-sm font-semibold text-orange-800">
               <Wrench className="size-4" aria-hidden /> Maintenance due soon
+              <Float3D y={6} className="ml-auto">
+                <span
+                  aria-hidden
+                  className="glass-chip neon-teal flex h-8 w-8 items-center justify-center rounded-lg text-brand"
+                >
+                  <CalendarClock className="size-4" aria-hidden />
+                </span>
+              </Float3D>
             </h2>
             <ul className="space-y-1.5">
               {dueSoon.map((i) => (
@@ -130,25 +144,30 @@ export default function ItemsView({ initialAction }: { nav?: DashboardNav; initi
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
       ) : loading ? (
-        <ListSkeleton rows={3} />
+        <Reveal y={14}>
+          <ListSkeleton rows={3} />
+        </Reveal>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={<Package className="size-5" aria-hidden />}
-          title="No items registered"
-          description="Register an item to track its warranty, maintenance and lost-state - even without a QR."
-          action={
-            <Button className="h-11" onClick={() => setAddOpen(true)}>
-              <Plus className="size-4" aria-hidden /> Add your first item
-            </Button>
-          }
-        />
+        <Reveal y={14}>
+          <EmptyState
+            icon={<Package className="size-5" aria-hidden />}
+            title="No items registered"
+            description="Register an item to track its warranty, maintenance and lost-state - even without a QR."
+            action={
+              <Button className="h-11" onClick={() => setAddOpen(true)}>
+                <Plus className="size-4" aria-hidden /> Add your first item
+              </Button>
+            }
+          />
+        </Reveal>
       ) : (
         <Stagger className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => {
             const warrantyDays = daysUntil(item.warrantyExpiry)
             return (
               <StaggerItem key={item.id} className="h-full">
-                <Card className="card-lift">
+                <Tilt3D max={5} className="h-full rounded-xl">
+                  <Card className="card-lift h-full">
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -234,6 +253,7 @@ export default function ItemsView({ initialAction }: { nav?: DashboardNav; initi
                     </div>
                   </CardContent>
                 </Card>
+                </Tilt3D>
               </StaggerItem>
             )
           })}

@@ -1,0 +1,29 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Evaluation: Clean**\n\n1) **Readability** — All text is legible: breadcrumb, title, ratings (\"4.6\", \"307 verified buyer ratings\"), price block (₹499, ₹799 strikethrough, 38% off badge), promo bullets, form labels, and thumbnail labels (\"Front\", \"Angled view\", \"QR detail\", etc.) all have sufficient contrast on the dark theme.\n\n2) **Bleed-through / ghosting** — No content from the background marketing site is visible through the overlay. The overlay background is fully opaque and uniform; no ghosted text, shapes, or seams appear anywhere.\n\n3) **Layout coherence** — Everything is correctly composed:\n- **Top bar**: back button, breadcrumb (Home / QR Store / Personal / Personal QR Identity), and close (X) on the right — all present and aligned.\n- **Left gallery**: vertical thumbnail rail with 6 labeled thumbs, active \"Front\" state highlighted, main image with prev/next arrows, \"1 / 6\" counter, and dot pagination — consistent and aligned.\n- **Right column**: category + stock badges, title, star rating row, price panel, benefits/trust chips, promo list, quantity stepper with TOTAL, and the CUSTOMISE buy-box form — properly stacked with no overlap or misalignment.\n\nNo concrete defects found.",
+        "reasoning_content": "Check for defects. Text readable. Overlay looks opaque dark. Layout coherent. Minor: nothing obvious? Gallery thumbnails left, main image, right column with badges, title, stars, price panel, buy box. All coherent. Looks clean.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796128436,
+  "id": "20261201203348243a255ba9da4889",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261201203348243a255ba9da4889",
+  "usage": {
+    "completion_tokens": 331,
+    "completion_tokens_details": {
+      "reasoning_tokens": 49
+    },
+    "prompt_tokens": 1836,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 2167
+  }
+}

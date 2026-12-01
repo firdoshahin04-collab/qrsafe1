@@ -1,0 +1,1165 @@
+     1→'use client'
+     2→
+     3→import { useEffect, useRef, useState } from 'react'
+     4→import {
+     5→  AnimatePresence,
+     6→  motion,
+     7→  useMotionValueEvent,
+     8→  useReducedMotion,
+     9→  useScroll,
+    10→  useSpring,
+    11→} from 'framer-motion'
+    12→import {
+    13→  ArrowRight,
+    14→  Banknote,
+    15→  Check,
+    16→  ChevronDown,
+    17→  Copy,
+    18→  LayoutDashboard,
+    19→  LoaderCircle,
+    20→  LogOut,
+    21→  Megaphone,
+    22→  Menu,
+    23→  Minus,
+    24→  Package,
+    25→  Plus,
+    26→  QrCode,
+    27→  ShoppingBag,
+    28→  Smartphone,
+    29→  Sparkles,
+    30→  Trash2,
+    31→  X,
+    32→} from 'lucide-react'
+    33→import { toast } from 'sonner'
+    34→import { EASE_OUT } from '@/components/shared/reveal'
+    35→import ThemeToggle from './theme-toggle'
+    36→import { Button } from '@/components/ui/button'
+    37→import {
+    38→  Dialog,
+    39→  DialogContent,
+    40→  DialogDescription,
+    41→  DialogHeader,
+    42→  DialogTitle,
+    43→} from '@/components/ui/dialog'
+    44→import {
+    45→  DropdownMenu,
+    46→  DropdownMenuContent,
+    47→  DropdownMenuItem,
+    48→  DropdownMenuSeparator,
+    49→  DropdownMenuTrigger,
+    50→} from '@/components/ui/dropdown-menu'
+    51→import { Input } from '@/components/ui/input'
+    52→import { Label } from '@/components/ui/label'
+    53→import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+    54→import {
+    55→  Sheet,
+    56→  SheetContent,
+    57→  SheetHeader,
+    58→  SheetTitle,
+    59→  SheetTrigger,
+    60→} from '@/components/ui/sheet'
+    61→import { useAppStore, cartLineKey, type CartLine } from '@/store/app-store'
+    62→import { apiGet, apiPost, clearSessionToken } from '@/lib/use-api'
+    63→import { BrandWordmark } from '@/components/shared/brand-mark'
+    64→import { scrollToId } from '@/components/shared/scroll-to'
+    65→import { ProductIcon } from '@/components/marketing/product-ecosystem'
+    66→import { cn } from '@/lib/utils'
+    67→
+    68→const LINKS = [
+    69→  { id: 'home', label: 'Home' },
+    70→  { id: 'how-it-works', label: 'How It Works' },
+    71→  { id: 'products', label: 'Products' },
+    72→  { id: 'family-safety', label: 'Family Safety' },
+    73→  { id: 'privacy', label: 'Privacy' },
+    74→  { id: 'support', label: 'Support' },
+    75→]
+    76→
+    77→const inr = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`
+    78→/** 'childName' -> 'Child name' for human-friendly customization summaries. */
+    79→const prettyKey = (key: string) =>
+    80→  key
+    81→    .replace(/[_-]+/g, ' ')
+    82→    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    83→    .replace(/^\w/, (c) => c.toUpperCase())
+    84→
+    85→interface OrderResponse {
+    86→  order: { ref: string; total: number }
+    87→}
+    88→
+    89→interface ShippingState {
+    90→  name: string
+    91→  phone: string
+    92→  line1: string
+    93→  line2: string
+    94→  city: string
+    95→  state: string
+    96→  pincode: string
+    97→}
+    98→
+    99→const EMPTY_SHIPPING: ShippingState = {
+   100→  name: '',
+   101→  phone: '',
+   102→  line1: '',
+   103→  line2: '',
+   104→  city: '',
+   105→  state: '',
+   106→  pincode: '',
+   107→}
+   108→
+   109→type PaymentMethod = 'UPI_MANUAL' | 'COD'
+   110→
+   111→export default function Navbar() {
+   112→  const [scrolled, setScrolled] = useState(false)
+   113→  const [activeId, setActiveId] = useState('home')
+   114→  const [mobileOpen, setMobileOpen] = useState(false)
+   115→  const [announcement, setAnnouncement] = useState<string | null>(null)
+   116→  const [bannerHidden, setBannerHidden] = useState(true)
+   117→  const reduce = useReducedMotion()
+   118→  const openAuth = useAppStore((s) => s.openAuth)
+   119→  const openDashboard = useAppStore((s) => s.openDashboard)
+   120→  const setUser = useAppStore((s) => s.setUser)
+   121→  const user = useAppStore((s) => s.user)
+   122→
+   123→  const { scrollY, scrollYProgress } = useScroll()
+   124→  useMotionValueEvent(scrollY, 'change', (v) => setScrolled(v > 40))
+   125→  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 26, mass: 0.4 })
+   126→
+   127→  // Site-wide announcement banner (admin controlled via Settings).
+   128→  useEffect(() => {
+   129→    let alive = true
+   130→    apiGet<{ site: { announcement?: string; announcementEnabled?: boolean } }>(
+   131→      '/api/public/site',
+   132→    )
+   133→      .then((data) => {
+   134→        if (!alive) return
+   135→        const site = data?.site
+   136→        if (site?.announcementEnabled && site.announcement) {
+   137→          setAnnouncement(site.announcement)
+   138→          setBannerHidden(window.localStorage.getItem('qrsafe_banner_dismissed') === site.announcement)
+   139→        }
+   140→      })
+   141→      .catch(() => {})
+   142→    return () => {
+   143→      alive = false
+   144→    }
+   145→  }, [])
+   146→
+   147→  const dismissBanner = () => {
+   148→    setBannerHidden(true)
+   149→    if (announcement) window.localStorage.setItem('qrsafe_banner_dismissed', announcement)
+   150→  }
+   151→
+   152→  // Optional active-section highlighting.
+   153→  useEffect(() => {
+   154→    const targets = LINKS.map((l) => document.getElementById(l.id)).filter(
+   155→      (el): el is HTMLElement => el !== null,
+   156→    )
+   157→    const observer = new IntersectionObserver(
+   158→      (entries) => {
+   159→        const visible = entries
+   160→          .filter((e) => e.isIntersecting)
+   161→          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+   162→        if (visible[0]) setActiveId(visible[0].target.id)
+   163→      },
+   164→      { rootMargin: '-35% 0px -55% 0px' },
+   165→    )
+   166→    targets.forEach((t) => observer.observe(t))
+   167→    return () => observer.disconnect()
+   168→  }, [])
+   169→
+   170→  const go = (id: string) => {
+   171→    setMobileOpen(false)
+   172→    scrollToId(id)
+   173→  }
+   174→
+   175→  const logout = async () => {
+   176→    setMobileOpen(false)
+   177→    try {
+   178→      await apiPost('/api/auth/logout')
+   179→    } catch {
+   180→      // Session may already be gone; clear locally regardless.
+   181→    }
+   182→    clearSessionToken()
+   183→    setUser(null)
+   184→    toast.success('Signed out')
+   185→  }
+   186→
+   187→  const avatarInitial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U'
+   188→
+   189→  return (
+   190→    <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-5">
+   191→      {announcement && !bannerHidden && (
+   192→        <div
+   193→          role="status"
+   194→          className="glass-strong mx-auto mb-2 flex w-full max-w-7xl items-center gap-2.5 rounded-xl px-3.5 py-2 text-white neon-teal"
+   195→        >
+   196→          <Megaphone className="size-4 shrink-0" aria-hidden="true" />
+   197→          <p className="min-w-0 flex-1 truncate text-xs font-semibold sm:text-[13px]">
+   198→            {announcement}
+   199→          </p>
+   200→          <button
+   201→            type="button"
+   202→            onClick={dismissBanner}
+   203→            aria-label="Dismiss announcement"
+   204→            className="flex size-6 shrink-0 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+   205→          >
+   206→            <X className="size-3.5" />
+   207→          </button>
+   208→        </div>
+   209→      )}
+   210→      <motion.nav
+   211→        aria-label="Primary"
+   212→        initial={reduce ? false : { y: -20, opacity: 0 }}
+   213→        animate={{ y: 0, opacity: 1 }}
+   214→        transition={{ duration: 0.55, ease: EASE_OUT }}
+   215→        className={cn(
+   216→          'mx-auto flex w-full max-w-7xl items-center gap-2 rounded-2xl px-3 py-2 transition-[box-shadow,background-color,border-color,backdrop-filter] duration-300 sm:px-4',
+   217→          scrolled
+   218→            ? 'glass-strong rounded-2xl'
+   219→            : 'border border-transparent bg-transparent',
+   220→        )}
+   221→      >
+   222→        <button
+   223→          type="button"
+   224→          onClick={() => go('home')}
+   225→          className="rounded-lg px-1 py-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+   226→          aria-label="QRSafe home"
+   227→        >
+   228→          <BrandWordmark />
+   229→        </button>
+   230→
+   231→        <div className="mx-auto hidden items-center gap-1 lg:flex">
+   232→          {LINKS.map((link) => (
+   233→            <button
+   234→              key={link.id}
+   235→              type="button"
+   236→              onClick={() => go(link.id)}
+   237→              className={cn(
+   238→                'rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+   239→                activeId === link.id
+   240→                  ? 'bg-accent text-accent-foreground'
+   241→                  : 'text-ink-soft hover:bg-accent/60 hover:text-ink',
+   242→              )}
+   243→            >
+   244→              {link.label}
+   245→            </button>
+   246→          ))}
+   247→        </div>
+   248→
+   249→        <div className="ml-auto flex items-center gap-1.5 lg:ml-0">
+   250→          <ThemeToggle />
+   251→
+   252→          <CartMenu />
+   253→
+   254→          {user ? (
+   255→            <>
+   256→              <Button
+   257→                onClick={() => openDashboard()}
+   258→                className="hidden h-11 rounded-xl bg-gradient-to-r from-brand to-cyan px-4 text-sm font-semibold text-[#04121a] shadow-[0_10px_24px_-10px_rgba(20,217,194,0.8)] transition-transform hover:-translate-y-0.5 sm:inline-flex"
+   259→              >
+   260→                <LayoutDashboard className="size-4" />
+   261→                Dashboard
+   262→              </Button>
+   263→              <DropdownMenu>
+   264→                <DropdownMenuTrigger asChild>
+   265→                  <button
+   266→                    type="button"
+   267→                    aria-label="Account menu"
+   268→                    className="dk flex size-10 items-center justify-center rounded-full bg-ink text-sm font-bold text-white transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+   269→                  >
+   270→                    {avatarInitial}
+   271→                  </button>
+   272→                </DropdownMenuTrigger>
+   273→                <DropdownMenuContent align="end" className="mkt-root w-60 rounded-2xl p-2">
+   274→                  <div className="border-b border-line px-3 pb-2.5 pt-1">
+   275→                    <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
+   276→                    <p className="truncate text-xs text-ink-soft">{user.email}</p>
+   277→                  </div>
+   278→                  <div className="mt-1.5">
+   279→                    <MenuRow icon={LayoutDashboard} label="Dashboard" onClick={() => openDashboard()} />
+   280→                    <MenuRow icon={QrCode} label="QR identities" onClick={() => openDashboard('qrs')} />
+   281→                    <MenuRow icon={Package} label="My items" onClick={() => openDashboard('items')} />
+   282→                    <MenuRow icon={ShoppingBag} label="Orders" onClick={() => openDashboard('orders')} />
+   283→                    <DropdownMenuSeparator />
+   284→                    <MenuRow
+   285→                      icon={LogOut}
+   286→                      label="Sign out"
+   287→                      danger
+   288→                      onClick={() => void logout()}
+   289→                    />
+   290→                  </div>
+   291→                </DropdownMenuContent>
+   292→              </DropdownMenu>
+   293→            </>
+   294→          ) : (
+   295→            <>
+   296→              {/* Mobile: signup must be visible WITHOUT opening the menu -
+   297→                  it is the #1 action a brand-new visitor needs to reach. */}
+   298→              <Button
+   299→                onClick={() => openAuth('register')}
+   300→                className="dk inline-flex h-11 rounded-lg bg-ink px-4 text-[13px] font-bold text-white transition-colors hover:bg-ink/90 sm:hidden"
+   301→              >
+   302→                <Sparkles className="size-3.5" />
+   303→                Sign up
+   304→              </Button>
+   305→              <Button
+   306→                variant="ghost"
+   307→                onClick={() => openAuth('signin')}
+   308→                className="hidden h-11 px-4 text-sm font-semibold text-brand-strong hover:bg-mint/70 hover:underline sm:inline-flex"
+   309→              >
+   310→                Sign in
+   311→              </Button>
+   312→              <Button
+   313→                onClick={() => openAuth('register')}
+   314→                className="dk hidden h-11 rounded-lg bg-ink px-5 text-sm font-semibold text-white transition-all duration-300 hover:bg-ink/90 hover:shadow-lg hover:shadow-brand/25 active:scale-[0.97] sm:inline-flex"
+   315→              >
+   316→                <Sparkles className="size-4" />
+   317→                Create free account
+   318→              </Button>
+   319→            </>
+   320→          )}
+   321→
+   322→          {/* Mobile menu */}
+   323→          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+   324→            <SheetTrigger asChild>
+   325→              <Button
+   326→                variant="ghost"
+   327→                size="icon"
+   328→                className="h-11 w-11 text-ink lg:hidden"
+   329→                aria-label="Open menu"
+   330→              >
+   331→                <Menu className="size-5" />
+   332→              </Button>
+   333→            </SheetTrigger>
+   334→            <SheetContent side="right" className="mkt-root w-[86%] max-w-xs border-line p-0">
+   335→              <SheetHeader className="border-b border-line px-5 py-4 text-left">
+   336→                <SheetTitle asChild>
+   337→                  <div>
+   338→                    <BrandWordmark />
+   339→                  </div>
+   340→                </SheetTitle>
+   341→              </SheetHeader>
+   342→              {/* Auth-first: the signup CTA leads the sheet - it is the #1
+   343→                  action for brand-new visitors, ahead of navigation links. */}
+   344→              {!user && (
+   345→                <div className="flex flex-col gap-2 px-4">
+   346→                  <Button
+   347→                    className="dk h-12 w-full rounded-lg bg-ink text-[15px] font-semibold text-white transition-colors hover:bg-ink/90"
+   348→                    onClick={() => {
+   349→                      setMobileOpen(false)
+   350→                      openAuth('register')
+   351→                    }}
+   352→                  >
+   353→                    <Sparkles className="size-4" />
+   354→                    Create free account
+   355→                  </Button>
+   356→                  <button
+   357→                    type="button"
+   358→                    onClick={() => {
+   359→                      setMobileOpen(false)
+   360→                      openAuth('signin')
+   361→                    }}
+   362→                    className="inline-flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold text-brand-strong transition-colors hover:bg-mint hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+   363→                  >
+   364→                    Already have an account? Sign in
+   365→                  </button>
+   366→                </div>
+   367→              )}
+   368→              <div className="flex flex-col gap-1 px-3 py-4">
+   369→                {LINKS.map((link) => (
+   370→                  <button
+   371→                    key={link.id}
+   372→                    type="button"
+   373→                    onClick={() => go(link.id)}
+   374→                    className={cn(
+   375→                      'flex h-11 items-center justify-between rounded-xl px-4 text-left text-sm font-medium transition-colors',
+   376→                      activeId === link.id
+   377→                        ? 'bg-accent text-accent-foreground'
+   378→                        : 'text-ink hover:bg-secondary',
+   379→                    )}
+   380→                  >
+   381→                    {link.label}
+   382→                    <ArrowRight className="size-4 text-ink-soft" />
+   383→                  </button>
+   384→                ))}
+   385→              </div>
+   386→              {user && (
+   387→                <div className="mt-auto flex flex-col gap-2 border-t border-line px-4 py-4">
+   388→                  <Button
+   389→                    className="h-11 w-full bg-brand text-white hover:bg-brand-strong"
+   390→                    onClick={() => {
+   391→                      setMobileOpen(false)
+   392→                      openDashboard()
+   393→                    }}
+   394→                  >
+   395→                    <LayoutDashboard className="size-4" />
+   396→                    Open Dashboard
+   397→                  </Button>
+   398→                  <div className="mt-1 grid grid-cols-3 gap-2">
+   399→                    <QuickPill icon={QrCode} label="QRs" onClick={() => { setMobileOpen(false); openDashboard('qrs') }} />
+   400→                    <QuickPill icon={Package} label="Items" onClick={() => { setMobileOpen(false); openDashboard('items') }} />
+   401→                    <QuickPill icon={ShoppingBag} label="Orders" onClick={() => { setMobileOpen(false); openDashboard('orders') }} />
+   402→                  </div>
+   403→                  <Button
+   404→                    variant="outline"
+   405→                    className="h-11 w-full text-danger-soft hover:bg-danger-soft/10"
+   406→                    onClick={() => void logout()}
+   407→                  >
+   408→                    <LogOut className="size-4" />
+   409→                    Sign out
+   410→                  </Button>
+   411→                </div>
+   412→              )}
+   413→            </SheetContent>
+   414→          </Sheet>
+   415→        </div>
+   416→      </motion.nav>
+   417→      {/* Vibrant page-scroll progress bar hugging the nav bottom edge */}
+   418→      <div className="mx-auto h-[3px] w-full max-w-7xl overflow-hidden rounded-full">
+   419→        <motion.div
+   420→          aria-hidden="true"
+   421→          style={{ scaleX: progress }}
+   422→          className="scroll-progress h-full w-full rounded-full"
+   423→        />
+   424→      </div>
+   425→    </header>
+   426→  )
+   427→}
+   428→
+   429→/** Compact icon row used inside dropdown menus. */
+   430→function MenuRow({
+   431→  icon: Icon,
+   432→  label,
+   433→  onClick,
+   434→  danger,
+   435→}: {
+   436→  icon: typeof QrCode
+   437→  label: string
+   438→  onClick: () => void
+   439→  danger?: boolean
+   440→}) {
+   441→  return (
+   442→    <DropdownMenuItem
+   443→      onClick={onClick}
+   444→      className={cn(
+   445→        'cursor-pointer rounded-xl px-3 py-2.5 text-sm font-medium',
+   446→        danger ? 'text-danger-soft focus:text-danger-soft' : 'text-ink',
+   447→      )}
+   448→    >
+   449→      <Icon className={cn('size-4', danger ? 'text-danger-soft' : 'text-ink-soft')} />
+   450→      {label}
+   451→    </DropdownMenuItem>
+   452→  )
+   453→}
+   454→
+   455→/** Touch-friendly quick-access tile in the mobile menu. */
+   456→function QuickPill({
+   457→  icon: Icon,
+   458→  label,
+   459→  onClick,
+   460→}: {
+   461→  icon: typeof QrCode
+   462→  label: string
+   463→  onClick: () => void
+   464→}) {
+   465→  return (
+   466→    <button
+   467→      type="button"
+   468→      onClick={onClick}
+   469→      className="flex h-14 flex-col items-center justify-center gap-1 rounded-xl border border-line bg-secondary/60 text-[11px] font-semibold text-ink transition-colors hover:border-brand/40 hover:bg-mint focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+   470→    >
+   471→      <Icon className="size-4 text-brand" />
+   472→      {label}
+   473→    </button>
+   474→  )
+   475→}
+   476→
+   477→/** Cart indicator with product lines, quantity steppers and checkout entry. */
+   478→function CartMenu() {
+   479→  const cart = useAppStore((s) => s.cart)
+   480→  const user = useAppStore((s) => s.user)
+   481→  const openAuth = useAppStore((s) => s.openAuth)
+   482→  const [checkoutOpen, setCheckoutOpen] = useState(false)
+   483→  const [expandedKey, setExpandedKey] = useState<string | null>(null)
+   484→  const count = cart.reduce((acc, l) => acc + l.qty, 0)
+   485→
+   486→  const handleCheckout = () => {
+   487→    if (cart.length === 0) return
+   488→    if (!user) {
+   489→      toast.error('Sign in to complete your order')
+   490→      openAuth('signin')
+   491→      return
+   492→    }
+   493→    setCheckoutOpen(true)
+   494→  }
+   495→
+   496→  return (
+   497→    <>
+   498→      <DropdownMenu>
+   499→        <DropdownMenuTrigger asChild>
+   500→          <Button
+   501→            variant="ghost"
+   502→            size="icon"
+   503→            className="relative h-11 w-11 text-ink"
+   504→            aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
+   505→          >
+   506→            <ShoppingBag className="size-5" />
+   507→            <AnimatePresence>
+   508→              {count > 0 && (
+   509→                <motion.span
+   510→                  initial={{ scale: 0 }}
+   511→                  animate={{ scale: 1 }}
+   512→                  exit={{ scale: 0 }}
+   513→                  className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold leading-none text-white"
+   514→                >
+   515→                  {count}
+   516→                </motion.span>
+   517→              )}
+   518→            </AnimatePresence>
+   519→          </Button>
+   520→        </DropdownMenuTrigger>
+   521→        <DropdownMenuContent
+   522→          align="end"
+   523→          className="mkt-root w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl p-4"
+   524→        >
+   525→          <p className="text-sm font-semibold text-ink">Your cart</p>
+   526→          {cart.length === 0 ? (
+   527→            <p className="mt-2 text-xs text-muted-foreground">
+   528→              Your cart is empty. Add a QR identity from the Products section.
+   529→            </p>
+   530→          ) : (
+   531→            <>
+   532→              <ul className="mt-3 max-h-72 space-y-3 overflow-y-auto thin-scroll">
+   533→                {cart.map((line) => (
+   534→                  <CartLineRow
+   535→                    key={cartLineKey(line)}
+   536→                    line={line}
+   537→                    expanded={expandedKey === cartLineKey(line)}
+   538→                    onToggle={() =>
+   539→                      setExpandedKey((k) =>
+   540→                        k === cartLineKey(line) ? null : cartLineKey(line),
+   541→                      )
+   542→                    }
+   543→                  />
+   544→                ))}
+   545→              </ul>
+   546→              <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
+   547→                <span className="text-xs font-medium text-ink-soft">Total</span>
+   548→                <span className="font-display text-sm font-semibold text-ink">
+   549→                  {inr(cart.reduce((acc, l) => acc + l.price * l.qty, 0))}
+   550→                </span>
+   551→              </div>
+   552→              <Button
+   553→                className="mt-3 h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+   554→                onClick={handleCheckout}
+   555→              >
+   556→                Checkout
+   557→                <ArrowRight className="size-4" />
+   558→              </Button>
+   559→            </>
+   560→          )}
+   561→        </DropdownMenuContent>
+   562→      </DropdownMenu>
+   563→
+   564→      <CheckoutDialog open={checkoutOpen} onOpenChange={setCheckoutOpen} />
+   565→    </>
+   566→  )
+   567→}
+   568→
+   569→function CartLineRow({
+   570→  line,
+   571→  expanded,
+   572→  onToggle,
+   573→}: {
+   574→  line: CartLine
+   575→  expanded: boolean
+   576→  onToggle: () => void
+   577→}) {
+   578→  const updateCartQty = useAppStore((s) => s.updateCartQty)
+   579→  const removeFromCart = useAppStore((s) => s.removeFromCart)
+   580→  const details =
+   581→    line.details && Object.keys(line.details).length > 0 ? line.details : null
+   582→
+   583→  return (
+   584→    <li className="flex gap-2.5">
+   585→      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-secondary">
+   586→        {line.image ? (
+   587→          <img src={line.image} alt="" className="h-full w-full object-cover" />
+   588→        ) : (
+   589→          <ProductIcon name={line.icon ?? ''} className="size-5 text-brand-strong" />
+   590→        )}
+   591→      </div>
+   592→      <div className="min-w-0 flex-1">
+   593→        <div className="flex items-start justify-between gap-2">
+   594→          <p className="truncate text-xs font-semibold text-ink">{line.name}</p>
+   595→          <button
+   596→            type="button"
+   597→            aria-label={`Remove ${line.name} from cart`}
+   598→            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-danger-soft hover:bg-danger-soft/10"
+   599→            onClick={() => removeFromCart(line.productId, line.details)}
+   600→          >
+   601→            <Trash2 className="size-3.5" />
+   602→          </button>
+   603→        </div>
+   604→        <div className="mt-1 flex items-center justify-between gap-2">
+   605→          <div className="flex items-center gap-1 rounded-lg border border-line px-1 py-0.5">
+   606→            <button
+   607→              type="button"
+   608→              aria-label={`Decrease quantity of ${line.name}`}
+   609→              className="flex h-7 w-7 items-center justify-center rounded-md text-ink-soft hover:bg-secondary"
+   610→              onClick={() => updateCartQty(line.productId, line.qty - 1, line.details)}
+   611→            >
+   612→              <Minus className="size-3" />
+   613→            </button>
+   614→            <span className="w-5 text-center text-xs font-semibold text-ink">
+   615→              {line.qty}
+   616→            </span>
+   617→            <button
+   618→              type="button"
+   619→              aria-label={`Increase quantity of ${line.name}`}
+   620→              className="flex h-7 w-7 items-center justify-center rounded-md text-ink-soft hover:bg-secondary"
+   621→              onClick={() => updateCartQty(line.productId, line.qty + 1, line.details)}
+   622→            >
+   623→              <Plus className="size-3" />
+   624→            </button>
+   625→          </div>
+   626→          <span className="font-display text-xs font-bold text-ink">
+   627→            {inr(line.price * line.qty)}
+   628→          </span>
+   629→        </div>
+   630→        {details && (
+   631→          <>
+   632→            <button
+   633→              type="button"
+   634→              onClick={onToggle}
+   635→              aria-expanded={expanded}
+   636→              className={cn(
+   637→                'mt-1.5 inline-flex items-center gap-1 rounded-full bg-mint px-2 py-0.5 text-[10px] font-semibold text-brand-strong transition-colors hover:bg-mint/70',
+   638→              )}
+   639→            >
+   640→              <Sparkles className="size-2.5" />
+   641→              Customised
+   642→              <ChevronDown
+   643→                className={cn('size-3 transition-transform', expanded && 'rotate-180')}
+   644→              />
+   645→            </button>
+   646→            {expanded && (
+   647→              <dl className="mt-1.5 space-y-0.5 rounded-lg border border-line bg-secondary/60 px-2.5 py-2">
+   648→                {Object.entries(details).map(([k, v]) => (
+   649→                  <div key={k} className="flex gap-2 text-[10px] leading-relaxed">
+   650→                    <dt className="shrink-0 font-semibold uppercase tracking-wide text-ink-soft">
+   651→                      {prettyKey(k)}:
+   652→                    </dt>
+   653→                    <dd className="min-w-0 flex-1 text-ink">{v}</dd>
+   654→                  </div>
+   655→                ))}
+   656→              </dl>
+   657→            )}
+   658→          </>
+   659→        )}
+   660→      </div>
+   661→    </li>
+   662→  )
+   663→}
+   664→
+   665→function CheckoutDialog({
+   666→  open,
+   667→  onOpenChange,
+   668→}: {
+   669→  open: boolean
+   670→  onOpenChange: (v: boolean) => void
+   671→}) {
+   672→  const cart = useAppStore((s) => s.cart)
+   673→  const clearCart = useAppStore((s) => s.clearCart)
+   674→  const [step, setStep] = useState<1 | 2>(1)
+   675→  const [shipping, setShipping] = useState<ShippingState>(EMPTY_SHIPPING)
+   676→  const [payment, setPayment] = useState<PaymentMethod>('UPI_MANUAL')
+   677→  const [errors, setErrors] = useState<Partial<Record<keyof ShippingState, string>>>({})
+   678→  const [submitting, setSubmitting] = useState(false)
+   679→  const [submitError, setSubmitError] = useState<string | null>(null)
+   680→  const [success, setSuccess] = useState<OrderResponse['order'] | null>(null)
+   681→  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+   682→
+   683→  useEffect(() => {
+   684→    return () => {
+   685→      if (timerRef.current) clearTimeout(timerRef.current)
+   686→    }
+   687→  }, [])
+   688→
+   689→  const total = cart.reduce((acc, l) => acc + l.price * l.qty, 0)
+   690→  const itemCount = cart.reduce((acc, l) => acc + l.qty, 0)
+   691→
+   692→  const set = (key: keyof ShippingState) => (value: string) => {
+   693→    setShipping((s) => ({ ...s, [key]: value }))
+   694→    setErrors((e) => ({ ...e, [key]: undefined }))
+   695→  }
+   696→
+   697→  const validate = (): boolean => {
+   698→    const next: Partial<Record<keyof ShippingState, string>> = {}
+   699→    if (shipping.name.trim().length < 2) next.name = 'Full name is required'
+   700→    if (shipping.phone.replace(/\D/g, '').length < 10) next.phone = 'Enter a 10-digit phone number'
+   701→    if (shipping.line1.trim().length < 5) next.line1 = 'Street address is required'
+   702→    if (shipping.city.trim().length < 2) next.city = 'City is required'
+   703→    if (shipping.state.trim().length < 2) next.state = 'State is required'
+   704→    if (!/^\d{6}$/.test(shipping.pincode.trim())) next.pincode = 'Enter a 6-digit PIN code'
+   705→    setErrors(next)
+   706→    return Object.keys(next).length === 0
+   707→  }
+   708→
+   709→  const goToPayment = () => {
+   710→    if (validate()) setStep(2)
+   711→  }
+   712→
+   713→  const submit = async () => {
+   714→    setSubmitError(null)
+   715→    if (!validate()) {
+   716→      setStep(1)
+   717→      return
+   718→    }
+   719→    setSubmitting(true)
+   720→    try {
+   721→      const data = await apiPost<OrderResponse>('/api/orders', {
+   722→        items: cart.map((l) => ({
+   723→          productId: l.productId,
+   724→          name: l.name,
+   725→          qty: l.qty,
+   726→          price: l.price,
+   727→          ...(l.details && Object.keys(l.details).length > 0 ? { details: l.details } : {}),
+   728→        })),
+   729→        shipping: {
+   730→          name: shipping.name.trim(),
+   731→          phone: shipping.phone.trim(),
+   732→          line1: shipping.line1.trim(),
+   733→          ...(shipping.line2.trim() ? { line2: shipping.line2.trim() } : {}),
+   734→          city: shipping.city.trim(),
+   735→          state: shipping.state.trim(),
+   736→          pincode: shipping.pincode.trim(),
+   737→        },
+   738→        // Server enum is UPI_MANUAL | COD - never send the raw label.
+   739→        paymentMethod: payment,
+   740→      })
+   741→      setSuccess(data.order)
+   742→      clearCart()
+   743→    } catch (e) {
+   744→      setSubmitError(e instanceof Error ? e.message : 'Could not place your order. Please try again.')
+   745→    } finally {
+   746→      setSubmitting(false)
+   747→    }
+   748→  }
+   749→
+   750→  const copyRef = async (ref: string) => {
+   751→    try {
+   752→      await navigator.clipboard.writeText(ref)
+   753→      toast.success('Order reference copied')
+   754→    } catch {
+   755→      toast.error('Could not copy the reference - please note it down.')
+   756→    }
+   757→  }
+   758→
+   759→  const closeAndReset = (v: boolean) => {
+   760→    onOpenChange(v)
+   761→    if (!v) {
+   762→      timerRef.current = setTimeout(() => {
+   763→        setSuccess(null)
+   764→        setSubmitError(null)
+   765→        setShipping(EMPTY_SHIPPING)
+   766→        setPayment('UPI_MANUAL')
+   767→        setErrors({})
+   768→        setStep(1)
+   769→      }, 200)
+   770→    }
+   771→  }
+   772→
+   773→  return (
+   774→    <Dialog open={open} onOpenChange={closeAndReset}>
+   775→      <DialogContent className="mkt-root max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
+   776→        {success ? (
+   777→          <div className="py-4 text-center">
+   778→            <motion.div
+   779→              initial={{ scale: 0.4, opacity: 0 }}
+   780→              animate={{ scale: 1, opacity: 1 }}
+   781→              transition={{ type: 'spring', stiffness: 280, damping: 18 }}
+   782→              className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-good/15 text-good"
+   783→            >
+   784→              <Check className="size-8" strokeWidth={2.5} />
+   785→            </motion.div>
+   786→            <DialogHeader className="mt-4 items-center">
+   787→              <DialogTitle className="font-display text-xl text-ink">
+   788→                Order confirmed
+   789→              </DialogTitle>
+   790→              <DialogDescription className="text-sm text-ink-soft">
+   791→                Total{' '}
+   792→                <span className="font-semibold text-ink">{inr(success.total)}</span>.
+   793→                {payment === 'UPI_MANUAL'
+   794→                  ? ' Complete the UPI transfer using the instructions we just emailed you.'
+   795→                  : ' Pay in cash when your package arrives.'}
+   796→              </DialogDescription>
+   797→            </DialogHeader>
+   798→
+   799→            <div className="mt-4 flex items-center justify-center gap-2">
+   800→              <span className="rounded-xl border border-line bg-secondary/60 px-4 py-2 font-mono text-base font-bold tracking-wide text-ink">
+   801→                {success.ref}
+   802→              </span>
+   803→              <Button
+   804→                variant="outline"
+   805→                size="icon"
+   806→                className="h-10 w-10 shrink-0"
+   807→                aria-label={`Copy order reference ${success.ref}`}
+   808→                onClick={() => void copyRef(success.ref)}
+   809→              >
+   810→                <Copy className="size-4" />
+   811→              </Button>
+   812→            </div>
+   813→
+   814→            <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+   815→              Track this order anytime with{' '}
+   816→              <span className="font-semibold text-ink">Track order</span> in the
+   817→              footer below - just paste the reference above.
+   818→            </p>
+   819→
+   820→            <Button
+   821→              className="mt-5 h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+   822→              onClick={() => closeAndReset(false)}
+   823→            >
+   824→              Done
+   825→            </Button>
+   826→          </div>
+   827→        ) : (
+   828→          <>
+   829→            <DialogHeader>
+   830→              <DialogTitle className="font-display text-lg text-ink">Checkout</DialogTitle>
+   831→              <DialogDescription className="text-sm text-ink-soft">
+   832→                {itemCount} {itemCount === 1 ? 'item' : 'items'} - {inr(total)} total
+   833→              </DialogDescription>
+   834→            </DialogHeader>
+   835→
+   836→            {cart.length === 0 ? (
+   837→              <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-ink-soft">
+   838→                Your cart is empty.
+   839→              </p>
+   840→            ) : (
+   841→              <div className="grid gap-5 md:grid-cols-[1.15fr_1fr]">
+   842→                {/* Left: step content */}
+   843→                <div className="min-w-0">
+   844→                  {/* Stepper */}
+   845→                  <div className="flex items-center gap-2" aria-label={`Checkout step ${step} of 2`}>
+   846→                    <span
+   847→                      className={cn(
+   848→                        'flex size-7 items-center justify-center rounded-full text-xs font-bold transition-colors',
+   849→                        step === 2 ? 'bg-good text-white' : 'bg-brand text-white',
+   850→                      )}
+   851→                    >
+   852→                      {step === 2 ? <Check className="size-3.5" /> : 1}
+   853→                    </span>
+   854→                    <span
+   855→                      className={cn(
+   856→                        'text-xs font-semibold',
+   857→                        step === 1 ? 'text-ink' : 'text-ink-soft',
+   858→                      )}
+   859→                    >
+   860→                      Delivery address
+   861→                    </span>
+   862→                    <span className="mx-1 h-px w-8 bg-line sm:w-10" aria-hidden="true" />
+   863→                    <span
+   864→                      className={cn(
+   865→                        'flex size-7 items-center justify-center rounded-full text-xs font-bold transition-colors',
+   866→                        step === 2 ? 'bg-brand text-white' : 'bg-secondary text-ink-soft',
+   867→                      )}
+   868→                    >
+   869→                      2
+   870→                    </span>
+   871→                    <span
+   872→                      className={cn(
+   873→                        'text-xs font-semibold',
+   874→                        step === 2 ? 'text-ink' : 'text-ink-soft',
+   875→                      )}
+   876→                    >
+   877→                      Payment
+   878→                    </span>
+   879→                  </div>
+   880→
+   881→                  {step === 1 && (
+   882→                    <div className="mt-4 space-y-4">
+   883→                      <div className="grid gap-3 sm:grid-cols-2">
+   884→                        <div className="space-y-1.5">
+   885→                          <Label htmlFor="co-name" className="text-xs font-medium text-ink">
+   886→                            Full name
+   887→                          </Label>
+   888→                          <Input
+   889→                            id="co-name"
+   890→                            className="h-11"
+   891→                            value={shipping.name}
+   892→                            onChange={(e) => set('name')(e.target.value)}
+   893→                            autoComplete="name"
+   894→                          />
+   895→                          {errors.name && <FieldError message={errors.name} />}
+   896→                        </div>
+   897→                        <div className="space-y-1.5">
+   898→                          <Label htmlFor="co-phone" className="text-xs font-medium text-ink">
+   899→                            Phone
+   900→                          </Label>
+   901→                          <Input
+   902→                            id="co-phone"
+   903→                            className="h-11"
+   904→                            inputMode="tel"
+   905→                            placeholder="10-digit mobile"
+   906→                            value={shipping.phone}
+   907→                            onChange={(e) => set('phone')(e.target.value)}
+   908→                            autoComplete="tel"
+   909→                          />
+   910→                          {errors.phone && <FieldError message={errors.phone} />}
+   911→                        </div>
+   912→                      </div>
+   913→                      <div className="space-y-1.5">
+   914→                        <Label htmlFor="co-line1" className="text-xs font-medium text-ink">
+   915→                          Address
+   916→                        </Label>
+   917→                        <Input
+   918→                          id="co-line1"
+   919→                          className="h-11"
+   920→                          placeholder="Flat, street, area"
+   921→                          value={shipping.line1}
+   922→                          onChange={(e) => set('line1')(e.target.value)}
+   923→                          autoComplete="street-address"
+   924→                        />
+   925→                        {errors.line1 && <FieldError message={errors.line1} />}
+   926→                      </div>
+   927→                      <div className="space-y-1.5">
+   928→                        <Label htmlFor="co-line2" className="text-xs font-medium text-ink">
+   929→                          Landmark{' '}
+   930→                          <span className="font-normal text-ink-soft">(optional)</span>
+   931→                        </Label>
+   932→                        <Input
+   933→                          id="co-line2"
+   934→                          className="h-11"
+   935→                          placeholder="Near, opposite, landmark"
+   936→                          value={shipping.line2}
+   937→                          onChange={(e) => set('line2')(e.target.value)}
+   938→                        />
+   939→                      </div>
+   940→                      <div className="grid grid-cols-3 gap-3">
+   941→                        <div className="col-span-2 space-y-1.5">
+   942→                          <Label htmlFor="co-city" className="text-xs font-medium text-ink">
+   943→                            City
+   944→                          </Label>
+   945→                          <Input
+   946→                            id="co-city"
+   947→                            className="h-11"
+   948→                            value={shipping.city}
+   949→                            onChange={(e) => set('city')(e.target.value)}
+   950→                          />
+   951→                          {errors.city && <FieldError message={errors.city} />}
+   952→                        </div>
+   953→                        <div className="col-span-1 space-y-1.5">
+   954→                          <Label htmlFor="co-pin" className="text-xs font-medium text-ink">
+   955→                            PIN
+   956→                          </Label>
+   957→                          <Input
+   958→                            id="co-pin"
+   959→                            className="h-11"
+   960→                            inputMode="numeric"
+   961→                            maxLength={6}
+   962→                            value={shipping.pincode}
+   963→                            onChange={(e) => set('pincode')(e.target.value)}
+   964→                          />
+   965→                          {errors.pincode && <FieldError message={errors.pincode} />}
+   966→                        </div>
+   967→                      </div>
+   968→                      <div className="space-y-1.5">
+   969→                        <Label htmlFor="co-state" className="text-xs font-medium text-ink">
+   970→                          State
+   971→                        </Label>
+   972→                        <Input
+   973→                          id="co-state"
+   974→                          className="h-11"
+   975→                          value={shipping.state}
+   976→                          onChange={(e) => set('state')(e.target.value)}
+   977→                        />
+   978→                        {errors.state && <FieldError message={errors.state} />}
+   979→                      </div>
+   980→
+   981→                      <Button
+   982→                        className="h-11 w-full rounded-xl bg-brand text-white hover:bg-brand-strong"
+   983→                        onClick={goToPayment}
+   984→                      >
+   985→                        Continue to payment
+   986→                        <ArrowRight className="size-4" />
+   987→                      </Button>
+   988→                    </div>
+   989→                  )}
+   990→
+   991→                  {step === 2 && (
+   992→                    <div className="mt-4 space-y-4">
+   993→                      <fieldset className="space-y-2">
+   994→                        <legend className="text-xs font-medium text-ink">Payment method</legend>
+   995→                        <RadioGroup
+   996→                          value={payment}
+   997→                          onValueChange={(v) => setPayment(v as PaymentMethod)}
+   998→                          className="grid grid-cols-1 gap-2"
+   999→                        >
+  1000→                          <Label
+  1001→                            htmlFor="pay-UPI_MANUAL"
+  1002→                            className={cn(
+  1003→                              'flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 transition-colors',
+  1004→                              payment === 'UPI_MANUAL'
+  1005→                                ? 'border-brand bg-mint/60'
+  1006→                                : 'border-line bg-white hover:border-brand/40',
+  1007→                            )}
+  1008→                          >
+  1009→                            <RadioGroupItem
+  1010→                              id="pay-UPI_MANUAL"
+  1011→                              value="UPI_MANUAL"
+  1012→                              className="mt-0.5"
+  1013→                            />
+  1014→                            <Smartphone className="mt-0.5 size-4 shrink-0 text-brand-strong" />
+  1015→                            <span className="min-w-0">
+  1016→                              <span className="block text-xs font-semibold text-ink">UPI</span>
+  1017→                              <span className="block text-[11px] leading-relaxed text-ink-soft">
+  1018→                                Pay via any UPI app. Our order desk confirms manually within
+  1019→                                minutes.
+  1020→                              </span>
+  1021→                            </span>
+  1022→                          </Label>
+  1023→                          <Label
+  1024→                            htmlFor="pay-COD"
+  1025→                            className={cn(
+  1026→                              'flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-3 transition-colors',
+  1027→                              payment === 'COD'
+  1028→                                ? 'border-brand bg-mint/60'
+  1029→                                : 'border-line bg-white hover:border-brand/40',
+  1030→                            )}
+  1031→                          >
+  1032→                            <RadioGroupItem id="pay-COD" value="COD" className="mt-0.5" />
+  1033→                            <Banknote className="mt-0.5 size-4 shrink-0 text-brand-strong" />
+  1034→                            <span className="min-w-0">
+  1035→                              <span className="block text-xs font-semibold text-ink">
+  1036→                                Cash on delivery
+  1037→                              </span>
+  1038→                              <span className="block text-[11px] leading-relaxed text-ink-soft">
+  1039→                                Pay cash on delivery when your package arrives.
+  1040→                              </span>
+  1041→                            </span>
+  1042→                          </Label>
+  1043→                        </RadioGroup>
+  1044→                      </fieldset>
+  1045→
+  1046→                      {submitError && (
+  1047→                        <p
+  1048→                          role="alert"
+  1049→                          className="rounded-xl border border-danger-soft/40 bg-danger-soft/10 px-3 py-2 text-xs font-medium text-danger-soft"
+  1050→                        >
+  1051→                          {submitError}
+  1052→                        </p>
+  1053→                      )}
+  1054→
+  1055→                      <div className="flex flex-col gap-2 sm:flex-row">
+  1056→                        <Button
+  1057→                          variant="outline"
+  1058→                          className="h-11 flex-1 rounded-xl"
+  1059→                          onClick={() => setStep(1)}
+  1060→                          disabled={submitting}
+  1061→                        >
+  1062→                          <ArrowRight className="size-4 rotate-180" />
+  1063→                          Back
+  1064→                        </Button>
+  1065→                        <Button
+  1066→                          className="h-11 flex-[2] rounded-xl bg-brand text-white hover:bg-brand-strong"
+  1067→                          onClick={() => void submit()}
+  1068→                          disabled={submitting}
+  1069→                        >
+  1070→                          {submitting ? (
+  1071→                            <>
+  1072→                              <LoaderCircle className="size-4 animate-spin" />
+  1073→                              Placing order...
+  1074→                            </>
+  1075→                          ) : (
+  1076→                            <>Place order - {inr(total)}</>
+  1077→                          )}
+  1078→                        </Button>
+  1079→                      </div>
+  1080→                      <p className="text-center text-[11px] text-ink-soft">
+  1081→                        Payments are confirmed manually by our order desk. No card details
+  1082→                        are stored.
+  1083→                      </p>
+  1084→                    </div>
+  1085→                  )}
+  1086→                </div>
+  1087→
+  1088→                {/* Right: order summary */}
+  1089→                <aside className="min-w-0 rounded-2xl border border-line bg-secondary/50 p-4">
+  1090→                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">
+  1091→                    Order summary
+  1092→                  </p>
+  1093→                  <ul className="mt-3 max-h-52 space-y-3 overflow-y-auto thin-scroll">
+  1094→                    {cart.map((line) => (
+  1095→                      <li key={cartLineKey(line)} className="flex gap-2.5">
+  1096→                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
+  1097→                          {line.image ? (
+  1098→                            <img src={line.image} alt="" className="h-full w-full object-cover" />
+  1099→                          ) : (
+  1100→                            <ProductIcon
+  1101→                              name={line.icon ?? ''}
+  1102→                              className="size-4 text-brand-strong"
+  1103→                            />
+  1104→                          )}
+  1105→                        </div>
+  1106→                        <div className="min-w-0 flex-1">
+  1107→                          <div className="flex items-baseline justify-between gap-2">
+  1108→                            <p className="truncate text-xs font-semibold text-ink">
+  1109→                              {line.name}
+  1110→                            </p>
+  1111→                            <span className="shrink-0 font-display text-xs font-bold text-ink">
+  1112→                              {inr(line.price * line.qty)}
+  1113→                            </span>
+  1114→                          </div>
+  1115→                          <p className="text-[10px] text-ink-soft">Qty {line.qty}</p>
+  1116→                          {line.details && Object.keys(line.details).length > 0 && (
+  1117→                            <div className="mt-1 flex flex-wrap gap-1">
+  1118→                              {Object.entries(line.details).map(([k, v]) => (
+  1119→                                <span
+  1120→                                  key={k}
+  1121→                                  className="max-w-full truncate rounded-full bg-mint px-1.5 py-0.5 text-[9px] font-medium text-brand-strong"
+  1122→                                >
+  1123→                                  {prettyKey(k)}: {v}
+  1124→                                </span>
+  1125→                              ))}
+  1126→                            </div>
+  1127→                          )}
+  1128→                        </div>
+  1129→                      </li>
+  1130→                    ))}
+  1131→                  </ul>
+  1132→                  <div className="mt-4 space-y-1.5 border-t border-line pt-3">
+  1133→                    <div className="flex items-center justify-between text-xs text-ink-soft">
+  1134→                      <span>Items ({itemCount})</span>
+  1135→                      <span>{inr(total)}</span>
+  1136→                    </div>
+  1137→                    <div className="flex items-center justify-between text-xs text-ink-soft">
+  1138→                      <span>Delivery</span>
+  1139→                      <span>Confirmed by our order desk</span>
+  1140→                    </div>
+  1141→                    <div className="flex items-center justify-between border-t border-line pt-2">
+  1142→                      <span className="text-xs font-semibold text-ink">Total</span>
+  1143→                      <span className="font-display text-sm font-bold text-ink">
+  1144→                        {inr(total)}
+  1145→                      </span>
+  1146→                    </div>
+  1147→                  </div>
+  1148→                </aside>
+  1149→              </div>
+  1150→            )}
+  1151→          </>
+  1152→        )}
+  1153→      </DialogContent>
+  1154→    </Dialog>
+  1155→  )
+  1156→}
+  1157→
+  1158→function FieldError({ message }: { message: string }) {
+  1159→  return (
+  1160→    <p role="alert" className="text-[11px] font-medium text-danger-soft">
+  1161→      {message}
+  1162→    </p>
+  1163→  )
+  1164→}
+  1165→
