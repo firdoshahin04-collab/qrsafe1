@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { Reveal, Reveal3D, RevealSide } from '@/components/shared/reveal'
+import { Orbit3D } from '@/components/shared/scroll-3d'
 import { FloatingOrbs } from '@/components/shared/app-fx'
 import { apiPost, apiSend, storeSessionToken } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
@@ -117,12 +118,9 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
   }
 
   async function submitForgot() {
-    setForgotBusy(true)
-    try {
-      await apiPost('/api/admin/auth/forgot', { email: forgotEmail.trim() })
-    } catch {
-      // The endpoint may not be exposed; the message stays deliberately neutral.
-    }
+    // Staff credentials are deliberately provisioned by the Super Admin only
+    // (no self-serve reset endpoint). Show the real recovery channel instead
+    // of pretending to email anyone.
     setForgotBusy(false)
     setForgotDone(true)
   }
@@ -160,6 +158,13 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
 
         <Reveal3D delay={0.2} lift={44} amount={10}>
           <div className="relative max-w-md">
+            {/* Decorative 3D orbit rings drifting behind the pitch */}
+            <Orbit3D
+              size={300}
+              rings={2}
+              duration={20}
+              className="pointer-events-none absolute -bottom-24 -right-16 opacity-30"
+            />
             <h2 className="font-display text-3xl font-semibold leading-snug text-white">
               The control room for every identity on the platform.
             </h2>
@@ -191,12 +196,16 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
       </div>
 
       {/* Form panel */}
-      <div className="flex items-center justify-center bg-background px-4 py-10 sm:px-8">
-        <Reveal3D lift={80} amount={20} delay={0.15}>
-          <div className="relative w-full max-w-sm">
-            <FloatingOrbs count={6} />
+      <div className="relative flex items-center justify-center bg-background px-4 py-10 sm:px-8">
+        {/* Rotating 3D orbit rings behind the sign-in glass */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
+          <Orbit3D size={440} rings={2} duration={22} className="opacity-40" />
+        </div>
+        <Reveal3D lift={80} amount={20} delay={0.15} className="relative z-10 w-full max-w-md">
+          <div className="liquid-glass rounded-3xl p-6 sm:p-8">
+            <FloatingOrbs count={5} className="opacity-60" />
           <div className="mb-7 flex flex-col items-start gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-xs font-medium text-ink-soft">
+            <span className="liquid-chip inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-ink-soft">
               <Lock className="h-3.5 w-3.5 text-brand" aria-hidden />
               Protected area
             </span>
@@ -266,7 +275,7 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
 
               {error ? <InlineError kind={error.kind} message={error.message} /> : null}
 
-              <Button type="submit" className="h-11 w-full" disabled={submitting}>
+              <Button type="submit" className="liquid-btn liquid-btn-primary h-11 w-full" disabled={submitting}>
                 {submitting ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
                 ) : (
@@ -289,14 +298,18 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
                 className="h-14 text-center font-mono text-xl tracking-[0.55em]"
               />
               {error ? <InlineError kind={error.kind} message={error.message} /> : null}
-              <Button type="submit" className="h-11 w-full" disabled={submitting || code.length < 6}>
+              <Button
+                type="submit"
+                className="liquid-btn liquid-btn-primary h-11 w-full"
+                disabled={submitting || code.length < 6}
+              >
                 {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <ShieldCheck className="mr-2 h-4 w-4" aria-hidden />}
                 {submitting ? 'Verifying...' : 'Verify and continue'}
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                className="h-10 w-full"
+                className="liquid-btn liquid-btn-ghost h-10 w-full"
                 onClick={() => {
                   setChallenge(null)
                   setCode('')
@@ -308,10 +321,10 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
             </form>
           )}
 
-          <p className="mt-8 text-center text-xs text-ink-soft">
+          <p className="relative mt-8 text-center text-xs text-ink-soft">
             No registration. Staff accounts are provisioned by the Super Admin only.
           </p>
-        </div>
+          </div>
         </Reveal3D>
       </div>
 
@@ -325,9 +338,13 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
             </DialogDescription>
           </DialogHeader>
           {forgotDone ? (
-            <p className="rounded-lg border border-line bg-mint/60 px-3.5 py-3 text-sm text-ink">
-              If the account exists, the platform owner will receive a reset request.
-            </p>
+            <div className="rounded-lg border border-line bg-mint/60 px-3.5 py-3 text-sm text-ink">
+              <p className="font-semibold">Reset requests are handled by the platform owner.</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                Email support@qrsafe.in from your registered address and your
+                credentials will be re-issued after verification.
+              </p>
+            </div>
           ) : (
             <div className="space-y-1.5">
               <Label htmlFor="forgot-email">Account email</Label>
@@ -341,11 +358,19 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setForgotOpen(false)}>
+            <Button
+              variant="outline"
+              className="liquid-btn liquid-btn-ghost"
+              onClick={() => setForgotOpen(false)}
+            >
               Close
             </Button>
             {!forgotDone ? (
-              <Button onClick={submitForgot} disabled={forgotBusy || !forgotEmail.trim()}>
+              <Button
+                className="liquid-btn liquid-btn-primary"
+                onClick={submitForgot}
+                disabled={forgotBusy || !forgotEmail.trim()}
+              >
                 {forgotBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Mail className="mr-2 h-4 w-4" aria-hidden />}
                 Send request
               </Button>

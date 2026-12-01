@@ -124,6 +124,28 @@ async function fileToDataUrl(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.82)
 }
 
+/** Resolves when `src` loads as an image; rejects if it fails or stalls over 8s. */
+function probeImage(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const timer = setTimeout(() => {
+      img.onload = null
+      img.onerror = null
+      img.src = ''
+      reject(new Error('timed out'))
+    }, 8000)
+    img.onload = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    img.onerror = () => {
+      clearTimeout(timer)
+      reject(new Error('not an image'))
+    }
+    img.src = src
+  })
+}
+
 export default function ProductsView() {
   const { admin } = useAdminSession()
   const canManage = admin.permissions.includes('products.manage')
@@ -146,12 +168,27 @@ export default function ProductsView() {
   // Photo manager: URL draft + upload progress.
   const [photoUrlDraft, setPhotoUrlDraft] = useState('')
   const [uploadingPhotos, setUploadingPhotos] = useState(false)
+  const [photoProgress, setPhotoProgress] = useState<{ done: number; total: number } | null>(null)
+  const [probingUrl, setProbingUrl] = useState(false)
 
-  function addPhotoUrl() {
+  async function addPhotoUrl() {
     const url = photoUrlDraft.trim()
-    if (!url || form.images.length >= MAX_PHOTOS) return
-    setForm((f) => ({ ...f, images: [...f.images, url] }))
-    setPhotoUrlDraft('')
+    if (!url || form.images.length >= MAX_PHOTOS || probingUrl) return
+    if (!/^(https?:\/\/|\/|data:image\/)/i.test(url)) {
+      toast.error('That does not look like an image link - use https://…, /products/photo.png or a data:image URL')
+      return
+    }
+    setProbingUrl(true)
+    try {
+      // Verify the link really renders as an image before it joins the gallery.
+      await probeImage(url)
+      setForm((f) => (f.images.length >= MAX_PHOTOS ? f : { ...f, images: [...f.images, url] }))
+      setPhotoUrlDraft('')
+    } catch {
+      toast.error('That URL did not load as an image - check the link (or CORS) and try again')
+    } finally {
+      setProbingUrl(false)
+    }
   }
 
   function removePhoto(idx: number) {
@@ -173,25 +210,44 @@ export default function ProductsView() {
       toast.error(`Maximum ${MAX_PHOTOS} photos per product`)
       return
     }
-    const list = Array.from(files).slice(0, room)
-    if (files.length > room) toast.info(`Only the first ${room} photo(s) were added`)
+    const list = Array.from(files)
+    // Friendly validation: anything that is not an image is named and skipped.
+    const rejected = list.filter((f) => !f.type.startsWith('image/'))
+    if (rejected.length > 0) {
+      toast.error(
+        `${rejected.length} file${rejected.length === 1 ? ' was' : 's were'} skipped - images only (JPG, PNG, WebP, GIF): ${rejected
+          .map((f) => f.name)
+          .slice(0, 3)
+          .join(', ')}${rejected.length > 3 ? '…' : ''}`,
+      )
+    }
+    const candidates = list.filter((f) => f.type.startsWith('image/'))
+    const usable = candidates.slice(0, room)
+    if (candidates.length > room) {
+      toast.info(`The gallery holds ${MAX_PHOTOS} photos - added the first ${room}`)
+    }
+    if (usable.length === 0) return
     setUploadingPhotos(true)
+    setPhotoProgress({ done: 0, total: usable.length })
     try {
-      const added: string[] = []
-      for (const file of list) {
-        if (!file.type.startsWith('image/')) continue
+      // Add each photo the moment it is optimised so previews appear instantly.
+      let done = 0
+      let added = 0
+      for (const file of usable) {
         try {
-          added.push(await fileToDataUrl(file))
+          const dataUrl = await fileToDataUrl(file)
+          setForm((f) => (f.images.length >= MAX_PHOTOS ? f : { ...f, images: [...f.images, dataUrl] }))
+          added += 1
         } catch {
           toast.error(`${file.name} could not be read as an image`)
         }
+        done += 1
+        setPhotoProgress({ done, total: usable.length })
       }
-      if (added.length > 0) {
-        setForm((f) => ({ ...f, images: [...f.images, ...added].slice(0, MAX_PHOTOS) }))
-        toast.success(`${added.length} photo${added.length === 1 ? '' : 's'} added`)
-      }
+      if (added > 0) toast.success(`${added} photo${added === 1 ? '' : 's'} added`)
     } finally {
       setUploadingPhotos(false)
+      setPhotoProgress(null)
     }
   }
 
@@ -361,7 +417,7 @@ export default function ProductsView() {
         description={`${products.length} listed - ${activeCount} active. Prices in INR.`}
         actions={
           canManage ? (
-            <Button className="h-9" onClick={openCreate}>
+            <Button className="liquid-btn liquid-btn-primary h-9" onClick={openCreate}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden /> New product
             </Button>
           ) : null
@@ -442,7 +498,7 @@ export default function ProductsView() {
             description="Create the QR kits and cards you want to sell in the store."
             action={
               canManage ? (
-                <Button size="sm" onClick={openCreate}>
+                <Button size="sm" className="liquid-btn liquid-btn-primary" onClick={openCreate}>
                   <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Create first product
                 </Button>
               ) : null
@@ -451,7 +507,7 @@ export default function ProductsView() {
         </Reveal>
       ) : (
         <Reveal3D delay={0.1} lift={44} amount={12}>
-        <div className="overflow-hidden rounded-xl border border-line bg-card">
+        <div className="liquid-glass overflow-hidden rounded-xl">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -523,7 +579,7 @@ export default function ProductsView() {
 
       {/* Create / edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={(open) => { if (!saving) setDialogOpen(open) }}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg thin-scroll">
+        <DialogContent className="max-h-[96dvh] w-[calc(100%-0.75rem)] max-w-[calc(100%-0.75rem)] overflow-y-auto p-4 thin-scroll sm:max-h-[92vh] sm:max-w-lg sm:p-6">
           <DialogHeader>
             <DialogTitle>{editing ? `Edit ${editing.name}` : 'New product'}</DialogTitle>
             <DialogDescription>
@@ -572,17 +628,17 @@ export default function ProductsView() {
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="glass-chip space-y-2 rounded-xl p-3.5">
               <Label>Product photos ({form.images.length}/{MAX_PHOTOS})</Label>
               <p className="text-xs text-ink-soft">
-                Upload from your device or paste web URLs. The first photo is the storefront cover; drag order is not needed - use "Make cover".
+                Upload from your device or paste web URLs. The first photo is the storefront cover - tap “Make cover” (star) on any thumbnail to promote it.
               </p>
               {/* Upload + URL row */}
               <div className="flex flex-wrap items-center gap-2">
                 <label
                   className={cn(
                     'liquid-btn liquid-btn-ghost h-10 cursor-pointer px-4 text-sm',
-                    form.images.length >= MAX_PHOTOS && 'pointer-events-none opacity-50',
+                    (form.images.length >= MAX_PHOTOS || uploadingPhotos) && 'pointer-events-none opacity-50',
                   )}
                 >
                   <Upload className="h-4 w-4" aria-hidden />
@@ -599,9 +655,10 @@ export default function ProductsView() {
                     }}
                   />
                 </label>
-                {uploadingPhotos ? (
-                  <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden /> Optimising photos...
+                {uploadingPhotos && photoProgress ? (
+                  <span className="flex items-center gap-1.5 text-xs text-ink-soft" role="status" aria-live="polite">
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    Optimising photo {photoProgress.done} of {photoProgress.total}...
                   </span>
                 ) : null}
               </div>
@@ -614,7 +671,7 @@ export default function ProductsView() {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault()
-                      addPhotoUrl()
+                      void addPhotoUrl()
                     }
                   }}
                 />
@@ -622,17 +679,22 @@ export default function ProductsView() {
                   type="button"
                   variant="outline"
                   className="h-10 shrink-0"
-                  disabled={!photoUrlDraft.trim() || form.images.length >= MAX_PHOTOS}
-                  onClick={addPhotoUrl}
+                  disabled={!photoUrlDraft.trim() || form.images.length >= MAX_PHOTOS || probingUrl}
+                  onClick={() => void addPhotoUrl()}
                 >
-                  <ImagePlus className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Add
+                  {probingUrl ? (
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />
+                  ) : (
+                    <ImagePlus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  )}
+                  {probingUrl ? 'Checking' : 'Add'}
                 </Button>
               </div>
-              {/* Gallery preview grid */}
+              {/* Gallery preview grid — thumbnails cascade in with Stagger */}
               {form.images.length > 0 ? (
-                <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <Stagger className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" step={0.04}>
                   {form.images.map((src, i) => (
-                    <li
+                    <StaggerItem
                       key={`${i}-${src.slice(-16)}`}
                       className={cn(
                         'group relative overflow-hidden rounded-xl border bg-muted/30 p-1.5 transition-all',
@@ -641,19 +703,33 @@ export default function ProductsView() {
                     >
                       <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-background">
                         <img src={src} alt={`${form.name || 'Product'} photo ${i + 1}`} className="size-full object-cover" />
-                      </div>
-                      <div className="mt-1.5 flex items-center justify-between gap-1">
                         {i === 0 ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-brand">
-                            <Star className="size-3" aria-hidden /> Cover
+                          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#04202a] shadow-[0_0_14px_-2px_rgba(20,217,194,0.9)]">
+                            <Star className="size-3 fill-current" aria-hidden /> Cover
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => makeCover(i)}
-                            className="text-[10px] font-semibold text-ink-soft transition-colors hover:text-brand"
+                            aria-label={`Make photo ${i + 1} the cover`}
+                            className="absolute inset-0 flex items-center justify-center gap-1.5 bg-[#0a1424]/65 text-xs font-semibold text-white opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
                           >
-                            Make cover
+                            <Star className="size-3.5" aria-hidden /> Set as cover
+                          </button>
+                        )}
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between gap-1">
+                        {i === 0 ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-brand">
+                            <Star className="size-3 fill-current" aria-hidden /> Cover
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => makeCover(i)}
+                            className="inline-flex items-center gap-1 text-[10px] font-semibold text-ink-soft transition-colors hover:text-brand"
+                          >
+                            <Star className="size-3" aria-hidden /> Make cover
                           </button>
                         )}
                         <button
@@ -665,9 +741,9 @@ export default function ProductsView() {
                           <Trash2 className="size-3.5" aria-hidden />
                         </button>
                       </div>
-                    </li>
+                    </StaggerItem>
                   ))}
-                </ul>
+                </Stagger>
               ) : (
                 <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-line bg-muted/20 p-3 text-xs text-ink-soft">
                   <ImagePlus className="size-4 shrink-0 text-brand" aria-hidden />
@@ -707,7 +783,7 @@ export default function ProductsView() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="glass-chip space-y-1.5 rounded-xl p-3.5">
               <Label>Features (max 8)</Label>
               {form.features.length > 0 ? (
                 <ul className="space-y-1.5">
@@ -747,7 +823,7 @@ export default function ProductsView() {
             <Collapsible
               open={schemaOpen}
               onOpenChange={setSchemaOpen}
-              className="rounded-lg border border-line"
+              className="glass-chip rounded-xl"
             >
               <CollapsibleTrigger asChild>
                 <button
@@ -905,12 +981,12 @@ export default function ProductsView() {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" disabled={saving} onClick={() => setDialogOpen(false)}>
+            <Button variant="outline" disabled={saving} className="liquid-btn liquid-btn-ghost" onClick={() => setDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={save} disabled={saving}>
+            <Button className="liquid-btn liquid-btn-primary" onClick={save} disabled={saving || uploadingPhotos}>
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-              {editing ? 'Save changes' : 'Create product'}
+              {uploadingPhotos ? 'Finishing photos...' : editing ? 'Save changes' : 'Create product'}
             </Button>
           </DialogFooter>
         </DialogContent>

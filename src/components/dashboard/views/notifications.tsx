@@ -87,7 +87,7 @@ export default function NotificationsView({ nav }: { nav: DashboardNav }) {
         title="Notifications"
         description={`${data?.unread ?? 0} unread. Clicking a notification opens the section it points to.`}
       >
-        <Button variant="outline" className="h-11 gap-2" onClick={markAll} disabled={loading || (data?.unread ?? 0) === 0}>
+        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11 gap-2" onClick={markAll} disabled={loading || (data?.unread ?? 0) === 0}>
           <CheckCheck className="size-4" aria-hidden /> Mark all read
         </Button>
       </PageHeader>

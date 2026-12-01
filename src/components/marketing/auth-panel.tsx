@@ -563,8 +563,6 @@ function ResetForm({
   initialEmail: string
   onBack: () => void
 }) {
-  const setUser = useAppStore((s) => s.setUser)
-  const navigate = useAppStore((s) => s.navigate)
   const [email, setEmail] = useState(initialEmail)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -583,14 +581,13 @@ function ResetForm({
 
     setLoading(true)
     try {
-      const data = await apiPost<AuthResponse>('/api/auth/reset-password', {
+      // Server now requires a verified reset token (email alone is never
+      // enough proof) - surface its guidance instead of a fake success.
+      await apiPost('/api/auth/reset-password', {
         email: email.trim(),
         password,
       })
-      if (data.sessionToken) storeSessionToken(data.sessionToken)
-      setUser(data.user)
-      toast.success('Password updated. You are signed in!')
-      navigate('home')
+      toast.success('Password updated!')
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Could not reset your password. Please try again.')
     } finally {
@@ -619,8 +616,8 @@ function ResetForm({
         <div>
           <h3 className="font-display text-lg font-semibold text-white">Reset password</h3>
           <p className="mt-1 text-xs leading-relaxed text-white/50">
-            Enter your registered email and choose a new password to regain
-            access to your account.
+            For your protection, a verified reset link is required - password
+            changes by email alone are disabled.
           </p>
         </div>
 

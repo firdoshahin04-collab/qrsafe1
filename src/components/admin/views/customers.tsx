@@ -115,7 +115,7 @@ export default function CustomersView() {
       </Reveal>
 
       <RevealSide direction="left" delay={0.1} distance={48}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="glass-chip flex flex-wrap items-center gap-2 rounded-xl p-2 sm:p-2.5">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
           <Input
@@ -181,7 +181,7 @@ export default function CustomersView() {
         <>
           {/* Desktop table */}
           <Reveal delay={0.15} y={20}>
-          <div className="relative hidden overflow-hidden rounded-xl border border-line bg-card md:block">
+          <div className="liquid-glass relative hidden overflow-hidden rounded-xl md:block">
             <FloatingOrbs count={4} className="opacity-50" />
             <Table>
               <TableHeader>
@@ -261,7 +261,7 @@ export default function CustomersView() {
           <Stagger className="space-y-2.5 md:hidden">
             {data.customers.map((c) => (
               <StaggerItem key={c.id}>
-                <div className="rounded-xl border border-line bg-card p-4">
+                <div className="glass-hover rounded-xl border border-line bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">{c.name || '(no name)'}</p>

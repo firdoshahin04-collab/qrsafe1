@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { EASE_OUT } from '@/components/shared/reveal'
+import { Reveal3D, RevealSide } from '@/components/shared/reveal'
 
 /* ------------------------------------------------------------------ */
 /* Formatting helpers                                                  */
@@ -67,6 +67,10 @@ export function isAuthError(message: string | null | undefined): boolean {
 /* Page scaffolding                                                    */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Page header block that flies in with the shared 3D toolkit (Reveal3D).
+ * Transform/opacity only — the old blur-filter entrance is gone (repaints).
+ */
 export function AdminPageHeader({
   title,
   description,
@@ -78,11 +82,9 @@ export function AdminPageHeader({
 }) {
   const reduce = useReducedMotion()
   return (
-    <motion.div
-      initial={reduce ? false : { opacity: 0, y: 16, rotateX: 8, filter: 'blur(4px)' }}
-      animate={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }}
-      transition={{ duration: 0.5, ease: EASE_OUT }}
-      style={{ transformPerspective: 900 }}
+    <Reveal3D
+      amount={9}
+      lift={26}
       className="relative flex flex-wrap items-start justify-between gap-3"
     >
       <div>
@@ -102,16 +104,11 @@ export function AdminPageHeader({
         </span>
       </div>
       {actions ? (
-        <motion.div
-          initial={reduce ? false : { opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.45, delay: 0.1, ease: EASE_OUT }}
-          className="flex flex-wrap items-center gap-2"
-        >
-          {actions}
-        </motion.div>
+        <RevealSide direction="right" distance={22} delay={0.1}>
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        </RevealSide>
       ) : null}
-    </motion.div>
+    </Reveal3D>
   )
 }
 
@@ -145,8 +142,8 @@ export function LoadError({
 }) {
   if (message && isAuthError(message)) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-white/60 px-6 py-14 text-center">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-500">
+      <div className="liquid-glass flex flex-col items-center justify-center rounded-xl px-6 py-14 text-center">
+        <div className="glass-chip mb-3 flex h-12 w-12 items-center justify-center rounded-full text-red-500">
           <Lock className="h-5 w-5" aria-hidden />
         </div>
         <p className="font-medium text-ink">Your administrator session has ended</p>
@@ -158,8 +155,8 @@ export function LoadError({
   }
   if (message && isPermissionError(message)) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-white/60 px-6 py-14 text-center">
-        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-mint text-brand-strong">
+      <div className="liquid-glass flex flex-col items-center justify-center rounded-xl px-6 py-14 text-center">
+        <div className="glass-chip neon-teal mb-3 flex h-12 w-12 items-center justify-center rounded-full text-brand-strong">
           <ShieldAlert className="h-5 w-5" aria-hidden />
         </div>
         <p className="font-medium text-ink">Permission denied</p>
@@ -170,13 +167,18 @@ export function LoadError({
     )
   }
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-white/60 px-6 py-14 text-center">
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-warn">
+    <div className="liquid-glass flex flex-col items-center justify-center rounded-xl px-6 py-14 text-center">
+      <div className="glass-chip mb-3 flex h-12 w-12 items-center justify-center rounded-full text-warn">
         <AlertTriangle className="h-5 w-5" aria-hidden />
       </div>
       <p className="font-medium text-ink">Could not load data</p>
       <p className="mt-1 max-w-sm text-sm text-ink-soft">{message || 'Something went wrong.'}</p>
-      <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
+      <Button
+        variant="outline"
+        size="sm"
+        className="liquid-btn liquid-btn-ghost mt-4 h-9 px-4"
+        onClick={onRetry}
+      >
         <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Retry
       </Button>
     </div>
@@ -258,9 +260,12 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel className="liquid-btn liquid-btn-ghost">Cancel</AlertDialogCancel>
           <AlertDialogAction
-            className={cn(destructive && 'bg-danger-soft text-white hover:bg-danger-soft/90')}
+            className={cn(
+              !destructive && 'liquid-btn liquid-btn-primary',
+              destructive && 'bg-danger-soft text-white hover:bg-danger-soft/90'
+            )}
             onClick={() => {
               onConfirm()
               onOpenChange(false)
@@ -321,9 +326,12 @@ export function ReasonDialog({
           {reason.trim().length}/{minChars} characters minimum
         </p>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={submitting}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={submitting} className="liquid-btn liquid-btn-ghost">
+            Cancel
+          </AlertDialogCancel>
           <AlertDialogAction
             disabled={!valid || submitting}
+            className="liquid-btn liquid-btn-primary"
             onClick={(e) => {
               e.preventDefault()
               if (!valid || submitting) return

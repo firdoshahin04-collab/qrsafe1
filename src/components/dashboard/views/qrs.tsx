@@ -154,15 +154,21 @@ export default function QrsView({
   const [bulkMoveOpen, setBulkMoveOpen] = useState(false)
   const [bulkBusy, setBulkBusy] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  // Debounced search: typing must not fire an API request per keystroke.
+  const [debouncedQ, setDebouncedQ] = useState(initialQuery)
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQ(q), 300)
+    return () => window.clearTimeout(t)
+  }, [q])
 
   const url = useMemo(() => {
     const params = new URLSearchParams()
-    if (q.trim()) params.set('q', q.trim())
+    if (debouncedQ.trim()) params.set('q', debouncedQ.trim())
     if (status !== 'all') params.set('status', status)
     if (purpose !== 'all') params.set('purpose', purpose)
     params.set('sort', sort)
     return `/api/qrs?${params.toString()}`
-  }, [q, status, purpose, sort])
+  }, [debouncedQ, status, purpose, sort])
 
   const { data, error, loading, refresh } = useApi<QrsPayload>(url)
   const collections = useApi<CollectionsPayload>('/api/collections')
@@ -277,7 +283,7 @@ export default function QrsView({
             <Sparkles className="size-5" aria-hidden />
           </span>
         </Float3D>
-        <Button className="h-11" onClick={() => setCreateOpen(true)}>
+        <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setCreateOpen(true)}>
           <Plus className="size-4" aria-hidden /> Create QR
         </Button>
       </PageHeader>
@@ -356,7 +362,7 @@ export default function QrsView({
             q || status !== 'all' || purpose !== 'all' ? (
               <Button
                 variant="outline"
-                className="h-11"
+                className="liquid-btn liquid-btn-ghost h-11"
                 onClick={() => {
                   setQ('')
                   setStatus('all')
@@ -366,7 +372,7 @@ export default function QrsView({
                 Clear filters
               </Button>
             ) : (
-              <Button className="h-11" onClick={() => setCreateOpen(true)}>
+              <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setCreateOpen(true)}>
                 <Plus className="size-4" aria-hidden /> Create your first QR
               </Button>
             )
@@ -506,21 +512,21 @@ export default function QrsView({
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-4 py-3 backdrop-blur lg:pl-[17.5rem]">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
             <span className="text-sm font-medium text-ink">{selected.size} selected</span>
-            <Button variant="outline" className="h-11" disabled={bulkBusy} onClick={() => runBulk('pause')}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" disabled={bulkBusy} onClick={() => runBulk('pause')}>
               <PauseCircle className="size-4" aria-hidden /> Pause
             </Button>
-            <Button variant="outline" className="h-11" disabled={bulkBusy} onClick={() => runBulk('activate')}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" disabled={bulkBusy} onClick={() => runBulk('activate')}>
               <PlayCircle className="size-4" aria-hidden /> Activate
             </Button>
             <Button
               variant="outline"
-              className="h-11"
+              className="liquid-btn liquid-btn-ghost h-11"
               disabled={bulkBusy}
               onClick={() => setBulkMoveOpen(true)}
             >
               <FolderInput className="size-4" aria-hidden /> Move to collection
             </Button>
-            <Button variant="ghost" className="h-11" onClick={() => setSelected(new Set())}>
+            <Button variant="ghost" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setSelected(new Set())}>
               Clear selection
             </Button>
           </div>
@@ -586,7 +592,7 @@ export default function QrsView({
                 <Button
                   key={c.id}
                   variant="outline"
-                  className="h-11 w-full justify-between"
+                  className="liquid-btn liquid-btn-ghost h-11 w-full justify-between"
                   disabled={bulkBusy}
                   onClick={() => runBulkMove(c.id)}
                 >
@@ -960,7 +966,7 @@ function CreateQrWizard({
                   </div>
                 ))}
                 {contacts.length < 5 ? (
-                  <Button variant="outline" className="h-11" onClick={() => setContacts((prev) => [...prev, { name: '', phone: '', relation: '' }])}>
+                  <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setContacts((prev) => [...prev, { name: '', phone: '', relation: '' }])}>
                     <Plus className="size-4" aria-hidden /> Add another contact
                   </Button>
                 ) : null}
@@ -1063,15 +1069,15 @@ function CreateQrWizard({
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button className="h-11" onClick={() => void download('png')}>
+              <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => void download('png')}>
                 <Download className="size-4" aria-hidden /> Download PNG
               </Button>
-              <Button variant="outline" className="h-11" onClick={() => void download('svg')}>
+              <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => void download('svg')}>
                 <Download className="size-4" aria-hidden /> Download SVG
               </Button>
               <Button
                 variant="outline"
-                className="h-11"
+                className="liquid-btn liquid-btn-ghost h-11"
                 onClick={() => {
                   const w = window.open(scanUrl, '_blank')
                   if (!w) toast.error('Allow pop-ups to preview the scan page')
@@ -1091,24 +1097,24 @@ function CreateQrWizard({
         {/* Footer controls */}
         <DialogFooter className="gap-2">
           {step === 0 ? (
-            <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
           ) : step === 3 ? (
-            <Button className="h-11" onClick={() => onOpenChange(false)}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => onOpenChange(false)}>
               Done
             </Button>
           ) : (
             <>
-              <Button variant="outline" className="h-11" onClick={() => setStep((s) => (s === 1 ? 0 : 1))} disabled={busy}>
+              <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setStep((s) => (s === 1 ? 0 : 1))} disabled={busy}>
                 <ArrowLeft className="size-4" aria-hidden /> Back
               </Button>
               {step === 1 ? (
-                <Button className="h-11" onClick={() => setStep(2)} disabled={!canProceedForm || busy}>
+                <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setStep(2)} disabled={!canProceedForm || busy}>
                   Continue <ArrowRight className="size-4" aria-hidden />
                 </Button>
               ) : (
-                <Button className="h-11" onClick={() => void submit()} disabled={busy}>
+                <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => void submit()} disabled={busy}>
                   {busy ? 'Generating...' : activate ? 'Generate & activate QR' : 'Generate QR'}
                 </Button>
               )}

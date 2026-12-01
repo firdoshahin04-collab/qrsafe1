@@ -97,10 +97,8 @@ export default function AuditLogsView() {
         <Reveal delay={0.05} y={12}>
         <div
           className={cn(
-            'flex items-center gap-2.5 rounded-xl border px-4 py-3 text-[13px]',
-            data.chain.ok
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-red-200 bg-red-50 text-red-700'
+            'liquid-glass flex items-center gap-2.5 rounded-xl px-4 py-3 text-[13px]',
+            data.chain.ok ? 'text-emerald-800' : 'text-red-700'
           )}
         >
           {data.chain.ok ? (
@@ -117,7 +115,7 @@ export default function AuditLogsView() {
       ) : null}
 
       <RevealSide direction="left" delay={0.1} distance={48}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="glass-chip flex flex-wrap items-center gap-2 rounded-xl p-2 sm:p-2.5">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
           <Input
@@ -166,7 +164,7 @@ export default function AuditLogsView() {
       ) : (
         <>
           <Reveal delay={0.15} y={18}>
-          <div className="overflow-hidden rounded-xl border border-line bg-card">
+          <div className="liquid-glass overflow-hidden rounded-xl">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">

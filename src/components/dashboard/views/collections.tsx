@@ -139,7 +139,7 @@ export default function CollectionsView({ nav }: { nav: DashboardNav }) {
   return (
     <div>
       <PageHeader title="Collections" description="Group related QR identities - travel gear, keys, the family set.">
-        <Button className="h-11" onClick={openCreate}>
+        <Button className="liquid-btn liquid-btn-primary h-11" onClick={openCreate}>
           <Plus className="size-4" aria-hidden /> New collection
         </Button>
       </PageHeader>
@@ -154,7 +154,7 @@ export default function CollectionsView({ nav }: { nav: DashboardNav }) {
           title="No collections yet"
           description="Collections keep your identities organised. QRs work the same whether grouped or not."
           action={
-            <Button className="h-11" onClick={openCreate}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={openCreate}>
               <Plus className="size-4" aria-hidden /> Create a collection
             </Button>
           }
@@ -259,10 +259,10 @@ export default function CollectionsView({ nav }: { nav: DashboardNav }) {
             </Field>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="h-11" onClick={() => { setCreateOpen(false); setEditTarget(null) }} disabled={busy}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => { setCreateOpen(false); setEditTarget(null) }} disabled={busy}>
               Cancel
             </Button>
-            <Button className="h-11" onClick={submit} disabled={busy}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={submit} disabled={busy}>
               {busy ? 'Saving...' : editTarget ? 'Save changes' : 'Create'}
             </Button>
           </DialogFooter>

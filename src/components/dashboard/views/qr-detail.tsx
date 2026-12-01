@@ -254,7 +254,7 @@ export default function QrDetailView({ qrId, nav }: { qrId: string; nav: Dashboa
               </CardHeader>
               <CardContent className="flex flex-wrap gap-2">
                 <Button
-                  className="h-11"
+                  className="liquid-btn liquid-btn-primary h-11"
                   disabled={busy || qr.status === 'ACTIVE' || qr.status === 'REVOKED'}
                   onClick={() => doStatus('activate')}
                 >
@@ -262,7 +262,7 @@ export default function QrDetailView({ qrId, nav }: { qrId: string; nav: Dashboa
                 </Button>
                 <Button
                   variant="outline"
-                  className="h-11"
+                  className="liquid-btn liquid-btn-ghost h-11"
                   disabled={busy || qr.status !== 'ACTIVE'}
                   onClick={() => doStatus('pause')}
                 >
@@ -355,7 +355,7 @@ export default function QrDetailView({ qrId, nav }: { qrId: string; nav: Dashboa
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <Button
-                      className="h-11"
+                      className="liquid-btn liquid-btn-primary h-11"
                       onClick={() =>
                         void authDownload(`/api/qrs/${qr.id}/download?format=png`, `qrsafe-${qr.ref}.png`)
                           .then(() => toast.success('PNG downloaded'))
@@ -366,7 +366,7 @@ export default function QrDetailView({ qrId, nav }: { qrId: string; nav: Dashboa
                     </Button>
                     <Button
                       variant="outline"
-                      className="h-11"
+                      className="liquid-btn liquid-btn-ghost h-11"
                       onClick={() =>
                         void authDownload(`/api/qrs/${qr.id}/download?format=svg`, `qrsafe-${qr.ref}.svg`)
                           .then(() => toast.success('SVG downloaded'))
@@ -511,7 +511,7 @@ function IdentityTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
             ))}
             <Button
               variant="outline"
-              className="h-11"
+              className="liquid-btn liquid-btn-ghost h-11"
               onClick={() => setMetaRows((rows) => [...rows, { key: '', value: '' }])}
             >
               <Plus className="size-4" aria-hidden /> Add key-value pair
@@ -520,7 +520,7 @@ function IdentityTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
         </div>
 
         <div className="flex justify-end">
-          <Button className="h-11" onClick={save} disabled={busy}>
+          <Button className="liquid-btn liquid-btn-primary h-11" onClick={save} disabled={busy}>
             {busy ? 'Saving...' : 'Save changes'}
           </Button>
         </div>
@@ -616,7 +616,7 @@ function PublicProfileTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) 
         ) : null}
 
         <div className="flex justify-end">
-          <Button className="h-11" onClick={save} disabled={busy}>
+          <Button className="liquid-btn liquid-btn-primary h-11" onClick={save} disabled={busy}>
             {busy ? 'Saving...' : 'Save public profile'}
           </Button>
         </div>
@@ -951,7 +951,7 @@ function PrivacyTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-ink-soft">Changes apply instantly to every future scan - printed QRs never change.</p>
-        <Button className="h-11" onClick={save} disabled={busy}>
+        <Button className="liquid-btn liquid-btn-primary h-11" onClick={save} disabled={busy}>
           <Check className="size-4" aria-hidden /> {busy ? 'Saving...' : 'Save permissions'}
         </Button>
       </div>

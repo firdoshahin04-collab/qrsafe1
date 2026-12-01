@@ -176,7 +176,7 @@ export async function POST(req: NextRequest) {
   await db.qrProfileVersion.create({
     data: {
       qrId: qr.id, version: 1,
-      snapshot: JSON.stringify({ publicName: qr.publicName, publicInstructions: qr.publicInstructions, publicMeta: qr.publicMeta, fieldVisibility: qr.fieldVisibility, contactActions: qr.contactActions, theme: qr.theme, accent: qr.accent }),
+      snapshot: JSON.stringify({ publicName, publicInstructions: instructions, publicMeta: JSON.stringify(meta), fieldVisibility: JSON.stringify(vis), contactActions: JSON.stringify(contactActions), theme: qr.theme, accent: qr.accent }),
       note: 'Initial version',
     },
   })

@@ -160,13 +160,20 @@ export default function FaqSupport() {
                   className="glass-chip mt-5 flex w-full cursor-pointer select-none items-center gap-3 rounded-full px-4 py-3 text-left transition-colors duration-300 hover:border-brand/40 hover:shadow-[0_0_24px_-8px_rgba(20,217,194,0.35)]"
                 >
                   <Mail className="size-4 shrink-0 text-brand" />
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[11px] font-medium uppercase tracking-wider text-white/45">
                       Support email
                     </p>
                     <p className="text-sm font-semibold text-brand">support@qrsafe.in</p>
                   </div>
                 </button>
+                <a
+                  href="mailto:support@qrsafe.in?subject=QRSafe%20support%20request"
+                  className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-brand/90 underline-offset-4 transition-colors hover:text-brand hover:underline"
+                >
+                  <Mail className="size-3.5" aria-hidden="true" />
+                  Open in your mail app
+                </a>
               </div>
             </StaggerItem>
 

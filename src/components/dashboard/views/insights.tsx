@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Chip, ErrorPanel, ListSkeleton, PageHeader, fmtDate, showErr } from '../ui'
 import { Reveal, Reveal3D, RevealSide } from '@/components/shared/reveal'
+import { Counter } from '@/components/shared/scroll-3d'
 import {
   Bar,
   BarChart,
@@ -214,7 +215,7 @@ export default function InsightsView() {
   return (
     <div className="space-y-6">
       <PageHeader title="Insights" description="How your identities are doing - plus developer tools when you want to go deeper.">
-        <Button variant="outline" className="h-11" onClick={refreshAll}>
+        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={refreshAll}>
           Refresh all
         </Button>
       </PageHeader>
@@ -227,10 +228,10 @@ export default function InsightsView() {
         <>
           {/* Recovery metrics */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <MetricCard label="Total scans (6 mo)" value={analytics.data?.totalScans ?? 0} icon={<Puzzle className="size-4" aria-hidden />} tone="brand" />
-            <MetricCard label="Recovery cases" value={rec?.total ?? 0} />
-            <MetricCard label="Recovered" value={rec?.recovered ?? 0} tone="good" />
-            <MetricCard label="Still open" value={rec?.open ?? 0} tone={rec && rec.open > 0 ? 'warn' : 'default'} />
+            <MetricCard label="Total scans (6 mo)" value={<Counter value={analytics.data?.totalScans ?? 0} />} icon={<Puzzle className="size-4" aria-hidden />} tone="brand" />
+            <MetricCard label="Recovery cases" value={<Counter value={rec?.total ?? 0} />} />
+            <MetricCard label="Recovered" value={<Counter value={rec?.recovered ?? 0} />} tone="good" />
+            <MetricCard label="Still open" value={<Counter value={rec?.open ?? 0} />} tone={rec && rec.open > 0 ? 'warn' : 'default'} />
           </div>
 
           {/* Charts */}
@@ -393,7 +394,7 @@ export default function InsightsView() {
                       Imported {importResult.imported}, skipped {importResult.skipped}.
                     </p>
                   ) : null}
-                  <Button className="h-11" disabled={csvRows.length === 0 || importBusy} onClick={runImport}>
+                  <Button className="liquid-btn liquid-btn-primary h-11" disabled={csvRows.length === 0 || importBusy} onClick={runImport}>
                     {importBusy ? 'Importing...' : `Import ${csvRows.length || ''} item${csvRows.length === 1 ? '' : 's'}`}
                   </Button>
                 </CardContent>
@@ -412,7 +413,7 @@ export default function InsightsView() {
                     Exports every maintenance-due and warranty-expiry date as calendar events (.ics). Works with
                     Google Calendar, Outlook and Apple Calendar.
                   </p>
-                  <Button variant="outline" className="h-11" onClick={exportCalendar} disabled={loading}>
+                  <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={exportCalendar} disabled={loading}>
                     Download .ics
                   </Button>
                 </CardContent>
@@ -471,7 +472,7 @@ function ApiKeysSection({ keys, onChanged }: { keys: ApiKeysPayload['keys']; onC
   return (
     <div className="space-y-3 pt-1">
       <div className="flex justify-end">
-        <Button variant="outline" className="h-11" onClick={() => setCreateOpen(true)}>
+        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setCreateOpen(true)}>
           <KeyRound className="size-4" aria-hidden /> Create key
         </Button>
       </div>
@@ -547,10 +548,10 @@ function ApiKeysSection({ keys, onChanged }: { keys: ApiKeysPayload['keys']; onC
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="h-11" onClick={() => setCreateOpen(false)} disabled={busy}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setCreateOpen(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button className="h-11" onClick={create} disabled={busy}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={create} disabled={busy}>
               {busy ? 'Creating...' : 'Create key'}
             </Button>
           </DialogFooter>
@@ -587,7 +588,7 @@ function ApiKeysSection({ keys, onChanged }: { keys: ApiKeysPayload['keys']; onC
             </Button>
           </div>
           <DialogFooter>
-            <Button className="h-11" onClick={() => setSecret(null)}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setSecret(null)}>
               I saved it
             </Button>
           </DialogFooter>
@@ -669,7 +670,7 @@ function WebhooksSection({ hooks, onChanged }: { hooks: WebhooksPayload['hooks']
   return (
     <div className="space-y-3 pt-1">
       <div className="flex justify-end">
-        <Button variant="outline" className="h-11" onClick={() => setCreateOpen(true)}>
+        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setCreateOpen(true)}>
           <Webhook className="size-4" aria-hidden /> Add endpoint
         </Button>
       </div>
@@ -746,10 +747,10 @@ function WebhooksSection({ hooks, onChanged }: { hooks: WebhooksPayload['hooks']
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="h-11" onClick={() => setCreateOpen(false)} disabled={busy}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setCreateOpen(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button className="h-11" onClick={create} disabled={busy}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={create} disabled={busy}>
               {busy ? 'Adding...' : 'Add endpoint'}
             </Button>
           </DialogFooter>
@@ -784,7 +785,7 @@ function WebhooksSection({ hooks, onChanged }: { hooks: WebhooksPayload['hooks']
             </Button>
           </div>
           <DialogFooter>
-            <Button className="h-11" onClick={() => setSigningSecret(null)}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setSigningSecret(null)}>
               I saved it
             </Button>
           </DialogFooter>
@@ -872,7 +873,7 @@ function AutomationSection({ rules, onChanged }: { rules: AutomationPayload['rul
   return (
     <div className="space-y-3 pt-1">
       <div className="flex justify-end">
-        <Button variant="outline" className="h-11" onClick={() => setCreateOpen(true)}>
+        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setCreateOpen(true)}>
           <Puzzle className="size-4" aria-hidden /> New rule
         </Button>
       </div>
@@ -981,10 +982,10 @@ function AutomationSection({ rules, onChanged }: { rules: AutomationPayload['rul
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="h-11" onClick={() => setCreateOpen(false)} disabled={busy}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setCreateOpen(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button className="h-11" onClick={create} disabled={busy}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={create} disabled={busy}>
               {busy ? 'Creating...' : 'Create rule'}
             </Button>
           </DialogFooter>

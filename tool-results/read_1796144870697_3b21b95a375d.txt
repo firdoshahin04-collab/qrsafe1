@@ -1,0 +1,1076 @@
+     1→     1→'use client'
+     2→     2→
+     3→     3→import { useState, type ReactNode } from 'react'
+     4→     4→import { motion, useReducedMotion } from 'framer-motion'
+     5→     5→import { toast } from 'sonner'
+     6→     6→import {
+     7→     7→  Ban,
+     8→     8→  Check,
+     9→     9→  Clock,
+    10→    10→  Copy,
+    11→    11→  Gauge,
+    12→    12→  Info,
+    13→    13→  LifeBuoy,
+    14→    14→  MapPin,
+    15→    15→  Package,
+    16→    16→  Phone,
+    17→    17→  Radio,
+    18→    18→  ReceiptText,
+    19→    19→  Timer,
+    20→    20→  Truck,
+    21→    21→} from 'lucide-react'
+    22→    22→import { apiPost, useApi } from '@/lib/use-api'
+    23→    23→import { EmptyState } from '@/components/shared/empty-state'
+    24→    24→import { EASE_OUT, Reveal3D, RevealSide, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
+    25→    25→import { Counter, Float3D, Orbit3D } from '@/components/shared/scroll-3d'
+    26→    26→import { Button } from '@/components/ui/button'
+    27→    27→import { Textarea } from '@/components/ui/textarea'
+    28→    28→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+    29→    29→import {
+    30→    30→  Dialog,
+    31→    31→  DialogContent,
+    32→    32→  DialogDescription,
+    33→    33→  DialogFooter,
+    34→    34→  DialogHeader,
+    35→    35→  DialogTitle,
+    36→    36→} from '@/components/ui/dialog'
+    37→    37→import {
+    38→    38→  Chip,
+    39→    39→  ORDER_STATUS_META,
+    40→    40→  ORDER_STATUS_TONE,
+    41→    41→  PAYMENT_STATUS_TONE,
+    42→    42→  ErrorPanel,
+    43→    43→  ListSkeleton,
+    44→    44→  PageHeader,
+    45→    45→  StatusBadge,
+    46→    46→  fmtDateTime,
+    47→    47→  safeJsonParse,
+    48→    48→  showErr,
+    49→    49→} from '../ui'
+    50→    50→import { cn } from '@/lib/utils'
+    51→    51→
+    52→    52→/* ------------------------------------------------------------------ */
+    53→    53→/* Types                                                               */
+    54→    54→/* ------------------------------------------------------------------ */
+    55→    55→
+    56→    56→type OrderStatus = 'PLACED' | 'CONFIRMED' | 'PACKED' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'
+    57→    57→
+    58→    58→const FLOW: OrderStatus[] = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED']
+    59→    59→
+    60→    60→interface OrderEvent {
+    61→    61→  id: string
+    62→    62→  status: string
+    63→    63→  note?: string | null
+    64→    64→  createdAt: string
+    65→    65→}
+    66→    66→
+    67→    67→interface OrderItemDto {
+    68→    68→  id: string
+    69→    69→  name: string
+    70→    70→  qty: number
+    71→    71→  price: number
+    72→    72→  details?: string | null
+    73→    73→}
+    74→    74→
+    75→    75→interface ShippingInfo {
+    76→    76→  name: string
+    77→    77→  phone: string
+    78→    78→  line1: string
+    79→    79→  line2?: string
+    80→    80→  city: string
+    81→    81→  state: string
+    82→    82→  pincode: string
+    83→    83→}
+    84→    84→
+    85→    85→interface Order {
+    86→    86→  id: string
+    87→    87→  ref: string
+    88→    88→  createdAt: string
+    89→    89→  updatedAt: string
+    90→    90→  status: string
+    91→    91→  paymentStatus: string
+    92→    92→  paymentMethod: string | null
+    93→    93→  subtotal: number
+    94→    94→  total: number
+    95→    95→  trackingCode?: string | null
+    96→    96→  carrier?: string | null
+    97→    97→  shipping: string
+    98→    98→  items: OrderItemDto[]
+    99→    99→  events?: OrderEvent[]
+   100→   100→}
+   101→   101→
+   102→   102→interface OrdersPayload {
+   103→   103→  orders: Order[]
+   104→   104→}
+   105→   105→
+   106→   106→const PAYMENT_METHOD_LABEL: Record<string, string> = {
+   107→   107→  UPI_MANUAL: 'UPI (manual)',
+   108→   108→  COD: 'Cash on delivery',
+   109→   109→}
+   110→   110→
+   111→   111→/* ------------------------------------------------------------------ */
+   112→   112→/* Helpers                                                             */
+   113→   113→/* ------------------------------------------------------------------ */
+   114→   114→
+   115→   115→function money(v: number): string {
+   116→   116→  return `Rs ${v.toLocaleString('en-IN')}`
+   117→   117→}
+   118→   118→
+   119→   119→/** Event timestamps are always rendered in en-IN, per the tracker spec. */
+   120→   120→function fmtEventDate(value?: string | Date | null): string {
+   121→   121→  if (!value) return '-'
+   122→   122→  const d = new Date(value)
+   123→   123→  if (Number.isNaN(d.getTime())) return '-'
+   124→   124→  return d.toLocaleString('en-IN', {
+   125→   125→    day: 'numeric',
+   126→   126→    month: 'short',
+   127→   127→    year: 'numeric',
+   128→   128→    hour: '2-digit',
+   129→   129→    minute: '2-digit',
+   130→   130→  })
+   131→   131→}
+   132→   132→
+   133→   133→/** camelCase / snake_case -> 'Child name' style display labels. */
+   134→   134→function prettifyKey(key: string): string {
+   135→   135→  const spaced = key
+   136→   136→    .replace(/[_-]+/g, ' ')
+   137→   137→    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+   138→   138→    .toLowerCase()
+   139→   139→    .trim()
+   140→   140→  if (!spaced) return key
+   141→   141→  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+   142→   142→}
+   143→   143→
+   144→   144→/** Parses the customization JSON of an order item into label/value rows. */
+   145→   145→function parseCustomDetails(raw?: string | null): Array<[string, string]> {
+   146→   146→  const parsed = safeJsonParse<Record<string, unknown> | null>(raw ?? null, null)
+   147→   147→  if (!parsed || typeof parsed !== 'object') return []
+   148→   148→  return Object.entries(parsed)
+   149→   149→    .filter(
+   150→   150→      ([, v]) =>
+   151→   151→        (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') &&
+   152→   152→        String(v).trim() !== '',
+   153→   153→    )
+   154→   154→    .map(
+   155→   155→      ([k, v]) =>
+   156→   156→        [prettifyKey(k), typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)] as [string, string],
+   157→   157→    )
+   158→   158→}
+   159→   159→
+   160→   160→/* ------------------------------------------------------------------ */
+   161→   161→/* Small presentational pieces                                         */
+   162→   162→/* ------------------------------------------------------------------ */
+   163→   163→
+   164→   164→/** Section heading whose brand underline draws in (scaleX 0 -> 1) on view. */
+   165→   165→function SectionHeading({ children }: { children: ReactNode }) {
+   166→   166→  return (
+   167→   167→    <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-soft">
+   168→   168→      {children}
+   169→   169→      <motion.span
+   170→   170→        aria-hidden="true"
+   171→   171→        className="mt-1.5 block h-[2px] w-12 origin-left rounded-full bg-gradient-to-r from-brand to-violet"
+   172→   172→        initial={{ scaleX: 0 }}
+   173→   173→        whileInView={{ scaleX: 1 }}
+   174→   174→        viewport={{ once: true, margin: '-40px' }}
+   175→   175→        transition={{ duration: 0.7, ease: EASE_OUT }}
+   176→   176→      />
+   177→   177→    </h2>
+   178→   178→  )
+   179→   179→}
+   180→   180→
+   181→   181→/** Compact five-segment progress strip with tiny check nodes on each card. */
+   182→   182→function MiniProgress({ status }: { status: string }) {
+   183→   183→  const reduce = useReducedMotion()
+   184→   184→  const cancelled = status === 'CANCELLED'
+   185→   185→  const idx = cancelled ? -1 : FLOW.indexOf(status as OrderStatus)
+   186→   186→  return (
+   187→   187→    <div className="flex items-center gap-1" aria-hidden="true">
+   188→   188→      {FLOW.map((s, i) => {
+   189→   189→        const done = !cancelled && idx >= i
+   190→   190→        const started = cancelled && i === 0
+   191→   191→        return (
+   192→   192→          <span key={s} className="flex min-w-0 flex-1 items-center gap-1">
+   193→   193→            <span
+   194→   194→              className={cn(
+   195→   195→                'relative h-1.5 min-w-3 flex-1 overflow-hidden rounded-full transition-colors duration-500',
+   196→   196→                done
+   197→   197→                  ? 'bg-gradient-to-r from-brand to-cyan shadow-[0_0_10px_rgba(20,217,194,0.5)]'
+   198→   198→                  : started
+   199→   199→                    ? 'bg-danger-soft/70'
+   200→   200→                    : 'bg-line',
+   201→   201→              )}
+   202→   202→            >
+   203→   203→              {!reduce && done && idx === i ? (
+   204→   204→                <span
+   205→   205→                  aria-hidden="true"
+   206→   206→                  className="absolute inset-0 bg-gradient-to-r from-transparent via-white/70 to-transparent"
+   207→   207→                  style={{
+   208→   208→                    transform: 'translateX(-130%)',
+   209→   209→                    animation: 'fx-rail-shine 2.4s ease-in-out infinite',
+   210→   210→                  }}
+   211→   211→                />
+   212→   212→              ) : null}
+   213→   213→            </span>
+   214→   214→            {done ? (
+   215→   215→              <Check className="size-2.5 shrink-0 text-brand-strong" aria-hidden />
+   216→   216→            ) : (
+   217→   217→              <span className={cn('size-1 shrink-0 rounded-full', started ? 'bg-danger-soft/70' : 'bg-line')} />
+   218→   218→            )}
+   219→   219→          </span>
+   220→   220→        )
+   221→   221→      })}
+   222→   222→    </div>
+   223→   223→  )
+   224→   224→}
+   225→   225→
+   226→   226→/**
+   227→   227→ * Vertical flow stepper: PLACED -> CONFIRMED -> PACKED -> SHIPPED -> DELIVERED.
+   228→   228→ * A step counts as done when an event with that status exists (falling back to
+   229→   229→ * the order's current status so the tracker still works before events stream
+   230→   230→ * in). CANCELLED renders a red branch below the normal flow.
+   231→   231→ */
+   232→   232→function Stepper({ status, events }: { status: string; events: OrderEvent[] }) {
+   233→   233→  const reduce = useReducedMotion()
+   234→   234→  const eventStatuses = new Set(events.map((e) => e.status))
+   235→   235→  const cancelled = status === 'CANCELLED'
+   236→   236→  const currentIdx = cancelled ? -1 : FLOW.indexOf(status as OrderStatus)
+   237→   237→  const isDone = (i: number) => eventStatuses.has(FLOW[i]) || (!cancelled && currentIdx >= i)
+   238→   238→  const isCurrent = (i: number) => !cancelled && i === currentIdx
+   239→   239→
+   240→   240→  return (
+   241→   241→    <ol aria-label="Delivery progress">
+   242→   242→      {FLOW.map((step, i) => {
+   243→   243→        const meta = ORDER_STATUS_META[step]
+   244→   244→        const done = isDone(i)
+   245→   245→        const current = isCurrent(i)
+   246→   246→        const nextDone = i < FLOW.length - 1 ? isDone(i + 1) : false
+   247→   247→        return (
+   248→   248→          <li key={step} className="relative flex gap-3 pb-5 last:pb-0">
+   249→   249→            {i < FLOW.length - 1 && (
+   250→   250→              <span
+   251→   251→                aria-hidden="true"
+   252→   252→                className={cn(
+   253→   253→                  'absolute left-[19px] top-10 h-[calc(100%-40px)] w-[2px] rounded-full transition-colors duration-500',
+   254→   254→                  nextDone
+   255→   255→                    ? 'bg-gradient-to-b from-brand to-cyan shadow-[0_0_8px_rgba(20,217,194,0.4)]'
+   256→   256→                    : 'bg-line',
+   257→   257→                )}
+   258→   258→              />
+   259→   259→            )}
+   260→   260→            <span className="relative flex size-10 shrink-0 items-center justify-center">
+   261→   261→              {current && !reduce && (
+   262→   262→                <span
+   263→   263→                  aria-hidden="true"
+   264→   264→                  className="ping-ring absolute inset-0 rounded-full border-2 border-brand/40"
+   265→   265→                />
+   266→   266→              )}
+   267→   267→              <motion.span
+   268→   268→                initial={reduce ? false : { scale: 0.4, opacity: 0 }}
+   269→   269→                animate={{ scale: 1, opacity: 1 }}
+   270→   270→                transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.05 + i * 0.07 }}
+   271→   271→                className={cn(
+   272→   272→                  'flex size-10 items-center justify-center rounded-full border-2',
+   273→   273→                  done
+   274→   274→                    ? 'border-transparent bg-gradient-to-br from-brand to-cyan text-white shadow-[0_0_18px_-2px_rgba(20,217,194,0.6)]'
+   275→   275→                    : 'border-line bg-white text-ink-soft',
+   276→   276→                )}
+   277→   277→              >
+   278→   278→                {done ? (
+   279→   279→                  <Check className="size-4.5" aria-hidden />
+   280→   280→                ) : meta ? (
+   281→   281→                  <meta.Icon className="size-4.5" aria-hidden />
+   282→   282→                ) : (
+   283→   283→                  <span className="size-2 rounded-full bg-line" aria-hidden="true" />
+   284→   284→                )}
+   285→   285→              </motion.span>
+   286→   286→            </span>
+   287→   287→            <div className="pb-0.5 pt-1.5">
+   288→   288→              <p
+   289→   289→                className={cn(
+   290→   290→                  'text-sm font-semibold leading-tight',
+   291→   291→                  done ? 'text-ink' : 'text-ink-soft',
+   292→   292→                )}
+   293→   293→              >
+   294→   294→                {meta?.label ?? step}
+   295→   295→              </p>
+   296→   296→              {meta?.message ? (
+   297→   297→                <p className="mt-0.5 text-xs leading-snug text-ink-soft">{meta.message}</p>
+   298→   298→              ) : null}
+   299→   299→            </div>
+   300→   300→          </li>
+   301→   301→        )
+   302→   302→      })}
+   303→   303→
+   304→   304→      {cancelled && (
+   305→   305→        <li className="relative flex gap-3 pt-2">
+   306→   306→          <span className="relative flex size-10 shrink-0 items-center justify-center">
+   307→   307→            <motion.span
+   308→   308→              initial={reduce ? false : { scale: 0.4, opacity: 0 }}
+   309→   309→              animate={{ scale: 1, opacity: 1 }}
+   310→   310→              transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.4 }}
+   311→   311→              className="flex size-10 items-center justify-center rounded-full border-2 border-danger-soft bg-danger-soft text-white"
+   312→   312→            >
+   313→   313→              <Ban className="size-4.5" aria-hidden />
+   314→   314→            </motion.span>
+   315→   315→          </span>
+   316→   316→          <div className="pb-0.5 pt-1.5">
+   317→   317→            <p className="text-sm font-semibold leading-tight text-danger-soft">Cancelled</p>
+   318→   318→            <p className="mt-0.5 text-xs leading-snug text-ink-soft">
+   319→   319→              This order will not be processed. Refunds, if any, are handled by support.
+   320→   320→            </p>
+   321→   321→          </div>
+   322→   322→        </li>
+   323→   323→      )}
+   324→   324→    </ol>
+   325→   325→  )
+   326→   326→}
+   327→   327→
+   328→   328→/* ------------------------------------------------------------------ */
+   329→   329→/* 3D JourneyStage (desktop)                                           */
+   330→   330→/* ------------------------------------------------------------------ */
+   331→   331→
+   332→   332→/**
+   333→   333→ * JourneyStage — cinematic 3D delivery diorama (desktop).
+   334→   334→ * The whole stage sits on a constant 7deg rotateX plane (springing in from
+   335→   335→ * 14deg) so the tracker reads as a physical diorama. The neon rail becomes a
+   336→   336→ * highway: base asphalt + animated lane dashes + a gradient fill that sweeps
+   337→   337→ * to the current stage while a glowing truck (trailing light beam, gentle
+   338→   338→ * bounce) rides its edge. DELIVERED morphs the final node into a celebratory
+   339→   339→ * green check wrapped in Orbit3D rings; CANCELLED repaints the road red and
+   340→   340→ * swaps the truck for a ban badge. Mobile keeps the vertical Stepper.
+   341→   341→ */
+   342→   342→function JourneyStage({
+   343→   343→  status,
+   344→   344→  events,
+   345→   345→  fallbackTime,
+   346→   346→}: {
+   347→   347→  status: string
+   348→   348→  events: OrderEvent[]
+   349→   349→  fallbackTime?: string | null
+   350→   350→}) {
+   351→   351→  const reduce = useReducedMotion()
+   352→   352→  const eventStatuses = new Set(events.map((e) => e.status))
+   353→   353→  const cancelled = status === 'CANCELLED'
+   354→   354→  const delivered = status === 'DELIVERED'
+   355→   355→  const currentIdx = cancelled ? -1 : FLOW.indexOf(status as OrderStatus)
+   356→   356→  const isDone = (i: number) => eventStatuses.has(FLOW[i]) || (!cancelled && currentIdx >= i)
+   357→   357→  const isCurrent = (i: number) => !cancelled && i === currentIdx
+   358→   358→  const fillPercent = cancelled ? 0 : (Math.max(currentIdx, 0) / (FLOW.length - 1)) * 100
+   359→   359→  const percent = Math.round(fillPercent)
+   360→   360→  const lastEvent = events.length > 0 ? events[events.length - 1] : null
+   361→   361→  const lastUpdate = fmtEventDate(lastEvent?.createdAt ?? fallbackTime)
+   362→   362→  const eta = delivered ? 'Delivered' : cancelled ? 'Cancelled' : '2-4 days'
+   363→   363→  const dashColor = cancelled ? 'rgba(230, 91, 101, 0.75)' : 'rgba(122, 144, 168, 0.85)'
+   364→   364→
+   365→   365→  return (
+   366→   366→    <div className="relative hidden pt-1 sm:block">
+   367→   367→      <Reveal3D amount={12} lift={36}>
+   368→   368→        {/* The diorama plane — constant subtle tilt, springs in from steeper */}
+   369→   369→        <motion.div
+   370→   370→          data-fxa="manual"
+   371→   371→          initial={reduce ? false : { rotateX: 14 }}
+   372→   372→          whileInView={{ rotateX: 7 }}
+   373→   373→          viewport={{ once: true, amount: 0.4 }}
+   374→   374→          transition={{ type: 'spring', stiffness: 110, damping: 16, delay: 0.1 }}
+   375→   375→          style={{ transformPerspective: 1200 }}
+   376→   376→          className="fx-ring relative overflow-hidden rounded-3xl border border-line bg-card/70 p-5 shadow-[0_24px_60px_-30px_rgba(13,22,38,0.35)] backdrop-blur-xl sm:p-6"
+   377→   377→        >
+   378→   378→          {/* Decorative aurora wash inside the stage */}
+   379→   379→          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+   380→   380→            <div className="absolute -left-16 -top-20 h-48 w-48 rounded-full bg-brand/10 blur-3xl" />
+   381→   381→            <div className="absolute -bottom-24 -right-12 h-56 w-56 rounded-full bg-violet/10 blur-3xl" />
+   382→   382→          </div>
+   383→   383→
+   384→   384→          {/* Stage header */}
+   385→   385→          <div className="relative flex items-center justify-between gap-3">
+   386→   386→            <div className="flex items-center gap-2.5">
+   387→   387→              <span className="relative flex size-2.5 items-center justify-center" aria-hidden="true">
+   388→   388→                {!reduce && (
+   389→   389→                  <span className="ping-ring absolute inline-flex h-full w-full rounded-full bg-brand" />
+   390→   390→                )}
+   391→   391→                <span className="relative inline-flex size-2.5 rounded-full bg-brand" />
+   392→   392→              </span>
+   393→   393→              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+   394→   394→                Live journey
+   395→   395→              </p>
+   396→   396→            </div>
+   397→   397→            {cancelled ? (
+   398→   398→              <span className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-red-700">
+   399→   399→                Cancelled
+   400→   400→              </span>
+   401→   401→            ) : (
+   402→   402→              <span className="rounded-full border border-brand/30 bg-brand/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-strong">
+   403→   403→                Stage {Math.max(currentIdx, 0) + 1} of {FLOW.length}
+   404→   404→              </span>
+   405→   405→            )}
+   406→   406→          </div>
+   407→   407→
+   408→   408→          {/* The highway + stage nodes */}
+   409→   409→          <div className="relative mt-6">
+   410→   410→            {/* Road: base rail + moving lane dashes + gradient fill */}
+   411→   411→            <div aria-hidden="true">
+   412→   412→              <div className="fx-journey-rail left-9 right-9">
+   413→   413→                {cancelled ? (
+   414→   414→                  <div
+   415→   415→                    className="h-full w-full rounded-full"
+   416→   416→                    style={{
+   417→   417→                      background:
+   418→   418→                        'linear-gradient(90deg, rgba(230, 91, 101, 0.5), rgba(230, 91, 101, 0.22))',
+   419→   419→                      boxShadow: '0 0 12px rgba(230, 91, 101, 0.35)',
+   420→   420→                    }}
+   421→   421→                  />
+   422→   422→                ) : (
+   423→   423→                  <motion.div
+   424→   424→                    className="fx-journey-fill"
+   425→   425→                    initial={reduce ? false : { width: 0 }}
+   426→   426→                    animate={{ width: `${fillPercent}%` }}
+   427→   427→                    transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.35 }}
+   428→   428→                  />
+   429→   429→                )}
+   430→   430→              </div>
+   431→   431→
+   432→   432→              {/* Animated lane dash markings (static stripe under reduced motion) */}
+   433→   433→              {reduce ? (
+   434→   434→                <div
+   435→   435→                  className="absolute left-9 right-9 top-[27.5px] h-[2px] rounded-full"
+   436→   436→                  style={{
+   437→   437→                    backgroundImage: `repeating-linear-gradient(90deg, ${dashColor} 0px, ${dashColor} 14px, transparent 14px, transparent 30px)`,
+   438→   438→                  }}
+   439→   439→                />
+   440→   440→              ) : (
+   441→   441→                <motion.div
+   442→   442→                  className="absolute left-9 right-9 top-[27.5px] h-[2px] rounded-full"
+   443→   443→                  style={{
+   444→   444→                    backgroundImage: `repeating-linear-gradient(90deg, ${dashColor} 0px, ${dashColor} 14px, transparent 14px, transparent 30px)`,
+   445→   445→                  }}
+   446→   446→                  animate={{ backgroundPositionX: ['0px', '-30px'] }}
+   447→   447→                  transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }}
+   448→   448→                />
+   449→   449→              )}
+   450→   450→
+   451→   451→              {/* Delivery vehicle riding the fill edge */}
+   452→   452→              {!delivered ? (
+   453→   453→                <div className="absolute left-9 right-9 top-[19px] z-10">
+   454→   454→                  <motion.div
+   455→   455→                    className="absolute top-0 -translate-x-1/2"
+   456→   456→                    initial={reduce ? false : { left: '0%' }}
+   457→   457→                    animate={{ left: `${fillPercent}%` }}
+   458→   458→                    transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.35 }}
+   459→   459→                  >
+   460→   460→                    {cancelled ? (
+   461→   461→                      <motion.span
+   462→   462→                        initial={reduce ? false : { scale: 0.5, opacity: 0 }}
+   463→   463→                        animate={{ scale: 1, opacity: 1 }}
+   464→   464→                        transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.55 }}
+   465→   465→                        className="flex size-7 items-center justify-center rounded-full border border-danger-soft/60 bg-danger-soft text-white shadow-[0_0_16px_-2px_rgba(230,91,101,0.7)]"
+   466→   466→                      >
+   467→   467→                        <Ban className="size-3.5" aria-hidden />
+   468→   468→                      </motion.span>
+   469→   469→                    ) : (
+   470→   470→                      <>
+   471→   471→                        {/* Trailing light beam grows backward from the truck */}
+   472→   472→                        <motion.span
+   473→   473→                          className="absolute right-[10px] top-1/2 h-[2px] w-16 origin-right -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-brand/40 to-brand"
+   474→   474→                          initial={reduce ? false : { scaleX: 0, opacity: 0 }}
+   475→   475→                          whileInView={{ scaleX: 1, opacity: 1 }}
+   476→   476→                          viewport={{ once: true }}
+   477→   477→                          transition={{ type: 'spring', stiffness: 70, damping: 15, delay: 1.2 }}
+   478→   478→                        />
+   479→   479→                        <motion.span
+   480→   480→                          className="block"
+   481→   481→                          initial={reduce ? false : { scale: 0.4, opacity: 0 }}
+   482→   482→                          whileInView={{ scale: 1, opacity: 1 }}
+   483→   483→                          viewport={{ once: true }}
+   484→   484→                          transition={{ type: 'spring', stiffness: 280, damping: 18, delay: 0.9 }}
+   485→   485→                        >
+   486→   486→                          {/* Float3D gives the vehicle its gentle hover-bob */}
+   487→   487→                          <Float3D y={3} rotate={3} duration={3.4}>
+   488→   488→                            <span className="fx-truck-glow flex size-7 items-center justify-center rounded-full border border-brand/50 bg-[#0b1524] text-brand neon-teal">
+   489→   489→                              <Truck className="size-3.5" aria-hidden />
+   490→   490→                            </span>
+   491→   491→                          </Float3D>
+   492→   492→                        </motion.span>
+   493→   493→                      </>
+   494→   494→                    )}
+   495→   495→                  </motion.div>
+   496→   496→                </div>
+   497→   497→              ) : null}
+   498→   498→            </div>
+   499→   499→
+   500→   500→            <ol className="relative z-[1] flex justify-between" aria-label="Delivery journey">
+   501→   501→              {FLOW.map((step, i) => {
+   502→   502→                const meta = ORDER_STATUS_META[step]
+   503→   503→                const Icon = meta?.Icon
+   504→   504→                const done = isDone(i)
+   505→   505→                const current = isCurrent(i)
+   506→   506→                const arrived = delivered && i === FLOW.length - 1
+   507→   507→                return (
+   508→   508→                  <li
+   509→   509→                    key={step}
+   510→   510→                    className="relative z-[1] flex w-[72px] flex-col items-center gap-2 text-center"
+   511→   511→                  >
+   512→   512→                    <motion.span
+   513→   513→                      className="relative flex size-14 items-center justify-center"
+   514→   514→                      whileHover={reduce ? undefined : { scale: 1.08, y: -3 }}
+   515→   515→                      transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+   516→   516→                    >
+   517→   517→                      {current && (
+   518→   518→                        <>
+   519→   519→                          <span
+   520→   520→                            aria-hidden="true"
+   521→   521→                            className="pointer-events-none absolute -left-[14px] -top-[14px]"
+   522→   522→                          >
+   523→   523→                            <Orbit3D size={84} rings={2} duration={12} />
+   524→   524→                          </span>
+   525→   525→                          {!reduce && (
+   526→   526→                            <span
+   527→   527→                              aria-hidden="true"
+   528→   528→                              className={cn(
+   529→   529→                                'ping-ring absolute inset-0 rounded-2xl border-2',
+   530→   530→                                arrived ? 'border-good/50' : 'border-brand/50',
+   531→   531→                              )}
+   532→   532→                            />
+   533→   533→                          )}
+   534→   534→                        </>
+   535→   535→                      )}
+   536→   536→                      <motion.span
+   537→   537→                        initial={reduce ? false : { scale: 0.5, opacity: 0, y: 14 }}
+   538→   538→                        animate={{ scale: 1, opacity: 1, y: 0 }}
+   539→   539→                        transition={{ type: 'spring', stiffness: 340, damping: 22, delay: 0.25 + i * 0.09 }}
+   540→   540→                        className={cn(
+   541→   541→                          'flex size-14 items-center justify-center rounded-2xl border backdrop-blur-md transition-colors duration-500',
+   542→   542→                          done
+   543→   543→                            ? cn(
+   544→   544→                                'fx-node-glow border-transparent bg-gradient-to-br text-white',
+   545→   545→                                arrived ? 'from-good to-cyan' : 'from-brand to-cyan',
+   546→   546→                              )
+   547→   547→                            : current
+   548→   548→                              ? 'border-brand/60 bg-brand/10 text-brand'
+   549→   549→                              : 'liquid-chip text-ink-soft/70',
+   550→   550→                        )}
+   551→   551→                      >
+   552→   552→                        {done ? (
+   553→   553→                          <Check className="size-5" aria-hidden />
+   554→   554→                        ) : Icon ? (
+   555→   555→                          <Icon className="size-5" aria-hidden />
+   556→   556→                        ) : null}
+   557→   557→                      </motion.span>
+   558→   558→                    </motion.span>
+   559→   559→                    <div>
+   560→   560→                      <p
+   561→   561→                        className={cn(
+   562→   562→                          'text-[11px] font-semibold leading-tight tracking-wide',
+   563→   563→                          done || current ? 'text-ink' : 'text-ink-soft/80',
+   564→   564→                        )}
+   565→   565→                      >
+   566→   566→                        {meta?.label ?? step}
+   567→   567→                      </p>
+   568→   568→                      <p className="mt-0.5 hidden text-[10px] leading-tight text-ink-soft md:block">
+   569→   569→                        {meta?.message}
+   570→   570→                      </p>
+   571→   571→                      {current ? (
+   572→   572→                        <motion.span
+   573→   573→                          initial={reduce ? false : { opacity: 0, scale: 0.8, y: 4 }}
+   574→   574→                          animate={{ opacity: 1, scale: 1, y: 0 }}
+   575→   575→                          transition={{ duration: 0.4, delay: 0.75 + i * 0.09, ease: EASE_OUT }}
+   576→   576→                          className={cn(
+   577→   577→                            'mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em]',
+   578→   578→                            arrived
+   579→   579→                              ? 'border-good/40 bg-good/10 text-good'
+   580→   580→                              : 'border-brand/30 bg-brand/10 text-brand-strong',
+   581→   581→                          )}
+   582→   582→                        >
+   583→   583→                          {arrived ? 'Delivered' : 'Current stage'}
+   584→   584→                        </motion.span>
+   585→   585→                      ) : null}
+   586→   586→                    </div>
+   587→   587→                  </li>
+   588→   588→                )
+   589→   589→              })}
+   590→   590→            </ol>
+   591→   591→          </div>
+   592→   592→
+   593→   593→          {/* Stage meta strip */}
+   594→   594→          <div className="relative mt-5 flex flex-wrap items-center gap-2">
+   595→   595→            <span className="liquid-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-soft">
+   596→   596→              <Gauge className="size-3.5 text-brand" aria-hidden />
+   597→   597→              <span>
+   598→   598→                Order{' '}
+   599→   599→                <Counter
+   600→   600→                  value={percent}
+   601→   601→                  suffix="%"
+   602→   602→                  className="font-semibold tabular-nums text-ink"
+   603→   603→                />{' '}
+   604→   604→                of the way
+   605→   605→              </span>
+   606→   606→            </span>
+   607→   607→            <span className="liquid-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-soft">
+   608→   608→              <Clock className="size-3.5 text-brand" aria-hidden />
+   609→   609→              <span>Last update: {lastUpdate}</span>
+   610→   610→            </span>
+   611→   611→            <span className="liquid-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-soft">
+   612→   612→              <Timer className="size-3.5 text-brand" aria-hidden />
+   613→   613→              <span>ETA: {eta}</span>
+   614→   614→            </span>
+   615→   615→          </div>
+   616→   616→
+   617→   617→          {cancelled ? (
+   618→   618→            <motion.div
+   619→   619→              initial={reduce ? false : { opacity: 0, y: 10 }}
+   620→   620→              whileInView={{ opacity: 1, y: 0 }}
+   621→   621→              viewport={{ once: true }}
+   622→   622→              transition={{ duration: 0.5, delay: 0.45, ease: EASE_OUT }}
+   623→   623→              className="mt-4 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-600 backdrop-blur"
+   624→   624→            >
+   625→   625→              <Ban className="size-4 shrink-0" aria-hidden />
+   626→   626→              This order was cancelled. Refunds, if any, are handled by support.
+   627→   627→            </motion.div>
+   628→   628→          ) : null}
+   629→   629→        </motion.div>
+   630→   630→      </Reveal3D>
+   631→   631→    </div>
+   632→   632→  )
+   633→   633→}
+   634→   634→
+   635→   635→/* ------------------------------------------------------------------ */
+   636→   636→/* Flight log (tracking event timeline)                                */
+   637→   637→/* ------------------------------------------------------------------ */
+   638→   638→
+   639→   639→/**
+   640→   640→ * FlightLog — the tracking events rendered as a vertical flight log.
+   641→   641→ * Each glass row flies in from alternating sides (RevealSide) with a
+   642→   642→ * gradient status dot and a connecting rail. Empty state is a subtle
+   643→   643→ * glass placeholder row.
+   644→   644→ */
+   645→   645→function FlightLog({ events }: { events: OrderEvent[] }) {
+   646→   646→  if (events.length === 0) {
+   647→   647→    return (
+   648→   648→      <div className="flex items-start gap-2.5 rounded-xl border border-dashed border-line bg-card/50 px-3.5 py-3 text-sm leading-relaxed text-ink-soft backdrop-blur">
+   649→   649→        <Radio className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+   650→   650→        <span>Tracking events will appear here as your order moves.</span>
+   651→   651→      </div>
+   652→   652→    )
+   653→   653→  }
+   654→   654→
+   655→   655→  return (
+   656→   656→    <ol aria-label="Tracking event log" className="space-y-2.5">
+   657→   657→      {events.map((ev, i) => {
+   658→   658→        const meta = ORDER_STATUS_META[ev.status]
+   659→   659→        const danger = ev.status === 'CANCELLED'
+   660→   660→        return (
+   661→   661→          <li key={ev.id ?? `${ev.status}-${i}`} className="relative">
+   662→   662→            {i < events.length - 1 ? (
+   663→   663→              <span
+   664→   664→                aria-hidden="true"
+   665→   665→                className={cn(
+   666→   666→                  'absolute -bottom-2.5 left-[17px] top-4 w-[2px] rounded-full',
+   667→   667→                  danger
+   668→   668→                    ? 'bg-danger-soft/50'
+   669→   669→                    : 'bg-gradient-to-b from-brand/70 to-cyan/40',
+   670→   670→                )}
+   671→   671→              />
+   672→   672→            ) : null}
+   673→   673→            <RevealSide
+   674→   674→              direction={i % 2 === 0 ? 'left' : 'right'}
+   675→   675→              distance={26}
+   676→   676→              delay={Math.min(i * 0.06, 0.3)}
+   677→   677→            >
+   678→   678→              <div className="flex items-start gap-3 rounded-xl border border-line bg-card/60 px-3 py-2.5 backdrop-blur">
+   679→   679→                <span
+   680→   680→                  aria-hidden="true"
+   681→   681→                  className={cn(
+   682→   682→                    'mt-1 size-3 shrink-0 rounded-full',
+   683→   683→                    danger
+   684→   684→                      ? 'bg-danger-soft'
+   685→   685→                      : 'bg-gradient-to-br from-brand to-cyan shadow-[0_0_8px_rgba(20,217,194,0.55)]',
+   686→   686→                  )}
+   687→   687→                />
+   688→   688→                <div className="min-w-0 flex-1">
+   689→   689→                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+   690→   690→                    <p
+   691→   691→                      className={cn(
+   692→   692→                        'text-sm font-semibold',
+   693→   693→                        danger ? 'text-danger-soft' : 'text-ink',
+   694→   694→                      )}
+   695→   695→                    >
+   696→   696→                      {meta?.label ?? ev.status}
+   697→   697→                    </p>
+   698→   698→                    <span className="text-xs text-ink-soft">{fmtEventDate(ev.createdAt)}</span>
+   699→   699→                  </div>
+   700→   700→                  {ev.note ? (
+   701→   701→                    <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{ev.note}</p>
+   702→   702→                  ) : null}
+   703→   703→                </div>
+   704→   704→              </div>
+   705→   705→            </RevealSide>
+   706→   706→          </li>
+   707→   707→        )
+   708→   708→      })}
+   709→   709→    </ol>
+   710→   710→  )
+   711→   711→}
+   712→   712→
+   713→   713→/* ------------------------------------------------------------------ */
+   714→   714→/* Track dialog                                                        */
+   715→   715→/* ------------------------------------------------------------------ */
+   716→   716→
+   717→   717→function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => void }) {
+   718→   718→  // Tracks which order's code was copied, so the flag resets automatically
+   719→   719→  // whenever another order is opened (no state-sync effect needed).
+   720→   720→  const [copiedId, setCopiedId] = useState<string | null>(null)
+   721→   721→  const copied = !!order && copiedId === order.id
+   722→   722→
+   723→   723→  const events = order?.events ?? []
+   724→   724→  const shipping = safeJsonParse<ShippingInfo | null>(order?.shipping ?? null, null)
+   725→   725→
+   726→   726→  const copyTracking = async () => {
+   727→   727→    if (!order?.trackingCode) return
+   728→   728→    try {
+   729→   729→      await navigator.clipboard.writeText(order.trackingCode)
+   730→   730→      setCopiedId(order.id)
+   731→   731→      toast.success('Tracking code copied')
+   732→   732→      window.setTimeout(() => setCopiedId(null), 2000)
+   733→   733→    } catch {
+   734→   734→      toast.error('Could not copy - please copy the code manually')
+   735→   735→    }
+   736→   736→  }
+   737→   737→
+   738→   738→  return (
+   739→   739→    <Dialog open={!!order} onOpenChange={(v) => !v && onClose()}>
+   740→   740→      <DialogContent className="thin-scroll max-h-[88vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
+   741→   741→        <DialogHeader>
+   742→   742→          <DialogTitle className="font-display">Track order - {order?.ref}</DialogTitle>
+   743→   743→          <DialogDescription>
+   744→   744→            Placed {order ? fmtDateTime(order.createdAt) : ''} - live status with every step of the
+   745→   745→            journey.
+   746→   746→          </DialogDescription>
+   747→   747→        </DialogHeader>
+   748→   748→
+   749→   749→        {order ? (
+   750→   750→          <div className="space-y-6">
+   751→   751→            {/* 0. Slim liquid-glass summary strip — ref, payment status, total */}
+   752→   752→            <div className="liquid-glass flex items-center gap-3 rounded-xl px-3.5 py-2.5">
+   753→   753→              <span aria-hidden="true" className="shrink-0">
+   754→   754→                <Float3D y={3} rotate={2} duration={5}>
+   755→   755→                  <span className="flex size-9 items-center justify-center rounded-lg bg-mint text-brand-strong shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]">
+   756→   756→                    <Package className="size-4.5" />
+   757→   757→                  </span>
+   758→   758→                </Float3D>
+   759→   759→              </span>
+   760→   760→              <div className="min-w-0">
+   761→   761→                <p className="truncate text-sm font-semibold text-ink">
+   762→   762→                  Order <span className="font-mono">{order.ref}</span>
+   763→   763→                </p>
+   764→   764→                <p className="text-xs text-ink-soft">
+   765→   765→                  {order.paymentMethod
+   766→   766→                    ? (PAYMENT_METHOD_LABEL[order.paymentMethod] ?? order.paymentMethod)
+   767→   767→                    : 'QR card order'}
+   768→   768→                </p>
+   769→   769→              </div>
+   770→   770→              <div className="ml-auto flex shrink-0 items-center gap-2.5">
+   771→   771→                <Chip tone={PAYMENT_STATUS_TONE[order.paymentStatus] ?? 'neutral'}>
+   772→   772→                  Payment: {order.paymentStatus}
+   773→   773→                </Chip>
+   774→   774→                <p className="text-sm font-semibold tabular-nums text-ink">
+   775→   775→                  <Counter prefix="Rs " value={order.total} />
+   776→   776→                </p>
+   777→   777→              </div>
+   778→   778→            </div>
+   779→   779→
+   780→   780→            {/* 1. Status header — glass banner with gradient ring + live pulse */}
+   781→   781→            <div className="fx-ring relative overflow-hidden rounded-2xl border border-line bg-secondary/60 px-4 py-4">
+   782→   782→              <span
+   783→   783→                aria-hidden="true"
+   784→   784→                className="pointer-events-none absolute -right-10 -top-10 size-28 rounded-full bg-brand/15 blur-2xl"
+   785→   785→              />
+   786→   786→              <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
+   787→   787→                <span className="relative flex size-3 shrink-0 items-center justify-center" aria-hidden="true">
+   788→   788→                  <span className="ping-ring absolute inline-flex h-full w-full rounded-full bg-brand" />
+   789→   789→                  <span className="relative inline-flex size-3 rounded-full bg-brand" />
+   790→   790→                </span>
+   791→   791→                <StatusBadge status={order.status} />
+   792→   792→                <p className="text-sm font-medium text-ink">
+   793→   793→                  {ORDER_STATUS_META[order.status]?.message ?? 'Status updating'}
+   794→   794→                </p>
+   795→   795→              </div>
+   796→   796→            </div>
+   797→   797→
+   798→   798→            {/* 3. Courier line (as soon as a tracking code exists) */}
+   799→   799→            {order.trackingCode ? (
+   800→   800→              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-3.5 py-3">
+   801→   801→                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-mint text-brand-strong">
+   802→   802→                  <Truck className="size-4" aria-hidden />
+   803→   803→                </span>
+   804→   804→                <div className="min-w-0">
+   805→   805→                  {order.carrier ? (
+   806→   806→                    <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+   807→   807→                      {order.carrier}
+   808→   808→                    </p>
+   809→   809→                  ) : null}
+   810→   810→                  <code className="mt-0.5 inline-block rounded-md border border-line bg-secondary px-2 py-0.5 font-mono text-xs font-medium text-ink">
+   811→   811→                    {order.trackingCode}
+   812→   812→                  </code>
+   813→   813→                </div>
+   814→   814→                <Button
+   815→   815→                  variant="outline"
+   816→   816→                  size="sm"
+   817→   817→                  className="ml-auto h-8 gap-1.5 text-xs"
+   818→   818→                  onClick={() => void copyTracking()}
+   819→   819→                >
+   820→   820→                  {copied ? (
+   821→   821→                    <Check className="size-3.5 text-good" aria-hidden />
+   822→   822→                  ) : (
+   823→   823→                    <Copy className="size-3.5" aria-hidden />
+   824→   824→                  )}
+   825→   825→                  {copied ? 'Copied' : 'Copy'}
+   826→   826→                </Button>
+   827→   827→              </div>
+   828→   828→            ) : null}
+   829→   829→
+   830→   830→            {/* 2. Cinematic 3D journey stage (desktop) + vertical stepper (mobile) */}
+   831→   831→            <div className="grid gap-6 sm:grid-cols-2">
+   832→   832→              <div className="sm:col-span-2">
+   833→   833→                <SectionHeading>Live journey</SectionHeading>
+   834→   834→                <JourneyStage
+   835→   835→                  status={order.status}
+   836→   836→                  events={events}
+   837→   837→                  fallbackTime={order.updatedAt}
+   838→   838→                />
+   839→   839→                <div className="sm:hidden">
+   840→   840→                  <Stepper status={order.status} events={events} />
+   841→   841→                </div>
+   842→   842→              </div>
+   843→   843→              <div>
+   844→   844→                <SectionHeading>Timeline</SectionHeading>
+   845→   845→                <FlightLog events={events} />
+   846→   846→              </div>
+   847→   847→            </div>
+   848→   848→
+   849→   849→            {/* 5. Items (with customization details) + shipping address */}
+   850→   850→            <div className="grid gap-6 sm:grid-cols-2">
+   851→   851→              <div>
+   852→   852→                <SectionHeading>Items</SectionHeading>
+   853→   853→                <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
+   854→   854→                  {order.items.map((it) => {
+   855→   855→                    const details = parseCustomDetails(it.details)
+   856→   856→                    return (
+   857→   857→                      <li key={it.id} className="px-3.5 py-3">
+   858→   858→                        <div className="flex items-center justify-between gap-3 text-sm">
+   859→   859→                          <span className="font-medium text-ink">
+   860→   860→                            {it.name} <span className="text-ink-soft">x {it.qty}</span>
+   861→   861→                          </span>
+   862→   862→                          <span className="tabular-nums text-ink-soft">
+   863→   863→                            {money(it.price * it.qty)}
+   864→   864→                          </span>
+   865→   865→                        </div>
+   866→   866→                        {details.length > 0 && (
+   867→   867→                          <dl className="mt-2 space-y-1 rounded-lg bg-secondary/60 px-2.5 py-2">
+   868→   868→                            {details.map(([label, value]) => (
+   869→   869→                              <div key={label} className="flex items-baseline justify-between gap-3 text-xs">
+   870→   870→                                <dt className="shrink-0 text-ink-soft">{label}</dt>
+   871→   871→                                <dd className="text-right font-medium text-ink">{value}</dd>
+   872→   872→                              </div>
+   873→   873→                            ))}
+   874→   874→                          </dl>
+   875→   875→                        )}
+   876→   876→                      </li>
+   877→   877→                    )
+   878→   878→                  })}
+   879→   879→                </ul>
+   880→   880→              </div>
+   881→   881→              <div>
+   882→   882→                <SectionHeading>Shipping address</SectionHeading>
+   883→   883→                {shipping ? (
+   884→   884→                  <address className="rounded-xl border border-line bg-white px-3.5 py-3 text-sm not-italic leading-relaxed text-ink">
+   885→   885→                    <p className="font-semibold">{shipping.name}</p>
+   886→   886→                    <p className="mt-1">{shipping.line1}</p>
+   887→   887→                    {shipping.line2 ? <p>{shipping.line2}</p> : null}
+   888→   888→                    <p>
+   889→   889→                      {shipping.city}, {shipping.state} - {shipping.pincode}
+   890→   890→                    </p>
+   891→   891→                    <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-soft">
+   892→   892→                      <Phone className="size-3.5" aria-hidden />
+   893→   893→                      {shipping.phone}
+   894→   894→                    </p>
+   895→   895→                  </address>
+   896→   896→                ) : (
+   897→   897→                  <p className="rounded-xl border border-dashed border-line bg-white px-3.5 py-3 text-sm text-ink-soft">
+   898→   898→                    Address on file - contact support to review delivery details.
+   899→   899→                  </p>
+   900→   900→                )}
+   901→   901→                <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-soft">
+   902→   902→                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden />
+   903→   903→                  Delivery attempts are made at this address. We never share it on public scan
+   904→   904→                  pages.
+   905→   905→                </p>
+   906→   906→              </div>
+   907→   907→            </div>
+   908→   908→
+   909→   909→            {/* 6. Manual UPI note */}
+   910→   910→            {order.paymentMethod === 'UPI_MANUAL' && order.paymentStatus === 'PENDING' && (
+   911→   911→              <p className="flex items-start gap-2.5 rounded-xl border border-warn/50 bg-warn/10 px-3.5 py-3 text-xs font-medium leading-relaxed text-ink">
+   912→   912→                <Info className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
+   913→   913→                UPI payment being confirmed by our order desk. You will get a notification the
+   914→   914→                moment it is verified - no action needed from you.
+   915→   915→              </p>
+   916→   916→            )}
+   917→   917→          </div>
+   918→   918→        ) : null}
+   919→   919→
+   920→   920→        <DialogFooter>
+   921→   921→          <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={onClose}>
+   922→   922→            Close
+   923→   923→          </Button>
+   924→   924→        </DialogFooter>
+   925→   925→      </DialogContent>
+   926→   926→    </Dialog>
+   927→   927→  )
+   928→   928→}
+   929→   929→
+   930→   930→/* ------------------------------------------------------------------ */
+   931→   931→/* View                                                                */
+   932→   932→/* ------------------------------------------------------------------ */
+   933→   933→
+   934→   934→export default function OrdersView() {
+   935→   935→  const { data, error, loading, refresh } = useApi<OrdersPayload>('/api/orders')
+   936→   936→  const [refundTarget, setRefundTarget] = useState<Order | null>(null)
+   937→   937→  const [trackTarget, setTrackTarget] = useState<Order | null>(null)
+   938→   938→  const [message, setMessage] = useState('')
+   939→   939→  const [busy, setBusy] = useState(false)
+   940→   940→
+   941→   941→  const requestRefund = async () => {
+   942→   942→    if (!refundTarget) return
+   943→   943→    if (message.trim().length < 5) {
+   944→   944→      toast.error('Tell us briefly why you want a refund (at least 5 characters)')
+   945→   945→      return
+   946→   946→    }
+   947→   947→    setBusy(true)
+   948→   948→    try {
+   949→   949→      await apiPost('/api/support', {
+   950→   950→        subject: `Refund request for ${refundTarget.ref}`,
+   951→   951→        message: message.trim(),
+   952→   952→        category: 'BILLING',
+   953→   953→      })
+   954→   954→      toast.success('Refund request filed as a billing ticket - support will reply shortly')
+   955→   955→      setRefundTarget(null)
+   956→   956→      setMessage('')
+   957→   957→    } catch (e) {
+   958→   958→      showErr(e)
+   959→   959→    } finally {
+   960→   960→      setBusy(false)
+   961→   961→    }
+   962→   962→  }
+   963→   963→
+   964→   964→  const orders = data?.orders ?? []
+   965→   965→
+   966→   966→  return (
+   967→   967→    <div>
+   968→   968→      <PageHeader title="Orders" description="QR card packs and replacements you have ordered.">
+   969→   969→        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={refresh}>
+   970→   970→          Refresh
+   971→   971→        </Button>
+   972→   972→      </PageHeader>
+   973→   973→
+   974→   974→      {error ? (
+   975→   975→        <ErrorPanel message={error} onRetry={refresh} />
+   976→   976→      ) : loading ? (
+   977→   977→        <ListSkeleton rows={3} />
+   978→   978→      ) : orders.length === 0 ? (
+   979→   979→        <EmptyState
+   980→   980→          icon={<ReceiptText className="size-5" aria-hidden />}
+   981→   981→          title="No orders yet"
+   982→   982→          description="When you order physical QR cards from the storefront, they appear here with delivery and payment status."
+   983→   983→        />
+   984→   984→      ) : (
+   985→   985→        <Stagger className="space-y-4" step={0.08}>
+   986→   986→          {orders.map((o) => (
+   987→   987→            <StaggerItem key={o.id}>
+   988→   988→              <Tilt3D max={6} className="h-full">
+   989→   989→                {/* data-fxa: card entrance is owned by Stagger, not AutoFx */}
+   990→   990→                <Card data-fxa="manual" className="card-lift">
+   991→   991→                  <CardHeader className="pb-2">
+   992→   992→                    <div className="flex flex-wrap items-center gap-2">
+   993→   993→                      <CardTitle className="text-base">
+   994→   994→                        Order <span className="font-mono">{o.ref}</span>
+   995→   995→                      </CardTitle>
+   996→   996→                      <Chip tone={ORDER_STATUS_TONE[o.status] ?? 'neutral'}>{o.status}</Chip>
+   997→   997→                      <Chip tone={PAYMENT_STATUS_TONE[o.paymentStatus] ?? 'neutral'}>
+   998→   998→                        Payment: {o.paymentStatus}
+   999→   999→                      </Chip>
+  1000→  1000→                      {o.paymentMethod ? (
+  1001→  1001→                        <Chip tone="neutral">{PAYMENT_METHOD_LABEL[o.paymentMethod] ?? o.paymentMethod}</Chip>
+  1002→  1002→                      ) : null}
+  1003→  1003→                      <span className="ml-auto text-xs text-ink-soft">{fmtDateTime(o.createdAt)}</span>
+  1004→  1004→                    </div>
+  1005→  1005→                  </CardHeader>
+  1006→  1006→                  <CardContent>
+  1007→  1007→                    <MiniProgress status={o.status} />
+  1008→  1008→                    <ul className="mt-3 divide-y divide-line">
+  1009→  1009→                      {o.items.map((it) => (
+  1010→  1010→                        <li key={it.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+  1011→  1011→                          <span className="text-ink">
+  1012→  1012→                            {it.name} <span className="text-ink-soft">x {it.qty}</span>
+  1013→  1013→                          </span>
+  1014→  1014→                          <span className="tabular-nums text-ink-soft">{money(it.price * it.qty)}</span>
+  1015→  1015→                        </li>
+  1016→  1016→                      ))}
+  1017→  1017→                    </ul>
+  1018→  1018→                    <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+  1019→  1019→                      <p className="text-sm font-semibold text-ink">
+  1020→  1020→                        Total: <Counter prefix="Rs " value={o.total} className="tabular-nums" />
+  1021→  1021→                      </p>
+  1022→  1022→                      <div className="flex flex-wrap items-center gap-2">
+  1023→  1023→                        <Button className="liquid-btn liquid-btn-primary h-11 gap-2 text-xs" onClick={() => setTrackTarget(o)}>
+  1024→  1024→                          <Truck className="size-4" aria-hidden /> Track
+  1025→  1025→                        </Button>
+  1026→  1026→                        <Button
+  1027→  1027→                          variant="outline"
+  1028→  1028→                          className="liquid-btn liquid-btn-ghost h-11 gap-2 text-xs"
+  1029→  1029→                          onClick={() => setRefundTarget(o)}
+  1030→  1030→                        >
+  1031→  1031→                          <LifeBuoy className="size-4" aria-hidden /> Request refund
+  1032→  1032→                        </Button>
+  1033→  1033→                      </div>
+  1034→  1034→                    </div>
+  1035→  1035→                  </CardContent>
+  1036→  1036→                </Card>
+  1037→  1037→              </Tilt3D>
+  1038→  1038→            </StaggerItem>
+  1039→  1039→          ))}
+  1040→  1040→        </Stagger>
+  1041→  1041→      )}
+  1042→  1042→
+  1043→  1043→      {/* Track dialog */}
+  1044→  1044→      <TrackDialog order={trackTarget} onClose={() => setTrackTarget(null)} />
+  1045→  1045→
+  1046→  1046→      {/* Refund dialog */}
+  1047→  1047→      <Dialog open={!!refundTarget} onOpenChange={(v) => !v && setRefundTarget(null)}>
+  1048→  1048→        <DialogContent className="rounded-2xl sm:max-w-md">
+  1049→  1049→          <DialogHeader>
+  1050→  1050→            <DialogTitle className="font-display">Refund request - {refundTarget?.ref}</DialogTitle>
+  1051→  1051→            <DialogDescription>
+  1052→  1052→              This files a billing support ticket with your order attached. No money moves until support reviews it.
+  1053→  1053→            </DialogDescription>
+  1054→  1054→          </DialogHeader>
+  1055→  1055→          <Textarea
+  1056→  1056→            value={message}
+  1057→  1057→            onChange={(e) => setMessage(e.target.value)}
+  1058→  1058→            placeholder="Tell us what went wrong with this order..."
+  1059→  1059→            rows={4}
+  1060→  1060→            maxLength={2000}
+  1061→  1061→            aria-label="Refund reason"
+  1062→  1062→          />
+  1063→  1063→          <DialogFooter>
+  1064→  1064→            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setRefundTarget(null)} disabled={busy}>
+  1065→  1065→              Cancel
+  1066→  1066→            </Button>
+  1067→  1067→            <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => void requestRefund()} disabled={busy}>
+  1068→  1068→              {busy ? 'Filing...' : 'File refund request'}
+  1069→  1069→            </Button>
+  1070→  1070→          </DialogFooter>
+  1071→  1071→        </DialogContent>
+  1072→  1072→      </Dialog>
+  1073→  1073→    </div>
+  1074→  1074→  )
+  1075→  1075→}
+  1076→  1076→

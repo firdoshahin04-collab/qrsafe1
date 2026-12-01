@@ -3,7 +3,7 @@
 import { Flag, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
-import { RevealSide } from '@/components/shared/reveal'
+import { RevealSide, Stagger, StaggerItem } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import {
   Select,
@@ -94,7 +94,7 @@ export default function SecurityView() {
         <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
           {/* Event feed */}
           <RevealSide direction="left" delay={0.06} distance={56}>
-          <section className="rounded-xl border border-line bg-card" aria-label="Security events">
+          <section className="liquid-glass relative overflow-hidden rounded-xl" aria-label="Security events">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <h3 className="font-display text-sm font-semibold text-ink">Event feed</h3>
               <span className="text-xs text-ink-soft">last 50 events</span>
@@ -106,7 +106,7 @@ export default function SecurityView() {
                 Object.entries(data.weeklyFails).map(([category, count]) => (
                   <span
                     key={category}
-                    className="rounded-full border border-line bg-card px-2.5 py-1 text-[11px] text-ink-soft"
+                    className="liquid-chip rounded-full px-2.5 py-1 text-[11px] text-ink-soft"
                   >
                     {category.replaceAll('_', ' ')}: <span className="font-semibold tabular-nums text-ink">{count}</span>
                   </span>
@@ -164,9 +164,10 @@ export default function SecurityView() {
                 description="Reports filed by customers appear here for triage."
               />
             ) : (
-              <div className="space-y-2.5">
+              <Stagger className="space-y-2.5">
                 {data.abuse.map((r) => (
-                  <div key={r.id} className="rounded-xl border border-line bg-card p-4">
+                  <StaggerItem key={r.id}>
+                  <div className="glass-hover rounded-xl border border-line bg-card p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-[13px] font-medium text-ink">
@@ -200,8 +201,9 @@ export default function SecurityView() {
                       <p className="mt-3 text-xs text-ink-soft">Triage requires the Security Reviewer role.</p>
                     )}
                   </div>
+                  </StaggerItem>
                 ))}
-              </div>
+              </Stagger>
             )}
           </section>
           </RevealSide>

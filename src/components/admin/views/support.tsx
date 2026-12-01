@@ -101,7 +101,7 @@ export default function SupportView() {
   }
 
   const thread = selected ? (
-    <div className="flex h-full flex-col rounded-xl border border-line bg-card">
+    <div className="liquid-glass flex h-full flex-col rounded-xl">
       {/* Thread header */}
       <div className="border-b border-line px-4 py-3">
         <div className="flex items-start justify-between gap-3">
@@ -181,7 +181,7 @@ export default function SupportView() {
           />
           <div className="mt-2 flex items-center justify-between">
             <p className="text-xs text-ink-soft">Replies are visible to the customer.</p>
-            <Button size="sm" className="h-9" disabled={busy || !reply.trim()} onClick={replyToTicket}>
+            <Button size="sm" className="liquid-btn liquid-btn-primary h-9" disabled={busy || !reply.trim()} onClick={replyToTicket}>
               {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden /> : <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden />}
               Send reply
             </Button>
@@ -206,10 +206,10 @@ export default function SupportView() {
             key={s}
             onClick={() => setStatusFilter(s)}
             className={cn(
-              'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+              'rounded-full px-3 py-1.5 text-xs font-medium transition-colors',
               statusFilter === s
-                ? 'border-brand bg-mint text-brand-strong'
-                : 'border-line bg-card text-ink-soft hover:text-ink'
+                ? 'border border-brand bg-mint text-brand-strong'
+                : 'liquid-chip text-ink-soft hover:text-ink'
             )}
           >
             {s === 'all' ? 'All' : s === 'IN_PROGRESS' ? 'In progress' : s.charAt(0) + s.slice(1).toLowerCase()}
@@ -242,7 +242,7 @@ export default function SupportView() {
                   setMobileThreadOpen(true)
                 }}
                 className={cn(
-                  'w-full rounded-xl border p-3.5 text-left transition-colors',
+                  'glass-hover w-full rounded-xl border p-3.5 text-left transition-colors',
                   selectedId === t.id ? 'border-brand bg-mint/40' : 'border-line bg-card hover:border-brand/40'
                 )}
               >

@@ -115,7 +115,7 @@ export default function SettingsView() {
 
       {/* Website */}
       <Reveal3D delay={0.08} lift={40} amount={10}>
-      <section className="rounded-xl border border-line bg-card" aria-label="Website settings">
+      <section className="liquid-glass overflow-hidden rounded-xl" aria-label="Website settings">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <Globe className="h-4 w-4 text-brand" aria-hidden />
           <h3 className="font-display text-sm font-semibold text-ink">Website</h3>
@@ -179,7 +179,7 @@ export default function SettingsView() {
         <div className="flex justify-end border-t border-line px-4 py-3">
           <Button
             size="sm"
-            className="h-9"
+            className="liquid-btn liquid-btn-primary h-9"
             disabled={!canManage || !dirty.site || savingKey === 'site'}
             onClick={() => saveCard('site')}
           >
@@ -192,7 +192,7 @@ export default function SettingsView() {
 
       {/* Access control */}
       <Reveal3D delay={0.18} lift={40} amount={10}>
-      <section className="rounded-xl border border-line bg-card" aria-label="Access control settings">
+      <section className="liquid-glass overflow-hidden rounded-xl" aria-label="Access control settings">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <Settings2 className="h-4 w-4 text-brand" aria-hidden />
           <h3 className="font-display text-sm font-semibold text-ink">Access control</h3>
@@ -226,7 +226,7 @@ export default function SettingsView() {
         <div className="flex justify-end border-t border-line px-4 py-3">
           <Button
             size="sm"
-            className="h-9"
+            className="liquid-btn liquid-btn-primary h-9"
             disabled={!canManage || !dirty.access || savingKey === 'access'}
             onClick={() => saveCard('access')}
           >
@@ -239,7 +239,7 @@ export default function SettingsView() {
 
       {/* System */}
       <Reveal3D delay={0.28} lift={40} amount={10}>
-      <section className={cn('rounded-xl border bg-card', system['maintenance.mode'] === true ? 'border-warn/50' : 'border-line')} aria-label="System settings">
+      <section className="liquid-glass overflow-hidden rounded-xl" aria-label="System settings">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <Wrench className="h-4 w-4 text-brand" aria-hidden />
           <h3 className="font-display text-sm font-semibold text-ink">System</h3>
@@ -290,7 +290,7 @@ export default function SettingsView() {
         <div className="flex justify-end border-t border-line px-4 py-3">
           <Button
             size="sm"
-            className="h-9"
+            className="liquid-btn liquid-btn-primary h-9"
             disabled={!canManage || !dirty.system || savingKey === 'system'}
             onClick={() => saveCard('system')}
           >

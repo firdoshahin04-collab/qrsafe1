@@ -28,7 +28,7 @@ import { EASE_OUT, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { WordReveal } from '@/components/shared/scroll-fx'
 import { FloatingOrbs } from '@/components/shared/app-fx'
 import { Float3D, Orbit3D } from '@/components/shared/scroll-3d'
-import { QrPattern } from '@/components/shared/qr-pattern'
+import { RealQrImage, useDemoQr } from '@/components/shared/demo-qr'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { useAppStore } from '@/store/app-store'
 
@@ -66,8 +66,20 @@ export default function FeatureHub() {
   const user = useAppStore((s) => s.user)
   const openAuth = useAppStore((s) => s.openAuth)
   const openDashboard = useAppStore((s) => s.openDashboard)
+  const { data: liveQr, png } = useDemoQr()
 
   const openTile = (view: TileView) => {
+    // Public-capable destinations stay reachable WITHOUT an account - they
+    // scroll to their marketing section instead of forcing the signup modal.
+    const PUBLIC_TARGETS: Partial<Record<TileView, string>> = {
+      'lost-found': 'lost-found',
+      support: 'support',
+    }
+    const publicTarget = PUBLIC_TARGETS[view]
+    if (!user && publicTarget) {
+      scrollToId(publicTarget)
+      return
+    }
     if (user) openDashboard(view)
     else openAuth('register')
   }
@@ -124,7 +136,7 @@ export default function FeatureHub() {
                     <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
                   </span>
                 </div>
-                {/* Live 3D holographic QR tag — orbit rings, floating chips, tilt card */}
+                {/* Live REAL scannable QR tag — orbit rings, floating chips, tilt card */}
                 <div className="relative mx-auto w-full max-w-[300px]">
                   <div
                     aria-hidden="true"
@@ -138,9 +150,10 @@ export default function FeatureHub() {
                   </div>
                   <Float3D y={9} rotate={1.6} duration={6}>
                     <Tilt3D max={10} glare>
-                      <div className="relative -rotate-3">
-                        <div className="neon-teal rounded-3xl border border-white/15 bg-white/95 p-4 shadow-[0_36px_70px_-28px_rgba(20,217,194,0.55)]">
-                          <QrPattern seed="qrsafe-launchpad" className="h-40 w-40 rounded-xl" />
+                      <div className="relative sm:-rotate-3">
+                        <div className="qr-paper neon-teal rounded-3xl border border-white/15 p-4 shadow-[0_36px_70px_-28px_rgba(20,217,194,0.55)]">
+                          {/* REAL scannable QR — demo identity or company card */}
+                          <RealQrImage png={png} className="mx-auto aspect-square w-44 rounded-xl" label="Live scannable QRSafe QR code" />
                           <div className="mt-3 flex items-center justify-between">
                             <span className="flex items-center gap-1.5">
                               <span className="size-2 rounded-full bg-brand pulse-dot" />
@@ -152,8 +165,18 @@ export default function FeatureHub() {
                               Live 3D
                             </span>
                           </div>
+                          {/* Printed-paper company strip: real details under the QR */}
+                          <div className="mt-2 rounded-lg border border-ink/10 bg-mint/60 px-2.5 py-1.5">
+                            <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink">
+                              Scan me — I am real
+                            </p>
+                            <p className="text-[8.5px] leading-tight text-ink-soft">
+                              {liveQr?.mode === 'company'
+                                ? `${liveQr.company?.site} · ${liveQr.company?.email}`
+                                : 'Opens the live demo identity instantly'}
+                            </p>
+                          </div>
                         </div>
-                        <div className="ping-ring absolute inset-0 rounded-3xl border-2 border-brand/40" />
                       </div>
                     </Tilt3D>
                   </Float3D>
@@ -185,8 +208,8 @@ export default function FeatureHub() {
           {TILES.map((tile, i) => (
             <motion.div
               key={tile.view}
-              initial={reduce ? false : { opacity: 0, y: 30, rotateX: 12, scale: 0.95, filter: 'blur(4px)' }}
-              whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1, filter: 'blur(0px)' }}
+              initial={reduce ? false : { opacity: 0, y: 30, rotateX: 12, scale: 0.95 }}
+              whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
               viewport={{ once: true, margin: '-48px' }}
               transition={{ duration: 0.6, delay: (i % 3) * 0.08, ease: EASE_OUT }}
               style={{ transformPerspective: 1000, willChange: 'transform, opacity' }}

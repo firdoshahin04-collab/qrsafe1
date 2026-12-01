@@ -65,7 +65,7 @@ export default function Page() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const scanParam = params.get('scan')
-    const viewParam = params.get('view') as View | null
+    const viewParam = params.get('view')
 
     apiGet<{ user: { id: string; email: string; name: string; phone: string | null; language: string } | null }>('/api/auth/me')
       .then((d) => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { toast } from 'sonner'
 import {
@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { apiPost, useApi } from '@/lib/use-api'
 import { EmptyState } from '@/components/shared/empty-state'
-import { EASE_OUT, Reveal3D, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
+import { EASE_OUT, RevealSide, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
 import { Counter, Float3D, Orbit3D } from '@/components/shared/scroll-3d'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -223,6 +223,53 @@ function MiniProgress({ status }: { status: string }) {
   )
 }
 
+/* ------------------------------------------------------------------ */
+/* Tracker animation atoms                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Spring shared by the progress fill, the truck and the celebration badge so
+ * the fill, its glowing head-dot and the vehicle all ride the rail as one.
+ */
+const RIDE_SPRING = { type: 'spring', stiffness: 60, damping: 14, delay: 0.35 } as const
+
+/** Speed-line trail behind the truck: [top px, width px, loop delay s]. */
+const SPEED_TRAIL = [
+  { top: 10, width: 7, delay: 0 },
+  { top: 14, width: 11, delay: 0.16 },
+  { top: 18, width: 6, delay: 0.32 },
+] as const
+
+/** Confetti palette (brand teal/cyan/violet + celebration coral/gold/green). */
+const CONFETTI_COLORS = ['#14d9c2', '#45cbe8', '#7c5cff', '#ff7a59', '#ffd166', '#22c55e'] as const
+
+/**
+ * Check that draws itself in (SVG pathLength via framer-motion) — the
+ * satisfying tick for completed journey nodes. Static under reduced motion.
+ */
+function DrawnCheck({ className, delay = 0 }: { className?: string; delay?: number }) {
+  const reduce = useReducedMotion()
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <motion.path
+        d="M20 6 9 17l-5-5"
+        initial={reduce ? false : { pathLength: 0, opacity: 0 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ duration: 0.4, delay, ease: EASE_OUT }}
+      />
+    </svg>
+  )
+}
+
 /**
  * Vertical flow stepper: PLACED -> CONFIRMED -> PACKED -> SHIPPED -> DELIVERED.
  * A step counts as done when an event with that status exists (falling back to
@@ -245,80 +292,112 @@ function Stepper({ status, events }: { status: string; events: OrderEvent[] }) {
         const current = isCurrent(i)
         const nextDone = i < FLOW.length - 1 ? isDone(i + 1) : false
         return (
-          <li key={step} className="relative flex gap-3 pb-5 last:pb-0">
+          <li
+            key={step}
+            className={cn(
+              'relative flex gap-3 pb-5 last:pb-0',
+              !done && !current && 'opacity-55',
+            )}
+          >
             {i < FLOW.length - 1 && (
-              <span
+              /* Connector rail draws in top-down once, after the row lands */
+              <motion.span
                 aria-hidden="true"
                 className={cn(
-                  'absolute left-[19px] top-10 h-[calc(100%-40px)] w-[2px] rounded-full transition-colors duration-500',
+                  'absolute left-[19px] top-10 h-[calc(100%-40px)] w-[2px] origin-top rounded-full transition-colors duration-500',
                   nextDone
                     ? 'bg-gradient-to-b from-brand to-cyan shadow-[0_0_8px_rgba(20,217,194,0.4)]'
                     : 'bg-line',
                 )}
+                initial={reduce ? false : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={{ duration: 0.55, delay: 0.25 + i * 0.07, ease: EASE_OUT }}
               />
             )}
-            <span className="relative flex size-10 shrink-0 items-center justify-center">
-              {current && !reduce && (
-                <span
-                  aria-hidden="true"
-                  className="ping-ring absolute inset-0 rounded-full border-2 border-brand/40"
-                />
-              )}
-              <motion.span
-                initial={reduce ? false : { scale: 0.4, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.05 + i * 0.07 }}
-                className={cn(
-                  'flex size-10 items-center justify-center rounded-full border-2',
-                  done
-                    ? 'border-transparent bg-gradient-to-br from-brand to-cyan text-white shadow-[0_0_18px_-2px_rgba(20,217,194,0.6)]'
-                    : 'border-line bg-white text-ink-soft',
+            {/* Step slides in from the right with a spring while its node pops */}
+            <motion.div
+              className="flex flex-1 gap-3"
+              initial={reduce ? false : { opacity: 0, x: 30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 23, delay: 0.06 + i * 0.07 }}
+            >
+              <span className="relative flex size-10 shrink-0 items-center justify-center">
+                {current && !reduce && (
+                  <motion.span
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-full border-2 border-brand/40"
+                    animate={{ scale: [1, 1.4], opacity: [0.7, 0] }}
+                    transition={{ duration: 1.9, repeat: Infinity, ease: 'easeOut', delay: 0.5 }}
+                  />
                 )}
-              >
-                {done ? (
-                  <Check className="size-4.5" aria-hidden />
-                ) : meta ? (
-                  <meta.Icon className="size-4.5" aria-hidden />
-                ) : (
-                  <span className="size-2 rounded-full bg-line" aria-hidden="true" />
-                )}
-              </motion.span>
-            </span>
-            <div className="pb-0.5 pt-1.5">
-              <p
-                className={cn(
-                  'text-sm font-semibold leading-tight',
-                  done ? 'text-ink' : 'text-ink-soft',
-                )}
-              >
-                {meta?.label ?? step}
-              </p>
-              {meta?.message ? (
-                <p className="mt-0.5 text-xs leading-snug text-ink-soft">{meta.message}</p>
-              ) : null}
-            </div>
+                <motion.span
+                  initial={reduce ? false : { scale: 0.4, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 380,
+                    damping: done ? 16 : 24,
+                    delay: 0.05 + i * 0.07,
+                  }}
+                  className={cn(
+                    'flex size-10 items-center justify-center rounded-full border-2',
+                    done
+                      ? 'border-transparent bg-gradient-to-br from-brand to-cyan text-white shadow-[0_0_18px_-2px_rgba(20,217,194,0.6)]'
+                      : 'border-line bg-white text-ink-soft',
+                  )}
+                >
+                  {done ? (
+                    <DrawnCheck className="size-4.5" delay={reduce ? 0 : 0.25 + i * 0.07} />
+                  ) : meta ? (
+                    <meta.Icon className="size-4.5" aria-hidden />
+                  ) : (
+                    <span className="size-2 rounded-full bg-line" aria-hidden="true" />
+                  )}
+                </motion.span>
+              </span>
+              <div className="pb-0.5 pt-1.5">
+                <p
+                  className={cn(
+                    'text-sm font-semibold leading-tight',
+                    done ? 'text-ink' : 'text-ink-soft',
+                  )}
+                >
+                  {meta?.label ?? step}
+                </p>
+                {meta?.message ? (
+                  <p className="mt-0.5 text-xs leading-snug text-ink-soft">{meta.message}</p>
+                ) : null}
+              </div>
+            </motion.div>
           </li>
         )
       })}
 
       {cancelled && (
         <li className="relative flex gap-3 pt-2">
-          <span className="relative flex size-10 shrink-0 items-center justify-center">
-            <motion.span
-              initial={reduce ? false : { scale: 0.4, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.4 }}
-              className="flex size-10 items-center justify-center rounded-full border-2 border-danger-soft bg-danger-soft text-white"
-            >
-              <Ban className="size-4.5" aria-hidden />
-            </motion.span>
-          </span>
-          <div className="pb-0.5 pt-1.5">
-            <p className="text-sm font-semibold leading-tight text-danger-soft">Cancelled</p>
-            <p className="mt-0.5 text-xs leading-snug text-ink-soft">
-              This order will not be processed. Refunds, if any, are handled by support.
-            </p>
-          </div>
+          <motion.div
+            className="flex flex-1 gap-3"
+            initial={reduce ? false : { opacity: 0, x: 30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 23, delay: 0.45 }}
+          >
+            <span className="relative flex size-10 shrink-0 items-center justify-center">
+              <motion.span
+                initial={reduce ? false : { scale: 0.4, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.4 }}
+                className="flex size-10 items-center justify-center rounded-full border-2 border-danger-soft bg-danger-soft text-white"
+              >
+                <Ban className="size-4.5" aria-hidden />
+              </motion.span>
+            </span>
+            <div className="pb-0.5 pt-1.5">
+              <p className="text-sm font-semibold leading-tight text-danger-soft">Cancelled</p>
+              <p className="mt-0.5 text-xs leading-snug text-ink-soft">
+                This order will not be processed. Refunds, if any, are handled by support.
+              </p>
+            </div>
+          </motion.div>
         </li>
       )}
     </ol>
@@ -331,13 +410,20 @@ function Stepper({ status, events }: { status: string; events: OrderEvent[] }) {
 
 /**
  * JourneyStage — cinematic 3D delivery diorama (desktop).
- * The whole stage sits on a constant 7deg rotateX plane (springing in from
- * 14deg) so the tracker reads as a physical diorama. The neon rail becomes a
- * highway: base asphalt + animated lane dashes + a gradient fill that sweeps
- * to the current stage while a glowing truck (trailing light beam, gentle
- * bounce) rides its edge. DELIVERED morphs the final node into a celebratory
- * green check wrapped in Orbit3D rings; CANCELLED repaints the road red and
- * swaps the truck for a ban badge. Mobile keeps the vertical Stepper.
+ * The whole stage is wrapped in a mouse-driven Tilt3D (max 5deg) and rises out
+ * of a tilted plane (springing from 14deg rotateX + y-lift) so the tracker
+ * reads as a physical diorama, with two masked gradient-border rings breathing
+ * around the card (opacity-only crossfade). The neon rail becomes a highway:
+ * base asphalt + animated lane dashes + a spring-driven gradient fill whose
+ * glowing head-dot rides the fill edge, while a neon truck (trailing light
+ * beam, speed-line trail, gentle bounce) rides on top. DONE nodes draw their
+ * check in with a spring overshoot; the CURRENT node gets Orbit3D rings + a
+ * pulsing halo; future nodes stay dimmed at 55%. DELIVERED morphs the truck
+ * into a celebratory spring-pop badge with a one-time confetti burst around
+ * the final node; CANCELLED repaints the road red and swaps the truck for a
+ * ban badge. Mobile keeps the vertical Stepper. Everything animates
+ * transform/opacity only and renders static + fully visible when the user
+ * prefers reduced motion.
  */
 function JourneyStage({
   status,
@@ -362,19 +448,77 @@ function JourneyStage({
   const eta = delivered ? 'Delivered' : cancelled ? 'Cancelled' : '2-4 days'
   const dashColor = cancelled ? 'rgba(230, 91, 101, 0.75)' : 'rgba(122, 144, 168, 0.85)'
 
+  // Confetti burst geometry for the DELIVERED celebration — random directions
+  // are computed exactly once per delivery so re-renders never re-randomize.
+  const confetti = useMemo(
+    () =>
+      delivered
+        ? Array.from({ length: 12 }, (_, i) => {
+            const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.6
+            const dist = 26 + Math.random() * 24
+            return {
+              x: Math.cos(angle) * dist,
+              y: Math.sin(angle) * dist - 10,
+              r: Math.random() * 300 - 150,
+              s: 0.55 + Math.random() * 0.6,
+              c: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+              d: 0.75 + Math.random() * 0.5,
+            }
+          })
+        : [],
+    [delivered],
+  )
+
   return (
     <div className="relative hidden pt-1 sm:block">
-      <Reveal3D amount={12} lift={36}>
-        {/* The diorama plane — constant subtle tilt, springs in from steeper */}
+      {/* Mouse-driven 3D tilt over the whole diorama (springs back flat on leave) */}
+      <Tilt3D max={5} glare={false}>
+        {/* The diorama plane — springs in from a steeper tilt + rise, rests at 7deg */}
         <motion.div
           data-fxa="manual"
-          initial={reduce ? false : { rotateX: 14 }}
-          whileInView={{ rotateX: 7 }}
+          initial={reduce ? false : { opacity: 0, y: 44, scale: 0.96, rotateX: 14 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1, rotateX: 7 }}
           viewport={{ once: true, amount: 0.4 }}
           transition={{ type: 'spring', stiffness: 110, damping: 16, delay: 0.1 }}
           style={{ transformPerspective: 1200 }}
           className="fx-ring relative overflow-hidden rounded-3xl border border-line bg-card/70 p-5 shadow-[0_24px_60px_-30px_rgba(13,22,38,0.35)] backdrop-blur-xl sm:p-6"
         >
+          {/* Animated gradient-border glow — two masked rings crossfading (opacity only) */}
+          {!reduce && (
+            <>
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-3xl"
+                style={{
+                  padding: 2,
+                  background:
+                    'linear-gradient(120deg, rgba(20,217,194,0.65), rgba(124,92,255,0.5) 45%, rgba(69,203,232,0.55) 75%, rgba(20,217,194,0.35))',
+                  WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+                  mask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+                  WebkitMaskComposite: 'xor',
+                  maskComposite: 'exclude',
+                }}
+                animate={{ opacity: [0.35, 0.85, 0.35] }}
+                transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+              />
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-3xl"
+                style={{
+                  padding: 2,
+                  background:
+                    'linear-gradient(300deg, rgba(255,122,89,0.5), rgba(124,92,255,0.55) 50%, rgba(20,217,194,0.6))',
+                  WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+                  mask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+                  WebkitMaskComposite: 'xor',
+                  maskComposite: 'exclude',
+                }}
+                animate={{ opacity: [0, 0.75, 0] }}
+                transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut', delay: 3.5 }}
+              />
+            </>
+          )}
+
           {/* Decorative aurora wash inside the stage */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute -left-16 -top-20 h-48 w-48 rounded-full bg-brand/10 blur-3xl" />
@@ -400,7 +544,8 @@ function JourneyStage({
               </span>
             ) : (
               <span className="rounded-full border border-brand/30 bg-brand/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-strong">
-                Stage {Math.max(currentIdx, 0) + 1} of {FLOW.length}
+                Stage <Counter value={Math.max(currentIdx, 0) + 1} className="tabular-nums" /> of{' '}
+                {FLOW.length}
               </span>
             )}
           </div>
@@ -424,7 +569,7 @@ function JourneyStage({
                     className="fx-journey-fill"
                     initial={reduce ? false : { width: 0 }}
                     animate={{ width: `${fillPercent}%` }}
-                    transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.35 }}
+                    transition={RIDE_SPRING}
                   />
                 )}
               </div>
@@ -449,45 +594,95 @@ function JourneyStage({
               )}
 
               {/* Delivery vehicle riding the fill edge */}
-              {!delivered ? (
-                <div className="absolute left-9 right-9 top-[19px] z-10">
+              <div className="absolute left-9 right-9 top-[19px] z-10">
+                {cancelled ? (
                   <motion.div
                     className="absolute top-0 -translate-x-1/2"
                     initial={reduce ? false : { left: '0%' }}
                     animate={{ left: `${fillPercent}%` }}
-                    transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.35 }}
+                    transition={RIDE_SPRING}
                   >
-                    {cancelled ? (
-                      <motion.span
-                        initial={reduce ? false : { scale: 0.5, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.55 }}
-                        className="flex size-7 items-center justify-center rounded-full border border-danger-soft/60 bg-danger-soft text-white shadow-[0_0_16px_-2px_rgba(230,91,101,0.7)]"
-                      >
-                        <Ban className="size-3.5" aria-hidden />
-                      </motion.span>
-                    ) : (
-                      <>
-                        {/* Trailing light beam grows backward from the truck */}
-                        <motion.span
-                          className="absolute right-[10px] top-1/2 h-[2px] w-16 origin-right -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-brand/40 to-brand"
-                          initial={reduce ? false : { scaleX: 0, opacity: 0 }}
-                          whileInView={{ scaleX: 1, opacity: 1 }}
-                          viewport={{ once: true }}
-                          transition={{ type: 'spring', stiffness: 70, damping: 15, delay: 1.2 }}
-                        />
-                        <motion.span
-                          animate={reduce ? undefined : { y: [0, -3, 0] }}
-                          transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
-                          className="fx-truck-glow flex size-7 items-center justify-center rounded-full border border-brand/50 bg-[#0b1524] text-brand neon-teal"
-                        >
-                          <Truck className="size-3.5" aria-hidden />
-                        </motion.span>
-                      </>
-                    )}
+                    <motion.span
+                      initial={reduce ? false : { scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 300, damping: 20, delay: 0.55 }}
+                      className="flex size-7 items-center justify-center rounded-full border border-danger-soft/60 bg-danger-soft text-white shadow-[0_0_16px_-2px_rgba(230,91,101,0.7)]"
+                    >
+                      <Ban className="size-3.5" aria-hidden />
+                    </motion.span>
                   </motion.div>
-                </div>
-              ) : null}
+                ) : delivered ? (
+                  /* DELIVERED — the truck hands over to a celebratory badge */
+                  <div className="absolute top-0 -translate-x-1/2">
+                    <motion.span
+                      className="block"
+                      initial={reduce ? false : { scale: 0.2, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 330, damping: 12, delay: 0.95 }}
+                    >
+                      <Float3D y={3} rotate={2} duration={3.2}>
+                        <span className="flex size-9 items-center justify-center rounded-full border border-good/60 bg-gradient-to-br from-good to-cyan text-white shadow-[0_0_26px_-2px_rgba(34,197,94,0.75)]">
+                          <DrawnCheck className="size-4.5" delay={reduce ? 0 : 1.2} />
+                        </span>
+                      </Float3D>
+                    </motion.span>
+                  </div>
+                ) : (
+                  <motion.div
+                    className="absolute top-0 -translate-x-1/2"
+                    initial={reduce ? false : { left: '0%' }}
+                    animate={{ left: `${fillPercent}%` }}
+                    transition={RIDE_SPRING}
+                  >
+                    {/* Trailing light beam grows backward from the truck */}
+                    <motion.span
+                      className="absolute right-[10px] top-1/2 h-[2px] w-16 origin-right -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-brand/40 to-brand"
+                      initial={reduce ? false : { scaleX: 0, opacity: 0 }}
+                      whileInView={{ scaleX: 1, opacity: 1 }}
+                      viewport={{ once: true }}
+                      transition={{ type: 'spring', stiffness: 70, damping: 15, delay: 1.2 }}
+                    />
+                    {/* Speed-line trail: fading dashes shooting backward behind the truck */}
+                    {!reduce &&
+                      SPEED_TRAIL.map((t, idx) => (
+                        <motion.span
+                          key={idx}
+                          aria-hidden="true"
+                          className="absolute right-[26px] h-[2px] rounded-full bg-brand/80"
+                          style={{ top: `${t.top}px`, width: `${t.width}px` }}
+                          animate={{ x: [0, -20], opacity: [0.9, 0] }}
+                          transition={{
+                            duration: 0.8,
+                            repeat: Infinity,
+                            ease: 'easeOut',
+                            delay: 1.6 + t.delay,
+                          }}
+                        />
+                      ))}
+                    <motion.span
+                      className="block"
+                      initial={reduce ? false : { scale: 0.4, opacity: 0 }}
+                      whileInView={{ scale: 1, opacity: 1 }}
+                      viewport={{ once: true }}
+                      transition={{ type: 'spring', stiffness: 280, damping: 18, delay: 0.9 }}
+                    >
+                      {/* Glowing head-dot pulsing at the fill edge, just behind the truck */}
+                      <motion.span
+                        aria-hidden="true"
+                        className="absolute -left-[9px] top-1/2 size-2.5 -translate-y-1/2 rounded-full bg-brand ring-2 ring-white/70 shadow-[0_0_12px_rgba(20,217,194,0.95)]"
+                        animate={reduce ? undefined : { scale: [1, 1.5, 1], opacity: [1, 0.6, 1] }}
+                        transition={{ duration: 1.7, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
+                      />
+                      {/* Float3D gives the vehicle its gentle hover-bob */}
+                      <Float3D y={3} rotate={3} duration={3.4}>
+                        <span className="fx-truck-glow flex size-7 items-center justify-center rounded-full border border-brand/50 bg-[#0b1524] text-brand neon-teal">
+                          <Truck className="size-3.5" aria-hidden />
+                        </span>
+                      </Float3D>
+                    </motion.span>
+                  </motion.div>
+                )}
+              </div>
             </div>
 
             <ol className="relative z-[1] flex justify-between" aria-label="Delivery journey">
@@ -500,7 +695,10 @@ function JourneyStage({
                 return (
                   <li
                     key={step}
-                    className="relative z-[1] flex w-[72px] flex-col items-center gap-2 text-center"
+                    className={cn(
+                      'relative z-[1] flex w-[72px] flex-col items-center gap-2 text-center',
+                      !done && !current && 'opacity-55',
+                    )}
                   >
                     <motion.span
                       className="relative flex size-14 items-center justify-center"
@@ -516,20 +714,52 @@ function JourneyStage({
                             <Orbit3D size={84} rings={2} duration={12} />
                           </span>
                           {!reduce && (
-                            <span
+                            <motion.span
                               aria-hidden="true"
                               className={cn(
-                                'ping-ring absolute inset-0 rounded-2xl border-2',
+                                'absolute inset-0 rounded-2xl border-2',
                                 arrived ? 'border-good/50' : 'border-brand/50',
                               )}
+                              animate={{ scale: [1, 1.3], opacity: [0.65, 0] }}
+                              transition={{
+                                duration: 1.9,
+                                repeat: Infinity,
+                                ease: 'easeOut',
+                                delay: 0.7,
+                              }}
                             />
                           )}
                         </>
                       )}
+                      {/* One-time confetti burst around the final node on delivery */}
+                      {arrived &&
+                        !reduce &&
+                        confetti.map((p, idx) => (
+                          <motion.span
+                            key={idx}
+                            aria-hidden="true"
+                            className="absolute left-1/2 top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-[2px]"
+                            style={{ backgroundColor: p.c }}
+                            initial={{ x: 0, y: 0, scale: 0, opacity: 0 }}
+                            animate={{
+                              x: p.x,
+                              y: p.y,
+                              rotate: p.r,
+                              scale: p.s,
+                              opacity: [0, 1, 1, 0],
+                            }}
+                            transition={{ duration: p.d, delay: 1.15, ease: 'easeOut' }}
+                          />
+                        ))}
                       <motion.span
-                        initial={reduce ? false : { scale: 0.5, opacity: 0, y: 14 }}
+                        initial={reduce ? false : { scale: 0.4, opacity: 0, y: 14 }}
                         animate={{ scale: 1, opacity: 1, y: 0 }}
-                        transition={{ type: 'spring', stiffness: 340, damping: 22, delay: 0.25 + i * 0.09 }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 340,
+                          damping: done ? 17 : 22,
+                          delay: 0.25 + i * 0.09,
+                        }}
                         className={cn(
                           'flex size-14 items-center justify-center rounded-2xl border backdrop-blur-md transition-colors duration-500',
                           done
@@ -539,11 +769,11 @@ function JourneyStage({
                               )
                             : current
                               ? 'border-brand/60 bg-brand/10 text-brand'
-                              : 'border-line bg-card text-ink-soft/70',
+                              : 'liquid-chip text-ink-soft/70',
                         )}
                       >
                         {done ? (
-                          <Check className="size-5" aria-hidden />
+                          <DrawnCheck className="size-5" delay={reduce ? 0 : 0.5 + i * 0.09} />
                         ) : Icon ? (
                           <Icon className="size-5" aria-hidden />
                         ) : null}
@@ -585,7 +815,7 @@ function JourneyStage({
 
           {/* Stage meta strip */}
           <div className="relative mt-5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-muted/60 px-3 py-1.5 text-xs font-medium text-ink-soft backdrop-blur">
+            <span className="liquid-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-soft">
               <Gauge className="size-3.5 text-brand" aria-hidden />
               <span>
                 Order{' '}
@@ -597,14 +827,23 @@ function JourneyStage({
                 of the way
               </span>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-muted/60 px-3 py-1.5 text-xs font-medium text-ink-soft backdrop-blur">
+            <span className="liquid-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-soft">
               <Clock className="size-3.5 text-brand" aria-hidden />
               <span>Last update: {lastUpdate}</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-muted/60 px-3 py-1.5 text-xs font-medium text-ink-soft backdrop-blur">
+            <span className="liquid-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-soft">
               <Timer className="size-3.5 text-brand" aria-hidden />
               <span>ETA: {eta}</span>
             </span>
+            {events.length > 0 ? (
+              <span className="liquid-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-ink-soft">
+                <Radio className="size-3.5 text-brand" aria-hidden />
+                <span>
+                  <Counter value={events.length} className="font-semibold tabular-nums text-ink" />{' '}
+                  {events.length === 1 ? 'event' : 'events'} logged
+                </span>
+              </span>
+            ) : null}
           </div>
 
           {cancelled ? (
@@ -620,7 +859,7 @@ function JourneyStage({
             </motion.div>
           ) : null}
         </motion.div>
-      </Reveal3D>
+      </Tilt3D>
     </div>
   )
 }
@@ -629,18 +868,14 @@ function JourneyStage({
 /* Flight log (tracking event timeline)                                */
 /* ------------------------------------------------------------------ */
 
-const LOG_LINE_VARIANTS = {
-  hidden: { scaleY: 0 },
-  show: { scaleY: 1, transition: { duration: 0.45, ease: EASE_OUT, delay: 0.2 } },
-} as const
-
 /**
  * FlightLog — the tracking events rendered as a vertical flight log.
- * Each event is a glass row that staggers in with a gradient status dot,
- * a connecting rail that draws itself in (scaleY), and the formatted
- * timestamp. Empty state is a subtle glass placeholder row.
+ * Each glass row flies in from alternating sides (RevealSide) with a
+ * gradient status dot and a connecting rail. Empty state is a subtle
+ * glass placeholder row.
  */
 function FlightLog({ events }: { events: OrderEvent[] }) {
+  const reduce = useReducedMotion()
   if (events.length === 0) {
     return (
       <div className="flex items-start gap-2.5 rounded-xl border border-dashed border-line bg-card/50 px-3.5 py-3 text-sm leading-relaxed text-ink-soft backdrop-blur">
@@ -651,59 +886,68 @@ function FlightLog({ events }: { events: OrderEvent[] }) {
   }
 
   return (
-    <Stagger step={0.12} className="relative">
-      <ol aria-label="Tracking event log" className="space-y-2.5">
-        {events.map((ev, i) => {
-          const meta = ORDER_STATUS_META[ev.status]
-          const danger = ev.status === 'CANCELLED'
-          return (
-            <li key={ev.id ?? `${ev.status}-${i}`}>
-              <StaggerItem className="relative">
-                {i < events.length - 1 ? (
-                  <motion.span
-                    aria-hidden="true"
-                    variants={LOG_LINE_VARIANTS}
-                    className={cn(
-                      'absolute -bottom-2.5 left-[17px] top-4 w-[2px] origin-top rounded-full',
-                      danger
-                        ? 'bg-danger-soft/50'
-                        : 'bg-gradient-to-b from-brand/70 to-cyan/40',
-                    )}
-                  />
-                ) : null}
-                <div className="flex items-start gap-3 rounded-xl border border-line bg-card/60 px-3 py-2.5 backdrop-blur">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'mt-1 size-3 shrink-0 rounded-full',
-                      danger
-                        ? 'bg-danger-soft'
-                        : 'bg-gradient-to-br from-brand to-cyan shadow-[0_0_8px_rgba(20,217,194,0.55)]',
-                    )}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <p
-                        className={cn(
-                          'text-sm font-semibold',
-                          danger ? 'text-danger-soft' : 'text-ink',
-                        )}
-                      >
-                        {meta?.label ?? ev.status}
-                      </p>
-                      <span className="text-xs text-ink-soft">{fmtEventDate(ev.createdAt)}</span>
-                    </div>
-                    {ev.note ? (
-                      <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{ev.note}</p>
-                    ) : null}
+    <ol aria-label="Tracking event log" className="space-y-2.5">
+      {events.map((ev, i) => {
+        const meta = ORDER_STATUS_META[ev.status]
+        const danger = ev.status === 'CANCELLED'
+        return (
+          <li key={ev.id ?? `${ev.status}-${i}`} className="relative">
+            {i < events.length - 1 ? (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'absolute -bottom-2.5 left-[17px] top-4 w-[2px] rounded-full',
+                  danger
+                    ? 'bg-danger-soft/50'
+                    : 'bg-gradient-to-b from-brand/70 to-cyan/40',
+                )}
+              />
+            ) : null}
+            <RevealSide
+              direction={i % 2 === 0 ? 'left' : 'right'}
+              distance={26}
+              delay={Math.min(i * 0.06, 0.3)}
+            >
+              <div className="flex items-start gap-3 rounded-xl border border-line bg-card/60 px-3 py-2.5 backdrop-blur">
+                <motion.span
+                  aria-hidden="true"
+                  className={cn(
+                    'mt-1 size-3 shrink-0 rounded-full',
+                    danger
+                      ? 'bg-danger-soft'
+                      : 'bg-gradient-to-br from-brand to-cyan shadow-[0_0_8px_rgba(20,217,194,0.55)]',
+                  )}
+                  initial={reduce ? false : { scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 420,
+                    damping: 16,
+                    delay: 0.15 + Math.min(i * 0.06, 0.3),
+                  }}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <p
+                      className={cn(
+                        'text-sm font-semibold',
+                        danger ? 'text-danger-soft' : 'text-ink',
+                      )}
+                    >
+                      {meta?.label ?? ev.status}
+                    </p>
+                    <span className="text-xs text-ink-soft">{fmtEventDate(ev.createdAt)}</span>
                   </div>
+                  {ev.note ? (
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{ev.note}</p>
+                  ) : null}
                 </div>
-              </StaggerItem>
-            </li>
-          )
-        })}
-      </ol>
-    </Stagger>
+              </div>
+            </RevealSide>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -745,8 +989,8 @@ function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => v
 
         {order ? (
           <div className="space-y-6">
-            {/* 0. Slim glass summary strip — ref, payment status, total */}
-            <div className="flex items-center gap-3 rounded-xl border border-line bg-muted/40 px-3.5 py-2.5 backdrop-blur">
+            {/* 0. Slim liquid-glass summary strip — ref, payment status, total */}
+            <div className="liquid-glass flex items-center gap-3 rounded-xl px-3.5 py-2.5">
               <span aria-hidden="true" className="shrink-0">
                 <Float3D y={3} rotate={2} duration={5}>
                   <span className="flex size-9 items-center justify-center rounded-lg bg-mint text-brand-strong shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]">
@@ -768,7 +1012,9 @@ function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => v
                 <Chip tone={PAYMENT_STATUS_TONE[order.paymentStatus] ?? 'neutral'}>
                   Payment: {order.paymentStatus}
                 </Chip>
-                <p className="text-sm font-semibold tabular-nums text-ink">{money(order.total)}</p>
+                <p className="text-sm font-semibold tabular-nums text-ink">
+                  <Counter prefix="Rs " value={order.total} />
+                </p>
               </div>
             </div>
 
@@ -913,7 +1159,7 @@ function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => v
         ) : null}
 
         <DialogFooter>
-          <Button variant="outline" className="h-11" onClick={onClose}>
+          <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={onClose}>
             Close
           </Button>
         </DialogFooter>
@@ -961,7 +1207,7 @@ export default function OrdersView() {
   return (
     <div>
       <PageHeader title="Orders" description="QR card packs and replacements you have ordered.">
-        <Button variant="outline" className="h-11" onClick={refresh}>
+        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={refresh}>
           Refresh
         </Button>
       </PageHeader>
@@ -1011,14 +1257,16 @@ export default function OrdersView() {
                       ))}
                     </ul>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-                      <p className="text-sm font-semibold text-ink">Total: {money(o.total)}</p>
+                      <p className="text-sm font-semibold text-ink">
+                        Total: <Counter prefix="Rs " value={o.total} className="tabular-nums" />
+                      </p>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button className="h-11 gap-2 text-xs" onClick={() => setTrackTarget(o)}>
+                        <Button className="liquid-btn liquid-btn-primary h-11 gap-2 text-xs" onClick={() => setTrackTarget(o)}>
                           <Truck className="size-4" aria-hidden /> Track
                         </Button>
                         <Button
                           variant="outline"
-                          className="h-11 gap-2 text-xs"
+                          className="liquid-btn liquid-btn-ghost h-11 gap-2 text-xs"
                           onClick={() => setRefundTarget(o)}
                         >
                           <LifeBuoy className="size-4" aria-hidden /> Request refund
@@ -1054,10 +1302,10 @@ export default function OrdersView() {
             aria-label="Refund reason"
           />
           <DialogFooter>
-            <Button variant="outline" className="h-11" onClick={() => setRefundTarget(null)} disabled={busy}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setRefundTarget(null)} disabled={busy}>
               Cancel
             </Button>
-            <Button className="h-11" onClick={() => void requestRefund()} disabled={busy}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => void requestRefund()} disabled={busy}>
               {busy ? 'Filing...' : 'File refund request'}
             </Button>
           </DialogFooter>

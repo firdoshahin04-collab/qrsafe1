@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { useThemeStore } from '@/store/theme-store'
 import { apiPatch, useApi } from '@/lib/use-api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -141,6 +142,9 @@ export default function SettingsView() {
   const updateTheme = async (t: 'light' | 'dark') => {
     setTheme(t)
     applyTheme(t)
+    // Drive the ONE site-wide theme system (qrsafe-theme -> fx-mode) so the
+    // marketing site, dashboard and scan page all follow this choice.
+    useThemeStore.getState().setTheme(t === 'dark' ? 'night' : 'light')
     try {
       localStorage.setItem('qrsafe_theme', t)
     } catch {}
@@ -227,7 +231,7 @@ export default function SettingsView() {
                 />
               </label>
               <div className="flex justify-end">
-                <Button className="h-11" onClick={saveProfile} disabled={busy}>
+                <Button className="liquid-btn liquid-btn-primary h-11" onClick={saveProfile} disabled={busy}>
                   {busy ? 'Saving...' : 'Save profile'}
                 </Button>
               </div>

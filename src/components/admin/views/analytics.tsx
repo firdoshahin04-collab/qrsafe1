@@ -11,7 +11,8 @@ import {
   YAxis,
 } from 'recharts'
 import { MetricCard } from '@/components/shared/metric-card'
-import { Reveal3D, RevealSide } from '@/components/shared/reveal'
+import { Reveal3D, RevealSide, Stagger } from '@/components/shared/reveal'
+import { Counter } from '@/components/shared/scroll-3d'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
@@ -71,7 +72,8 @@ export default function AnalyticsView() {
     <div className="space-y-6">
       <AdminPageHeader title="Analytics" description="Aggregated trends. No personal data, ever." />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {/* Metric tiles — Stagger marks the grid an FX scope (no double reveals) */}
+      <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-4" step={0.05}>
         <MetricCard
           label="Revenue collected"
           value={fmtINR(data.revenue)}
@@ -81,7 +83,7 @@ export default function AnalyticsView() {
         />
         <MetricCard
           label="Recovery cases"
-          value={data.recovery.total}
+          value={<Counter value={data.recovery.total} />}
           icon={<Activity className="h-4 w-4" aria-hidden />}
           tone="default"
           hint="Opened in last 6 months"
@@ -95,15 +97,15 @@ export default function AnalyticsView() {
         />
         <MetricCard
           label="Signups"
-          value={data.signupMonthly.reduce((s, m) => s + m.signups, 0)}
+          value={<Counter value={data.signupMonthly.reduce((s, m) => s + m.signups, 0)} />}
           tone="default"
           hint="Last 6 months"
         />
-      </div>
+      </Stagger>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <RevealSide direction="left" delay={0.08} distance={56}>
-        <section className="rounded-xl border border-line bg-card p-5" aria-label="Scan trends">
+        <section className="liquid-glass relative overflow-hidden rounded-xl p-5" aria-label="Scan trends">
           <h3 className="mb-4 font-display text-sm font-semibold text-ink">Scans per month</h3>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
@@ -124,7 +126,7 @@ export default function AnalyticsView() {
         </RevealSide>
 
         <RevealSide direction="right" delay={0.16} distance={56}>
-        <section className="rounded-xl border border-line bg-card p-5" aria-label="Signup trends">
+        <section className="liquid-glass relative overflow-hidden rounded-xl p-5" aria-label="Signup trends">
           <h3 className="mb-4 font-display text-sm font-semibold text-ink">New customers per month</h3>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
@@ -147,7 +149,7 @@ export default function AnalyticsView() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Reveal3D delay={0.12} lift={36} amount={10}>
-        <section className="rounded-xl border border-line bg-card p-5" aria-label="Orders by status">
+        <section className="liquid-glass relative overflow-hidden rounded-xl p-5" aria-label="Orders by status">
           <h3 className="mb-4 font-display text-sm font-semibold text-ink">Orders by status</h3>
           {Object.keys(data.ordersByStatus).length === 0 ? (
             <p className="py-8 text-center text-sm text-ink-soft">No orders yet.</p>
@@ -175,7 +177,7 @@ export default function AnalyticsView() {
         </Reveal3D>
 
         <Reveal3D delay={0.22} lift={36} amount={10}>
-        <section className="rounded-xl border border-line bg-card p-5" aria-label="Top QR categories">
+        <section className="liquid-glass relative overflow-hidden rounded-xl p-5" aria-label="Top QR categories">
           <h3 className="mb-4 font-display text-sm font-semibold text-ink">Top QR categories</h3>
           {data.topCategories.length === 0 ? (
             <p className="py-8 text-center text-sm text-ink-soft">No identities created yet.</p>

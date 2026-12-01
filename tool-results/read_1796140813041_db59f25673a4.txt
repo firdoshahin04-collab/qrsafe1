@@ -1,0 +1,1026 @@
+     1→'use client'
+     2→
+     3→import { useMemo, useRef, useState } from 'react'
+     4→import { toast } from 'sonner'
+     5→import { apiDelete, apiPatch, apiPost, useApi } from '@/lib/use-api'
+     6→import { MetricCard } from '@/components/shared/metric-card'
+     7→import { Button } from '@/components/ui/button'
+     8→import { Input } from '@/components/ui/input'
+     9→import { Checkbox } from '@/components/ui/checkbox'
+    10→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+    11→import {
+    12→  Accordion,
+    13→  AccordionContent,
+    14→  AccordionItem,
+    15→  AccordionTrigger,
+    16→} from '@/components/ui/accordion'
+    17→import {
+    18→  Dialog,
+    19→  DialogContent,
+    20→  DialogDescription,
+    21→  DialogFooter,
+    22→  DialogHeader,
+    23→  DialogTitle,
+    24→} from '@/components/ui/dialog'
+    25→import {
+    26→  Select,
+    27→  SelectContent,
+    28→  SelectItem,
+    29→  SelectTrigger,
+    30→  SelectValue,
+    31→} from '@/components/ui/select'
+    32→import { Switch } from '@/components/ui/switch'
+    33→import {
+    34→  AlertDialog,
+    35→  AlertDialogAction,
+    36→  AlertDialogCancel,
+    37→  AlertDialogContent,
+    38→  AlertDialogDescription,
+    39→  AlertDialogFooter,
+    40→  AlertDialogHeader,
+    41→  AlertDialogTitle,
+    42→} from '@/components/ui/alert-dialog'
+    43→import { Chip, ErrorPanel, ListSkeleton, PageHeader, fmtDate, showErr } from '../ui'
+    44→import { Reveal, Reveal3D, RevealSide } from '@/components/shared/reveal'
+    45→import {
+    46→  Bar,
+    47→  BarChart,
+    48→  CartesianGrid,
+    49→  ResponsiveContainer,
+    50→  Tooltip as ChartTooltip,
+    51→  XAxis,
+    52→  YAxis,
+    53→} from 'recharts'
+    54→import {
+    55→  CalendarPlus,
+    56→  Check,
+    57→  Copy,
+    58→  FileUp,
+    59→  KeyRound,
+    60→  Puzzle,
+    61→  Webhook,
+    62→} from 'lucide-react'
+    63→
+    64→interface AnalyticsPayload {
+    65→  monthly: Array<{ month: string; scans: number }>
+    66→  byCategory: Record<string, number>
+    67→  byPurpose: Record<string, number>
+    68→  recovery: { total: number; recovered: number; closed: number; open: number }
+    69→  totalScans: number
+    70→}
+    71→
+    72→interface ApiKeysPayload {
+    73→  keys: Array<{ id: string; name: string; prefix: string; scopes: string[]; lastUsedAt: string | null; expiresAt: string | null; revokedAt: string | null; createdAt: string }>
+    74→}
+    75→
+    76→interface WebhooksPayload {
+    77→  hooks: Array<{ id: string; url: string; events: string[]; active: boolean; createdAt: string }>
+    78→}
+    79→
+    80→interface AutomationPayload {
+    81→  rules: Array<{ id: string; name: string; whenEvent: string; action: string; actionArg: string | null; condition: string | null; active: boolean }>
+    82→}
+    83→
+    84→interface ItemsPayload {
+    85→  items: Array<{ id: string; name: string; maintenanceDue: string | null; warrantyExpiry: string | null }>
+    86→}
+    87→
+    88→const WEBHOOK_EVENTS = ['qr.created', 'qr.activated', 'qr.paused', 'qr.revoked', 'item.lost', 'case.updated']
+    89→const AUTOMATION_EVENTS = ['ITEM_LOST', 'ITEM_RECOVERED', 'QR_SCAN', 'FOUND_REPORT', 'QR_PAUSED']
+    90→const AUTOMATION_ACTIONS = ['SET_STATE', 'NOTIFY', 'MOVE_COLLECTION']
+    91→const KEY_SCOPES = ['qr:read', 'qr:write', 'items:read', 'items:write', 'cases:read', 'analytics:read']
+    92→
+    93→export default function InsightsView() {
+    94→  const analytics = useApi<AnalyticsPayload>('/api/analytics')
+    95→  const keys = useApi<ApiKeysPayload>('/api/api-keys')
+    96→  const webhooks = useApi<WebhooksPayload>('/api/webhooks')
+    97→  const automation = useApi<AutomationPayload>('/api/automation')
+    98→  const items = useApi<ItemsPayload>('/api/items')
+    99→
+   100→  const error = analytics.error || keys.error || webhooks.error || automation.error
+   101→  const loading = analytics.loading || keys.loading || webhooks.loading || automation.loading
+   102→  const refreshAll = () => {
+   103→    analytics.refresh()
+   104→    keys.refresh()
+   105→    webhooks.refresh()
+   106→    automation.refresh()
+   107→    items.refresh()
+   108→  }
+   109→
+   110→  const categoryData = useMemo(
+   111→    () => Object.entries(analytics.data?.byCategory ?? {}).map(([name, value]) => ({ name, value })),
+   112→    [analytics.data],
+   113→  )
+   114→
+   115→  // CSV import state
+   116→  const fileRef = useRef<HTMLInputElement>(null)
+   117→  const [csvRows, setCsvRows] = useState<Array<Record<string, string>>>([])
+   118→  const [csvError, setCsvError] = useState<string | null>(null)
+   119→  const [importBusy, setImportBusy] = useState(false)
+   120→  const [importResult, setImportResult] = useState<{ imported: number; skipped: number } | null>(null)
+   121→
+   122→  const handleCsv = (file: File) => {
+   123→    setCsvError(null)
+   124→    setImportResult(null)
+   125→    const reader = new FileReader()
+   126→    reader.onload = () => {
+   127→      const text = String(reader.result ?? '')
+   128→      const lines = text.split(/\r?\n/).filter((l) => l.trim())
+   129→      if (lines.length < 2) {
+   130→        setCsvError('File needs a header row plus at least one data row.')
+   131→        return
+   132→      }
+   133→      const headers = lines[0].split(',').map((h) => h.trim())
+   134→      const required = ['name', 'category']
+   135→      const missing = required.filter((r) => !headers.includes(r))
+   136→      if (missing.length > 0) {
+   137→        setCsvError(`Missing required column(s): ${missing.join(', ')}`)
+   138→        return
+   139→      }
+   140→      const rows = lines.slice(1, 201).map((line) => {
+   141→        const cells = line.split(',').map((c) => c.trim())
+   142→        const row: Record<string, string> = {}
+   143→        headers.forEach((h, i) => {
+   144→          row[h] = cells[i] ?? ''
+   145→        })
+   146→        return row
+   147→      })
+   148→      setCsvRows(rows)
+   149→    }
+   150→    reader.readAsText(file)
+   151→  }
+   152→
+   153→  const runImport = async () => {
+   154→    setImportBusy(true)
+   155→    try {
+   156→      const payload = csvRows.map((r) => ({
+   157→        name: r.name,
+   158→        category: r.category || 'other',
+   159→        serialNumber: r.serialNumber ?? '',
+   160→        internalRef: r.internalRef ?? '',
+   161→        color: r.color ?? '',
+   162→        model: r.model ?? '',
+   163→      }))
+   164→      const res = await apiPost<{ imported: number; skipped: number }>('/api/import', { rows: payload })
+   165→      setImportResult({ imported: res.imported, skipped: res.skipped })
+   166→      toast.success(`${res.imported} items imported, ${res.skipped} skipped`)
+   167→      setCsvRows([])
+   168→      if (fileRef.current) fileRef.current.value = ''
+   169→      refreshAll()
+   170→    } catch (e) {
+   171→      showErr(e)
+   172→    } finally {
+   173→      setImportBusy(false)
+   174→    }
+   175→  }
+   176→
+   177→  const exportCalendar = () => {
+   178→    const list = items.data?.items ?? []
+   179→    const events: Array<{ start: string; summary: string }> = []
+   180→    for (const it of list) {
+   181→      if (it.maintenanceDue) events.push({ start: it.maintenanceDue.slice(0, 10).replace(/-/g, ''), summary: `Maintenance due: ${it.name}` })
+   182→      if (it.warrantyExpiry) events.push({ start: it.warrantyExpiry.slice(0, 10).replace(/-/g, ''), summary: `Warranty expires: ${it.name}` })
+   183→    }
+   184→    if (events.length === 0) {
+   185→      toast.error('No maintenance or warranty dates to export yet')
+   186→      return
+   187→    }
+   188→    const ics = [
+   189→      'BEGIN:VCALENDAR',
+   190→      'VERSION:2.0',
+   191→      'PRODID:-//QRSafe//Dashboard//EN',
+   192→      ...events.flatMap((e) => [
+   193→        'BEGIN:VEVENT',
+   194→        `UID:qrsafe-${e.start}-${e.summary.replace(/\W+/g, '-')}@qrsafe.app`,
+   195→        `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
+   196→        `DTSTART;VALUE=DATE:${e.start}`,
+   197→        `SUMMARY:${e.summary}`,
+   198→        'END:VEVENT',
+   199→      ]),
+   200→      'END:VCALENDAR',
+   201→    ].join('\r\n')
+   202→    const blob = new Blob([ics], { type: 'text/calendar' })
+   203→    const url = URL.createObjectURL(blob)
+   204→    const a = document.createElement('a')
+   205→    a.href = url
+   206→    a.download = 'qrsafe-warranty-maintenance.ics'
+   207→    a.click()
+   208→    URL.revokeObjectURL(url)
+   209→    toast.success(`Calendar with ${events.length} dates downloaded`)
+   210→  }
+   211→
+   212→  const rec = analytics.data?.recovery
+   213→
+   214→  return (
+   215→    <div className="space-y-6">
+   216→      <PageHeader title="Insights" description="How your identities are doing - plus developer tools when you want to go deeper.">
+   217→        <Button variant="outline" className="h-11" onClick={refreshAll}>
+   218→          Refresh all
+   219→        </Button>
+   220→      </PageHeader>
+   221→
+   222→      {error ? (
+   223→        <ErrorPanel message={error} onRetry={refreshAll} />
+   224→      ) : loading ? (
+   225→        <ListSkeleton rows={5} />
+   226→      ) : (
+   227→        <>
+   228→          {/* Recovery metrics */}
+   229→          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+   230→            <MetricCard label="Total scans (6 mo)" value={analytics.data?.totalScans ?? 0} icon={<Puzzle className="size-4" aria-hidden />} tone="brand" />
+   231→            <MetricCard label="Recovery cases" value={rec?.total ?? 0} />
+   232→            <MetricCard label="Recovered" value={rec?.recovered ?? 0} tone="good" />
+   233→            <MetricCard label="Still open" value={rec?.open ?? 0} tone={rec && rec.open > 0 ? 'warn' : 'default'} />
+   234→          </div>
+   235→
+   236→          {/* Charts */}
+   237→          <div className="grid gap-4 lg:grid-cols-2">
+   238→            <Reveal3D delay={0.05}>
+   239→              <Card>
+   240→                <CardHeader>
+   241→                  <CardTitle className="text-base">Scans per month</CardTitle>
+   242→                </CardHeader>
+   243→                <CardContent>
+   244→                  {(analytics.data?.monthly?.length ?? 0) === 0 ? (
+   245→                    <p className="text-sm text-ink-soft">No data yet.</p>
+   246→                  ) : (
+   247→                    <div className="h-56 w-full">
+   248→                      <ResponsiveContainer width="100%" height="100%">
+   249→                        <BarChart data={analytics.data?.monthly ?? []} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+   250→                          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+   251→                          <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+   252→                          <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+   253→                          <ChartTooltip
+   254→                            cursor={{ fill: 'rgba(18,184,166,0.08)' }}
+   255→                            contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', fontSize: 12 }}
+   256→                          />
+   257→                          <Bar dataKey="scans" name="Scans" fill="#12B8A6" radius={[6, 6, 0, 0]} maxBarSize={36} />
+   258→                        </BarChart>
+   259→                      </ResponsiveContainer>
+   260→                    </div>
+   261→                  )}
+   262→                </CardContent>
+   263→              </Card>
+   264→            </Reveal3D>
+   265→            <Reveal3D delay={0.1}>
+   266→              <Card>
+   267→                <CardHeader>
+   268→                  <CardTitle className="text-base">Identities by category</CardTitle>
+   269→                </CardHeader>
+   270→                <CardContent>
+   271→                  {categoryData.length === 0 ? (
+   272→                    <p className="text-sm text-ink-soft">No identities yet.</p>
+   273→                  ) : (
+   274→                    <div className="h-56 w-full">
+   275→                      <ResponsiveContainer width="100%" height="100%">
+   276→                        <BarChart data={categoryData} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
+   277→                          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
+   278→                          <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+   279→                          <YAxis type="category" dataKey="name" width={92} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+   280→                          <ChartTooltip
+   281→                            cursor={{ fill: 'rgba(69,203,232,0.10)' }}
+   282→                            contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', fontSize: 12 }}
+   283→                          />
+   284→                          <Bar dataKey="value" name="QRs" fill="#45CBE8" radius={[0, 6, 6, 0]} maxBarSize={24} />
+   285→                        </BarChart>
+   286→                      </ResponsiveContainer>
+   287→                    </div>
+   288→                  )}
+   289→                </CardContent>
+   290→              </Card>
+   291→            </Reveal3D>
+   292→          </div>
+   293→
+   294→          {/* Developer tools */}
+   295→          <Reveal>
+   296→            <section aria-labelledby="dev-tools">
+   297→              <h2
+   298→                id="dev-tools"
+   299→                className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-soft"
+   300→              >
+   301→                Developer tools
+   302→              </h2>
+   303→              <Accordion type="single" collapsible className="rounded-xl border border-line bg-card px-4">
+   304→                <AccordionItem value="api-keys" className="border-b border-line">
+   305→                  <AccordionTrigger className="min-h-11 text-sm font-semibold">
+   306→                    <span className="flex items-center gap-2">
+   307→                      <KeyRound className="size-4 text-brand" aria-hidden /> API keys ({keys.data?.keys?.length ?? 0})
+   308→                    </span>
+   309→                  </AccordionTrigger>
+   310→                  <AccordionContent>
+   311→                    <ApiKeysSection keys={keys.data?.keys ?? []} onChanged={keys.refresh} />
+   312→                  </AccordionContent>
+   313→                </AccordionItem>
+   314→                <AccordionItem value="webhooks" className="border-b border-line">
+   315→                  <AccordionTrigger className="min-h-11 text-sm font-semibold">
+   316→                    <span className="flex items-center gap-2">
+   317→                      <Webhook className="size-4 text-brand" aria-hidden /> Webhooks ({webhooks.data?.hooks?.length ?? 0})
+   318→                    </span>
+   319→                  </AccordionTrigger>
+   320→                  <AccordionContent>
+   321→                    <WebhooksSection hooks={webhooks.data?.hooks ?? []} onChanged={webhooks.refresh} />
+   322→                  </AccordionContent>
+   323→                </AccordionItem>
+   324→                <AccordionItem value="automation">
+   325→                  <AccordionTrigger className="min-h-11 text-sm font-semibold">
+   326→                    <span className="flex items-center gap-2">
+   327→                      <Puzzle className="size-4 text-brand" aria-hidden /> Automation rules ({automation.data?.rules?.length ?? 0})
+   328→                    </span>
+   329→                  </AccordionTrigger>
+   330→                  <AccordionContent>
+   331→                    <AutomationSection rules={automation.data?.rules ?? []} onChanged={automation.refresh} />
+   332→                  </AccordionContent>
+   333→                </AccordionItem>
+   334→              </Accordion>
+   335→            </section>
+   336→          </Reveal>
+   337→
+   338→          {/* CSV import + calendar export */}
+   339→          <div className="grid gap-4 lg:grid-cols-2">
+   340→            <RevealSide direction="left">
+   341→              <Card>
+   342→                <CardHeader>
+   343→                  <CardTitle className="flex items-center gap-2 text-base">
+   344→                    <FileUp className="size-4" aria-hidden /> Import items from CSV
+   345→                  </CardTitle>
+   346→                </CardHeader>
+   347→                <CardContent className="space-y-3">
+   348→                  <p className="text-sm text-ink-soft">
+   349→                    Columns: <span className="font-mono text-xs">name,category,serialNumber,internalRef,color,model</span>. Max 200 rows.
+   350→                  </p>
+   351→                  <Input
+   352→                    ref={fileRef}
+   353→                    type="file"
+   354→                    accept=".csv,text/csv"
+   355→                    onChange={(e) => {
+   356→                      const f = e.target.files?.[0]
+   357→                      if (f) handleCsv(f)
+   358→                    }}
+   359→                    aria-label="CSV file to import"
+   360→                    className="h-11 file:mr-3 file:h-8 file:rounded-md file:border-0 file:bg-accent file:px-3 file:text-xs file:font-medium file:text-accent-foreground"
+   361→                  />
+   362→                  {csvError ? <p role="alert" className="text-sm text-red-600">{csvError}</p> : null}
+   363→                  {csvRows.length > 0 ? (
+   364→                    <div className="rounded-lg border border-line">
+   365→                      <div className="max-h-44 overflow-y-auto thin-scroll">
+   366→                        <table className="w-full text-left text-xs">
+   367→                          <thead className="sticky top-0 bg-muted">
+   368→                            <tr>
+   369→                              <th className="px-2 py-1.5 font-semibold">name</th>
+   370→                              <th className="px-2 py-1.5 font-semibold">category</th>
+   371→                              <th className="px-2 py-1.5 font-semibold">serial</th>
+   372→                            </tr>
+   373→                          </thead>
+   374→                          <tbody>
+   375→                            {csvRows.slice(0, 8).map((r, i) => (
+   376→                              <tr key={i} className="border-t border-line">
+   377→                                <td className="max-w-[120px] truncate px-2 py-1.5">{r.name}</td>
+   378→                                <td className="px-2 py-1.5">{r.category}</td>
+   379→                                <td className="px-2 py-1.5 font-mono">{r.serialNumber || '-'}</td>
+   380→                              </tr>
+   381→                            ))}
+   382→                          </tbody>
+   383→                        </table>
+   384→                      </div>
+   385→                      <p className="border-t border-line px-2 py-1.5 text-xs text-ink-soft">
+   386→                        {csvRows.length} row{csvRows.length === 1 ? '' : 's'} parsed
+   387→                        {csvRows.length > 8 ? ' (showing first 8)' : ''}
+   388→                      </p>
+   389→                    </div>
+   390→                  ) : null}
+   391→                  {importResult ? (
+   392→                    <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+   393→                      Imported {importResult.imported}, skipped {importResult.skipped}.
+   394→                    </p>
+   395→                  ) : null}
+   396→                  <Button className="h-11" disabled={csvRows.length === 0 || importBusy} onClick={runImport}>
+   397→                    {importBusy ? 'Importing...' : `Import ${csvRows.length || ''} item${csvRows.length === 1 ? '' : 's'}`}
+   398→                  </Button>
+   399→                </CardContent>
+   400→              </Card>
+   401→            </RevealSide>
+   402→
+   403→            <RevealSide direction="right" delay={0.08}>
+   404→              <Card>
+   405→                <CardHeader>
+   406→                  <CardTitle className="flex items-center gap-2 text-base">
+   407→                    <CalendarPlus className="size-4" aria-hidden /> Calendar export
+   408→                  </CardTitle>
+   409→                </CardHeader>
+   410→                <CardContent className="space-y-3">
+   411→                  <p className="text-sm text-ink-soft">
+   412→                    Exports every maintenance-due and warranty-expiry date as calendar events (.ics). Works with
+   413→                    Google Calendar, Outlook and Apple Calendar.
+   414→                  </p>
+   415→                  <Button variant="outline" className="h-11" onClick={exportCalendar} disabled={loading}>
+   416→                    Download .ics
+   417→                  </Button>
+   418→                </CardContent>
+   419→              </Card>
+   420→            </RevealSide>
+   421→          </div>
+   422→        </>
+   423→      )}
+   424→    </div>
+   425→  )
+   426→}
+   427→
+   428→/* ------------------------------------------------------------------ */
+   429→/* API keys                                                            */
+   430→/* ------------------------------------------------------------------ */
+   431→
+   432→function ApiKeysSection({ keys, onChanged }: { keys: ApiKeysPayload['keys']; onChanged: () => void }) {
+   433→  const [createOpen, setCreateOpen] = useState(false)
+   434→  const [name, setName] = useState('')
+   435→  const [scopes, setScopes] = useState<string[]>(['qr:read'])
+   436→  const [expiry, setExpiry] = useState('90')
+   437→  const [busy, setBusy] = useState(false)
+   438→  const [secret, setSecret] = useState<string | null>(null)
+   439→  const [copied, setCopied] = useState(false)
+   440→  const [deleteTarget, setDeleteTarget] = useState<ApiKeysPayload['keys'][number] | null>(null)
+   441→
+   442→  const create = async () => {
+   443→    if (name.trim().length < 2) {
+   444→      toast.error('Key name needs at least 2 characters')
+   445→      return
+   446→    }
+   447→    if (scopes.length === 0) {
+   448→      toast.error('Pick at least one scope')
+   449→      return
+   450→    }
+   451→    setBusy(true)
+   452→    try {
+   453→      const res = await apiPost<{ secret: string }>('/api/api-keys', {
+   454→        name: name.trim(),
+   455→        scopes,
+   456→        expiresInDays: Number(expiry),
+   457→      })
+   458→      setCreateOpen(false)
+   459→      setSecret(res.secret)
+   460→      setCopied(false)
+   461→      setName('')
+   462→      setScopes(['qr:read'])
+   463→      onChanged()
+   464→    } catch (e) {
+   465→      showErr(e)
+   466→    } finally {
+   467→      setBusy(false)
+   468→    }
+   469→  }
+   470→
+   471→  return (
+   472→    <div className="space-y-3 pt-1">
+   473→      <div className="flex justify-end">
+   474→        <Button variant="outline" className="h-11" onClick={() => setCreateOpen(true)}>
+   475→          <KeyRound className="size-4" aria-hidden /> Create key
+   476→        </Button>
+   477→      </div>
+   478→      {keys.length === 0 ? (
+   479→        <p className="text-sm text-ink-soft">No API keys. Create one to integrate QRSafe with your own systems.</p>
+   480→      ) : (
+   481→        <ul className="divide-y divide-line">
+   482→          {keys.map((k) => (
+   483→            <li key={k.id} className="flex flex-wrap items-center gap-2 py-2.5">
+   484→              <div className="min-w-0 flex-1">
+   485→                <p className="text-sm font-medium text-ink">
+   486→                  {k.name} <span className="font-mono text-xs text-ink-soft">{k.prefix}...</span>
+   487→                </p>
+   488→                <p className="text-xs text-ink-soft">
+   489→                  Expires {fmtDate(k.expiresAt)} · last used {k.lastUsedAt ? fmtDate(k.lastUsedAt) : 'never'}
+   490→                </p>
+   491→              </div>
+   492→              {k.scopes.map((s) => (
+   493→                <Chip key={s} tone="neutral">
+   494→                  {s}
+   495→                </Chip>
+   496→              ))}
+   497→              {k.revokedAt ? (
+   498→                <Chip tone="danger">Revoked</Chip>
+   499→              ) : (
+   500→                <Button variant="outline" className="h-11 text-xs" onClick={() => setDeleteTarget(k)}>
+   501→                  Revoke
+   502→                </Button>
+   503→              )}
+   504→            </li>
+   505→          ))}
+   506→        </ul>
+   507→      )}
+   508→
+   509→      {/* Create dialog */}
+   510→      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+   511→        <DialogContent className="rounded-2xl sm:max-w-md">
+   512→          <DialogHeader>
+   513→            <DialogTitle className="font-display">Create API key</DialogTitle>
+   514→            <DialogDescription>Scope it tightly - you can always create more.</DialogDescription>
+   515→          </DialogHeader>
+   516→          <div className="space-y-4">
+   517→            <div className="space-y-1.5">
+   518→              <label htmlFor="key-name" className="text-sm font-medium text-ink">Name</label>
+   519→              <Input id="key-name" value={name} onChange={(e) => setName(e.target.value)} className="h-11" maxLength={60} />
+   520→            </div>
+   521→            <div>
+   522→              <p className="mb-2 text-sm font-medium text-ink">Scopes</p>
+   523→              <div className="flex flex-wrap gap-x-4 gap-y-2">
+   524→                {KEY_SCOPES.map((s) => (
+   525→                  <label key={s} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+   526→                    <Checkbox
+   527→                      checked={scopes.includes(s)}
+   528→                      onCheckedChange={(v) => setScopes((prev) => (v === true ? [...prev, s] : prev.filter((x) => x !== s)))}
+   529→                    />
+   530→                    <span className="font-mono text-xs">{s}</span>
+   531→                  </label>
+   532→                ))}
+   533→              </div>
+   534→            </div>
+   535→            <div className="space-y-1.5">
+   536→              <label className="text-sm font-medium text-ink">Expires in</label>
+   537→              <Select value={expiry} onValueChange={setExpiry}>
+   538→                <SelectTrigger aria-label="Key expiry" className="h-11 w-full">
+   539→                  <SelectValue />
+   540→                </SelectTrigger>
+   541→                <SelectContent>
+   542→                  <SelectItem value="30">30 days</SelectItem>
+   543→                  <SelectItem value="90">90 days</SelectItem>
+   544→                  <SelectItem value="365">1 year</SelectItem>
+   545→                </SelectContent>
+   546→              </Select>
+   547→            </div>
+   548→          </div>
+   549→          <DialogFooter>
+   550→            <Button variant="outline" className="h-11" onClick={() => setCreateOpen(false)} disabled={busy}>
+   551→              Cancel
+   552→            </Button>
+   553→            <Button className="h-11" onClick={create} disabled={busy}>
+   554→              {busy ? 'Creating...' : 'Create key'}
+   555→            </Button>
+   556→          </DialogFooter>
+   557→        </DialogContent>
+   558→      </Dialog>
+   559→
+   560→      {/* Secret shown once */}
+   561→      <Dialog open={!!secret} onOpenChange={(v) => !v && setSecret(null)}>
+   562→        <DialogContent className="rounded-2xl sm:max-w-md">
+   563→          <DialogHeader>
+   564→            <DialogTitle className="font-display">Your API key secret</DialogTitle>
+   565→            <DialogDescription>
+   566→              Shown only this once. It is stored hashed - copy it now or it is gone forever.
+   567→            </DialogDescription>
+   568→          </DialogHeader>
+   569→          <div className="flex items-center gap-2">
+   570→            <Input readOnly value={secret ?? ''} className="h-11 font-mono text-xs" aria-label="API key secret" />
+   571→            <Button
+   572→              variant="outline"
+   573→              size="icon"
+   574→              className="h-11 w-11 shrink-0"
+   575→              aria-label="Copy secret"
+   576→              onClick={async () => {
+   577→                try {
+   578→                  await navigator.clipboard.writeText(secret ?? '')
+   579→                  setCopied(true)
+   580→                  toast.success('Secret copied')
+   581→                } catch {
+   582→                  toast.error('Copy failed')
+   583→                }
+   584→              }}
+   585→            >
+   586→              {copied ? <Check className="size-4 text-emerald-600" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+   587→            </Button>
+   588→          </div>
+   589→          <DialogFooter>
+   590→            <Button className="h-11" onClick={() => setSecret(null)}>
+   591→              I saved it
+   592→            </Button>
+   593→          </DialogFooter>
+   594→        </DialogContent>
+   595→      </Dialog>
+   596→
+   597→      {/* Revoke confirm */}
+   598→      <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>
+   599→        <AlertDialogContent className="rounded-2xl">
+   600→          <AlertDialogHeader>
+   601→            <AlertDialogTitle>Revoke "{deleteTarget?.name}"?</AlertDialogTitle>
+   602→            <AlertDialogDescription>
+   603→              Anything using this key stops working immediately. There is no pause for API keys - create a new one if needed.
+   604→            </AlertDialogDescription>
+   605→          </AlertDialogHeader>
+   606→          <AlertDialogFooter>
+   607→            <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
+   608→            <AlertDialogAction
+   609→              className="h-11 bg-red-600 text-white hover:bg-red-700"
+   610→              onClick={async (e) => {
+   611→                e.preventDefault()
+   612→                if (!deleteTarget) return
+   613→                try {
+   614→                  await apiDelete(`/api/api-keys?id=${deleteTarget.id}`)
+   615→                  toast.success('Key revoked')
+   616→                  setDeleteTarget(null)
+   617→                  onChanged()
+   618→                } catch (err) {
+   619→                  showErr(err)
+   620→                }
+   621→              }}
+   622→            >
+   623→              Revoke key
+   624→            </AlertDialogAction>
+   625→          </AlertDialogFooter>
+   626→        </AlertDialogContent>
+   627→      </AlertDialog>
+   628→    </div>
+   629→  )
+   630→}
+   631→
+   632→/* ------------------------------------------------------------------ */
+   633→/* Webhooks                                                            */
+   634→/* ------------------------------------------------------------------ */
+   635→
+   636→function WebhooksSection({ hooks, onChanged }: { hooks: WebhooksPayload['hooks']; onChanged: () => void }) {
+   637→  const [createOpen, setCreateOpen] = useState(false)
+   638→  const [url, setUrl] = useState('')
+   639→  const [events, setEvents] = useState<string[]>(['qr.activated'])
+   640→  const [busy, setBusy] = useState(false)
+   641→  const [signingSecret, setSigningSecret] = useState<string | null>(null)
+   642→  const [copied, setCopied] = useState(false)
+   643→  const [deleteTarget, setDeleteTarget] = useState<WebhooksPayload['hooks'][number] | null>(null)
+   644→
+   645→  const create = async () => {
+   646→    if (!url.trim().startsWith('https://')) {
+   647→      toast.error('Only https endpoints are allowed')
+   648→      return
+   649→    }
+   650→    if (events.length === 0) {
+   651→      toast.error('Subscribe to at least one event')
+   652→      return
+   653→    }
+   654→    setBusy(true)
+   655→    try {
+   656→      const res = await apiPost<{ signingSecret: string }>('/api/webhooks', { url: url.trim(), events })
+   657→      setCreateOpen(false)
+   658→      setSigningSecret(res.signingSecret)
+   659→      setCopied(false)
+   660→      setUrl('')
+   661→      onChanged()
+   662→    } catch (e) {
+   663→      showErr(e)
+   664→    } finally {
+   665→      setBusy(false)
+   666→    }
+   667→  }
+   668→
+   669→  return (
+   670→    <div className="space-y-3 pt-1">
+   671→      <div className="flex justify-end">
+   672→        <Button variant="outline" className="h-11" onClick={() => setCreateOpen(true)}>
+   673→          <Webhook className="size-4" aria-hidden /> Add endpoint
+   674→        </Button>
+   675→      </div>
+   676→      {hooks.length === 0 ? (
+   677→        <p className="text-sm text-ink-soft">No webhook endpoints. Get notified at your own URL when things happen.</p>
+   678→      ) : (
+   679→        <ul className="divide-y divide-line">
+   680→          {hooks.map((h) => (
+   681→            <li key={h.id} className="flex flex-wrap items-center gap-2 py-2.5">
+   682→              <div className="min-w-0 flex-1">
+   683→                <p className="truncate font-mono text-xs text-ink">{h.url}</p>
+   684→                <div className="mt-1 flex flex-wrap gap-1">
+   685→                  {h.events.map((e) => (
+   686→                    <Chip key={e} tone="neutral">
+   687→                      {e}
+   688→                    </Chip>
+   689→                  ))}
+   690→                </div>
+   691→              </div>
+   692→              <div className="flex items-center gap-2">
+   693→                <span className="text-xs text-ink-soft">{h.active ? 'Active' : 'Paused'}</span>
+   694→                <Switch
+   695→                  checked={h.active}
+   696→                  onCheckedChange={async (v) => {
+   697→                    try {
+   698→                      await apiPatch('/api/webhooks', { id: h.id, active: v })
+   699→                      onChanged()
+   700→                    } catch (e) {
+   701→                      showErr(e)
+   702→                    }
+   703→                  }}
+   704→                  aria-label={`Toggle webhook ${h.url}`}
+   705→                />
+   706→                <Button variant="ghost" className="h-11 text-xs text-red-600" onClick={() => setDeleteTarget(h)}>
+   707→                  Delete
+   708→                </Button>
+   709→              </div>
+   710→            </li>
+   711→          ))}
+   712→        </ul>
+   713→      )}
+   714→
+   715→      {/* Create dialog */}
+   716→      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+   717→        <DialogContent className="rounded-2xl sm:max-w-md">
+   718→          <DialogHeader>
+   719→            <DialogTitle className="font-display">Add webhook endpoint</DialogTitle>
+   720→            <DialogDescription>Only https URLs. You will get a signing secret to verify payloads.</DialogDescription>
+   721→          </DialogHeader>
+   722→          <div className="space-y-4">
+   723→            <div className="space-y-1.5">
+   724→              <label htmlFor="hook-url" className="text-sm font-medium text-ink">Endpoint URL</label>
+   725→              <Input
+   726→                id="hook-url"
+   727→                value={url}
+   728→                onChange={(e) => setUrl(e.target.value)}
+   729→                className="h-11 font-mono text-xs"
+   730→                placeholder="https://example.com/hooks/qrsafe"
+   731→              />
+   732→            </div>
+   733→            <div>
+   734→              <p className="mb-2 text-sm font-medium text-ink">Events</p>
+   735→              <div className="grid grid-cols-2 gap-x-4">
+   736→                {WEBHOOK_EVENTS.map((e) => (
+   737→                  <label key={e} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+   738→                    <Checkbox
+   739→                      checked={events.includes(e)}
+   740→                      onCheckedChange={(v) => setEvents((prev) => (v === true ? [...prev, e] : prev.filter((x) => x !== e)))}
+   741→                    />
+   742→                    <span className="font-mono text-xs">{e}</span>
+   743→                  </label>
+   744→                ))}
+   745→              </div>
+   746→            </div>
+   747→          </div>
+   748→          <DialogFooter>
+   749→            <Button variant="outline" className="h-11" onClick={() => setCreateOpen(false)} disabled={busy}>
+   750→              Cancel
+   751→            </Button>
+   752→            <Button className="h-11" onClick={create} disabled={busy}>
+   753→              {busy ? 'Adding...' : 'Add endpoint'}
+   754→            </Button>
+   755→          </DialogFooter>
+   756→        </DialogContent>
+   757→      </Dialog>
+   758→
+   759→      {/* Signing secret */}
+   760→      <Dialog open={!!signingSecret} onOpenChange={(v) => !v && setSigningSecret(null)}>
+   761→        <DialogContent className="rounded-2xl sm:max-w-md">
+   762→          <DialogHeader>
+   763→            <DialogTitle className="font-display">Signing secret</DialogTitle>
+   764→            <DialogDescription>Store it now - it is shown only once.</DialogDescription>
+   765→          </DialogHeader>
+   766→          <div className="flex items-center gap-2">
+   767→            <Input readOnly value={signingSecret ?? ''} className="h-11 font-mono text-xs" aria-label="Webhook signing secret" />
+   768→            <Button
+   769→              variant="outline"
+   770→              size="icon"
+   771→              className="h-11 w-11 shrink-0"
+   772→              aria-label="Copy signing secret"
+   773→              onClick={async () => {
+   774→                try {
+   775→                  await navigator.clipboard.writeText(signingSecret ?? '')
+   776→                  setCopied(true)
+   777→                  toast.success('Secret copied')
+   778→                } catch {
+   779→                  toast.error('Copy failed')
+   780→                }
+   781→              }}
+   782→            >
+   783→              {copied ? <Check className="size-4 text-emerald-600" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+   784→            </Button>
+   785→          </div>
+   786→          <DialogFooter>
+   787→            <Button className="h-11" onClick={() => setSigningSecret(null)}>
+   788→              I saved it
+   789→            </Button>
+   790→          </DialogFooter>
+   791→        </DialogContent>
+   792→      </Dialog>
+   793→
+   794→      {/* Delete confirm */}
+   795→      <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>
+   796→        <AlertDialogContent className="rounded-2xl">
+   797→          <AlertDialogHeader>
+   798→            <AlertDialogTitle>Delete this webhook?</AlertDialogTitle>
+   799→            <AlertDialogDescription>
+   800→              Deliveries to this endpoint stop immediately. The signing secret becomes useless.
+   801→            </AlertDialogDescription>
+   802→          </AlertDialogHeader>
+   803→          <AlertDialogFooter>
+   804→            <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
+   805→            <AlertDialogAction
+   806→              className="h-11 bg-red-600 text-white hover:bg-red-700"
+   807→              onClick={async (e) => {
+   808→                e.preventDefault()
+   809→                if (!deleteTarget) return
+   810→                try {
+   811→                  await apiDelete(`/api/webhooks?id=${deleteTarget.id}`)
+   812→                  toast.success('Webhook deleted')
+   813→                  setDeleteTarget(null)
+   814→                  onChanged()
+   815→                } catch (err) {
+   816→                  showErr(err)
+   817→                }
+   818→              }}
+   819→            >
+   820→              Delete webhook
+   821→            </AlertDialogAction>
+   822→          </AlertDialogFooter>
+   823→        </AlertDialogContent>
+   824→      </AlertDialog>
+   825→    </div>
+   826→  )
+   827→}
+   828→
+   829→/* ------------------------------------------------------------------ */
+   830→/* Automation                                                          */
+   831→/* ------------------------------------------------------------------ */
+   832→
+   833→function AutomationSection({ rules, onChanged }: { rules: AutomationPayload['rules']; onChanged: () => void }) {
+   834→  const [createOpen, setCreateOpen] = useState(false)
+   835→  const [name, setName] = useState('')
+   836→  const [whenEvent, setWhenEvent] = useState('ITEM_LOST')
+   837→  const [action, setAction] = useState('NOTIFY')
+   838→  const [actionArg, setActionArg] = useState('')
+   839→  const [condition, setCondition] = useState('')
+   840→  const [busy, setBusy] = useState(false)
+   841→  const [deleteTarget, setDeleteTarget] = useState<AutomationPayload['rules'][number] | null>(null)
+   842→
+   843→  const create = async () => {
+   844→    if (name.trim().length < 2) {
+   845→      toast.error('Rule name needs at least 2 characters')
+   846→      return
+   847→    }
+   848→    setBusy(true)
+   849→    try {
+   850→      await apiPost('/api/automation', {
+   851→        name: name.trim(),
+   852→        whenEvent,
+   853→        action,
+   854→        actionArg: actionArg.trim(),
+   855→        condition: condition.trim(),
+   856→      })
+   857→      toast.success('Automation rule created')
+   858→      setCreateOpen(false)
+   859→      setName('')
+   860→      setWhenEvent('ITEM_LOST')
+   861→      setAction('NOTIFY')
+   862→      setActionArg('')
+   863→      setCondition('')
+   864→      onChanged()
+   865→    } catch (e) {
+   866→      showErr(e)
+   867→    } finally {
+   868→      setBusy(false)
+   869→    }
+   870→  }
+   871→
+   872→  return (
+   873→    <div className="space-y-3 pt-1">
+   874→      <div className="flex justify-end">
+   875→        <Button variant="outline" className="h-11" onClick={() => setCreateOpen(true)}>
+   876→          <Puzzle className="size-4" aria-hidden /> New rule
+   877→        </Button>
+   878→      </div>
+   879→      {rules.length === 0 ? (
+   880→        <p className="text-sm text-ink-soft">
+   881→          No rules yet. Build simple WHEN/THEN automations - e.g. WHEN an item is lost THEN notify the family.
+   882→        </p>
+   883→      ) : (
+   884→        <ul className="divide-y divide-line">
+   885→          {rules.map((r) => (
+   886→            <li key={r.id} className="flex flex-wrap items-center gap-2 py-2.5">
+   887→              <div className="min-w-0 flex-1">
+   888→                <p className="text-sm font-medium text-ink">{r.name}</p>
+   889→                <p className="text-xs text-ink-soft">
+   890→                  WHEN {r.whenEvent.replaceAll('_', ' ')} THEN {r.action.replaceAll('_', ' ')}
+   891→                  {r.actionArg ? ` (${r.actionArg})` : ''}
+   892→                  {r.condition ? ` · if ${r.condition}` : ''}
+   893→                </p>
+   894→              </div>
+   895→              <span className="text-xs text-ink-soft">{r.active ? 'On' : 'Off'}</span>
+   896→              <Switch
+   897→                checked={r.active}
+   898→                onCheckedChange={async (v) => {
+   899→                  try {
+   900→                    await apiPatch('/api/automation', { id: r.id, active: v })
+   901→                    onChanged()
+   902→                  } catch (e) {
+   903→                    showErr(e)
+   904→                  }
+   905→                }}
+   906→                aria-label={`Toggle rule ${r.name}`}
+   907→              />
+   908→              <Button variant="ghost" className="h-11 text-xs text-red-600" onClick={() => setDeleteTarget(r)}>
+   909→                Delete
+   910→              </Button>
+   911→            </li>
+   912→          ))}
+   913→        </ul>
+   914→      )}
+   915→
+   916→      {/* Create dialog */}
+   917→      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+   918→        <DialogContent className="rounded-2xl sm:max-w-md">
+   919→          <DialogHeader>
+   920→            <DialogTitle className="font-display">New automation rule</DialogTitle>
+   921→            <DialogDescription>Simple WHEN/THEN rules. Conditions are plain text notes for now.</DialogDescription>
+   922→          </DialogHeader>
+   923→          <div className="space-y-4">
+   924→            <div className="space-y-1.5">
+   925→              <label htmlFor="rule-name" className="text-sm font-medium text-ink">Rule name</label>
+   926→              <Input id="rule-name" value={name} onChange={(e) => setName(e.target.value)} className="h-11" maxLength={60} />
+   927→            </div>
+   928→            <div className="grid gap-4 sm:grid-cols-2">
+   929→              <div className="space-y-1.5">
+   930→                <label className="text-sm font-medium text-ink">WHEN</label>
+   931→                <Select value={whenEvent} onValueChange={setWhenEvent}>
+   932→                  <SelectTrigger aria-label="Trigger event" className="h-11 w-full">
+   933→                    <SelectValue />
+   934→                  </SelectTrigger>
+   935→                  <SelectContent>
+   936→                    {AUTOMATION_EVENTS.map((e) => (
+   937→                      <SelectItem key={e} value={e}>
+   938→                        {e.replaceAll('_', ' ')}
+   939→                      </SelectItem>
+   940→                    ))}
+   941→                  </SelectContent>
+   942→                </Select>
+   943→              </div>
+   944→              <div className="space-y-1.5">
+   945→                <label className="text-sm font-medium text-ink">THEN</label>
+   946→                <Select value={action} onValueChange={setAction}>
+   947→                  <SelectTrigger aria-label="Action" className="h-11 w-full">
+   948→                    <SelectValue />
+   949→                  </SelectTrigger>
+   950→                  <SelectContent>
+   951→                    {AUTOMATION_ACTIONS.map((a) => (
+   952→                      <SelectItem key={a} value={a}>
+   953→                        {a.replaceAll('_', ' ')}
+   954→                      </SelectItem>
+   955→                    ))}
+   956→                  </SelectContent>
+   957→                </Select>
+   958→              </div>
+   959→            </div>
+   960→            <div className="space-y-1.5">
+   961→              <label htmlFor="rule-arg" className="text-sm font-medium text-ink">Action argument</label>
+   962→              <Input
+   963→                id="rule-arg"
+   964→                value={actionArg}
+   965→                onChange={(e) => setActionArg(e.target.value)}
+   966→                className="h-11"
+   967→                maxLength={300}
+   968→                placeholder="e.g. collection id, message text..."
+   969→              />
+   970→            </div>
+   971→            <div className="space-y-1.5">
+   972→              <label htmlFor="rule-cond" className="text-sm font-medium text-ink">Condition (optional)</label>
+   973→              <Input
+   974→                id="rule-cond"
+   975→                value={condition}
+   976→                onChange={(e) => setCondition(e.target.value)}
+   977→                className="h-11"
+   978→                maxLength={300}
+   979→                placeholder="e.g. category = Electronics"
+   980→              />
+   981→            </div>
+   982→          </div>
+   983→          <DialogFooter>
+   984→            <Button variant="outline" className="h-11" onClick={() => setCreateOpen(false)} disabled={busy}>
+   985→              Cancel
+   986→            </Button>
+   987→            <Button className="h-11" onClick={create} disabled={busy}>
+   988→              {busy ? 'Creating...' : 'Create rule'}
+   989→            </Button>
+   990→          </DialogFooter>
+   991→        </DialogContent>
+   992→      </Dialog>
+   993→
+   994→      {/* Delete confirm */}
+   995→      <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>
+   996→        <AlertDialogContent className="rounded-2xl">
+   997→          <AlertDialogHeader>
+   998→            <AlertDialogTitle>Delete "{deleteTarget?.name}"?</AlertDialogTitle>
+   999→            <AlertDialogDescription>This automation stops running immediately and is not recoverable.</AlertDialogDescription>
+  1000→          </AlertDialogHeader>
+  1001→          <AlertDialogFooter>
+  1002→            <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
+  1003→            <AlertDialogAction
+  1004→              className="h-11 bg-red-600 text-white hover:bg-red-700"
+  1005→              onClick={async (e) => {
+  1006→                e.preventDefault()
+  1007→                if (!deleteTarget) return
+  1008→                try {
+  1009→                  await apiDelete(`/api/automation?id=${deleteTarget.id}`)
+  1010→                  toast.success('Rule deleted')
+  1011→                  setDeleteTarget(null)
+  1012→                  onChanged()
+  1013→                } catch (err) {
+  1014→                  showErr(err)
+  1015→                }
+  1016→              }}
+  1017→            >
+  1018→              Delete rule
+  1019→            </AlertDialogAction>
+  1020→          </AlertDialogFooter>
+  1021→        </AlertDialogContent>
+  1022→      </AlertDialog>
+  1023→    </div>
+  1024→  )
+  1025→}
+  1026→

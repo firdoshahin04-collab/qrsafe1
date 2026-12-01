@@ -112,7 +112,7 @@ export default function SupportView() {
   return (
     <div>
       <PageHeader title="Support" description="Real humans, reasonable hours. Tickets usually answered within a day.">
-        <Button className="h-11" onClick={() => setNewOpen(true)}>
+        <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setNewOpen(true)}>
           <Plus className="size-4" aria-hidden /> New ticket
         </Button>
       </PageHeader>
@@ -127,7 +127,7 @@ export default function SupportView() {
           title="No support tickets"
           description="Anything not working as expected? Open a ticket and we will jump on it."
           action={
-            <Button className="h-11" onClick={() => setNewOpen(true)}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setNewOpen(true)}>
               <Plus className="size-4" aria-hidden /> Open a ticket
             </Button>
           }
@@ -207,7 +207,7 @@ export default function SupportView() {
                         className="h-11"
                         maxLength={2000}
                       />
-                      <Button className="h-11 shrink-0" onClick={sendReply} disabled={busy || !reply.trim()}>
+                      <Button className="liquid-btn liquid-btn-primary h-11 shrink-0" onClick={sendReply} disabled={busy || !reply.trim()}>
                         <Send className="size-4" aria-hidden /> Send
                       </Button>
                     </div>
@@ -267,10 +267,10 @@ export default function SupportView() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="h-11" onClick={() => setNewOpen(false)} disabled={busy}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setNewOpen(false)} disabled={busy}>
               Cancel
             </Button>
-            <Button className="h-11" onClick={createTicket} disabled={busy}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={createTicket} disabled={busy}>
               {busy ? 'Creating...' : 'Create ticket'}
             </Button>
           </DialogFooter>

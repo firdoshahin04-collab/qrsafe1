@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
-import { Reveal } from '@/components/shared/reveal'
+import { Reveal, Stagger, StaggerItem } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -166,7 +166,7 @@ export default function StaffView() {
         description="Administrator accounts, roles and live sessions."
         actions={
           isSuperAdmin ? (
-            <Button className="h-9" onClick={() => setAddOpen(true)}>
+            <Button className="liquid-btn liquid-btn-primary h-9" onClick={() => setAddOpen(true)}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden /> Add staff
             </Button>
           ) : null
@@ -187,7 +187,7 @@ export default function StaffView() {
         <EmptyState title="No staff accounts" description="Administrator accounts will appear here." />
       ) : (
         <Reveal delay={0.1} y={18}>
-        <div className="overflow-hidden rounded-xl border border-line bg-card">
+        <div className="liquid-glass overflow-hidden rounded-xl">
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -341,23 +341,25 @@ export default function StaffView() {
               <ChevronDown className={cn('h-4 w-4 text-ink-soft transition-transform', matrixOpen && 'rotate-180')} aria-hidden />
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <div className="grid gap-3 border-t border-line px-4 py-4 md:grid-cols-2">
+              <Stagger className="grid gap-3 border-t border-line px-4 py-4 md:grid-cols-2" step={0.05}>
                 {Object.entries(data.rolePermissions).map(([role, perms]) => (
-                  <div key={role} className="rounded-lg border border-line/70 bg-muted/30 p-3.5">
-                    <p className="text-[13px] font-semibold text-ink">{ROLE_LABEL_FALLBACK[role] ?? role}</p>
-                    <p className="mt-0.5 text-[11px] text-ink-soft">
-                      {perms.length} permission{perms.length === 1 ? '' : 's'} - enforced on every API call
-                    </p>
-                    <ul className="mt-2 flex flex-wrap gap-1.5">
-                      {perms.map((p) => (
-                        <li key={p} className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-ink-soft">
-                          {p}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <StaggerItem key={role}>
+                    <div className="h-full rounded-lg border border-line/70 bg-muted/30 p-3.5">
+                      <p className="text-[13px] font-semibold text-ink">{ROLE_LABEL_FALLBACK[role] ?? role}</p>
+                      <p className="mt-0.5 text-[11px] text-ink-soft">
+                        {perms.length} permission{perms.length === 1 ? '' : 's'} - enforced on every API call
+                      </p>
+                      <ul className="mt-2 flex flex-wrap gap-1.5">
+                        {perms.map((p) => (
+                          <li key={p} className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-ink-soft">
+                            {p}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </StaggerItem>
                 ))}
-              </div>
+              </Stagger>
             </CollapsibleContent>
           </div>
         </Collapsible>
@@ -422,10 +424,10 @@ export default function StaffView() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={addBusy} onClick={() => setAddOpen(false)}>
+            <Button variant="outline" disabled={addBusy} className="liquid-btn liquid-btn-ghost" onClick={() => setAddOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={addStaff} disabled={addBusy}>
+            <Button className="liquid-btn liquid-btn-primary" onClick={addStaff} disabled={addBusy}>
               {addBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null} Create account
             </Button>
           </DialogFooter>
@@ -452,10 +454,10 @@ export default function StaffView() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEmailTarget(null)}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost" onClick={() => setEmailTarget(null)}>
               Cancel
             </Button>
-            <Button onClick={changeEmailSubmit} disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())}>
+            <Button className="liquid-btn liquid-btn-primary" onClick={changeEmailSubmit} disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())}>
               Change email
             </Button>
           </DialogFooter>
@@ -481,10 +483,10 @@ export default function StaffView() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setResetTarget(null)}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost" onClick={() => setResetTarget(null)}>
               Cancel
             </Button>
-            <Button onClick={resetPasswordSubmit} disabled={resetPassword.length < 12}>
+            <Button className="liquid-btn liquid-btn-primary" onClick={resetPasswordSubmit} disabled={resetPassword.length < 12}>
               Reset password
             </Button>
           </DialogFooter>

@@ -198,12 +198,12 @@ export default function CaseDetailView({ caseId, nav }: { caseId: string; nav: D
                 ))}
               </SelectContent>
             </Select>
-            <Button className="h-11" disabled={busy || statusChoice === kase.status} onClick={() => changeStatus(statusChoice)}>
+            <Button className="liquid-btn liquid-btn-primary h-11" disabled={busy || statusChoice === kase.status} onClick={() => changeStatus(statusChoice)}>
               Apply status
             </Button>
             <Button
               variant="outline"
-              className="h-11"
+              className="liquid-btn liquid-btn-ghost h-11"
               disabled={busy || kase.status === 'RECOVERED'}
               onClick={() => changeStatus('RECOVERED')}
             >
@@ -254,7 +254,7 @@ export default function CaseDetailView({ caseId, nav }: { caseId: string; nav: D
                   className="h-11"
                   maxLength={1000}
                 />
-                <Button className="h-11 shrink-0" onClick={sendReply} disabled={busy || !reply.trim()}>
+                <Button className="liquid-btn liquid-btn-primary h-11 shrink-0" onClick={sendReply} disabled={busy || !reply.trim()}>
                   <Send className="size-4" aria-hidden /> Send
                 </Button>
               </div>
@@ -376,7 +376,7 @@ function HandoverCard({
             <p className="text-xs text-emerald-700">
               Expires in {hoursLeft}h {minsLeft}m · {handover.attempts}/5 attempts used
             </p>
-            <Button variant="outline" className="mt-2 h-11 w-full" disabled={busy} onClick={generate}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost mt-2 h-11 w-full" disabled={busy} onClick={generate}>
               Generate a new code
             </Button>
           </div>
@@ -385,7 +385,7 @@ function HandoverCard({
             <p className="font-medium text-orange-800">
               {handover.usedAt ? 'Code already used' : 'Code expired or attempt limit reached'}
             </p>
-            <Button variant="outline" className="mt-2 h-11 w-full" disabled={busy} onClick={generate}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost mt-2 h-11 w-full" disabled={busy} onClick={generate}>
               Generate new code
             </Button>
           </div>
@@ -394,7 +394,7 @@ function HandoverCard({
             <p className="text-ink-soft">
               Generate a single-use code when meeting the finder. They read it back - you confirm the handover.
             </p>
-            <Button className="h-11 w-full" disabled={busy} onClick={generate}>
+            <Button className="liquid-btn liquid-btn-primary h-11 w-full" disabled={busy} onClick={generate}>
               <ShieldQuestion className="size-4" aria-hidden /> Generate handover code
             </Button>
           </>
@@ -411,7 +411,7 @@ function HandoverCard({
               className="h-11 font-mono"
               maxLength={10}
             />
-            <Button variant="outline" className="h-11 shrink-0" disabled={busy || !verifyInput.trim()} onClick={verify}>
+            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11 shrink-0" disabled={busy || !verifyInput.trim()} onClick={verify}>
               Verify
             </Button>
           </div>
@@ -450,7 +450,7 @@ function HandoverCard({
             </Button>
           </div>
           <DialogFooter>
-            <Button className="h-11" onClick={() => setCodeDialogOpen(false)}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setCodeDialogOpen(false)}>
               Done
             </Button>
           </DialogFooter>

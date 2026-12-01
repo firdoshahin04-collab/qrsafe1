@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Chip, CASE_STATUS_LABEL, CASE_STATUS_TONE, ErrorPanel, ListSkeleton, PageHeader, timeAgo } from '../ui'
 import { Reveal3D } from '@/components/shared/reveal'
+import { Counter } from '@/components/shared/scroll-3d'
 import type { DashboardNav } from '../types'
 import { ArrowRight } from 'lucide-react'
 
@@ -64,10 +65,10 @@ export default function RecoveryView({ nav }: { nav: DashboardNav }) {
         <ErrorPanel message={error} onRetry={refresh} />
       ) : (
         <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <MetricCard label="Open" value={data?.counts.openCases ?? 0} loading={loading} tone="warn" />
-          <MetricCard label="Recovered" value={data?.counts.recovered ?? 0} loading={loading} tone="good" />
-          <MetricCard label="Lost items" value={data?.counts.lost ?? 0} loading={loading} />
-          <MetricCard label="New reports" value={data?.counts.newReports ?? 0} loading={loading} />
+          <MetricCard label="Open" value={<Counter value={data?.counts.openCases ?? 0} />} loading={loading} tone="warn" />
+          <MetricCard label="Recovered" value={<Counter value={data?.counts.recovered ?? 0} />} loading={loading} tone="good" />
+          <MetricCard label="Lost items" value={<Counter value={data?.counts.lost ?? 0} />} loading={loading} />
+          <MetricCard label="New reports" value={<Counter value={data?.counts.newReports ?? 0} />} loading={loading} />
         </div>
       )}
 

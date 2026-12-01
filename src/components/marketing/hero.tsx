@@ -37,18 +37,15 @@ export default function Hero() {
   const openAuth = useAppStore((s) => s.openAuth)
   const openDashboard = useAppStore((s) => s.openDashboard)
 
-  // Cinematic scroll exit: the whole hero lifts UP and away with the page
-  // (never drifts down over the content below), fading fast enough that the
-  // next section's text is always fully readable.
+  // The hero scrolls away NATURALLY with the page (owner requirement): no
+  // scroll-linked fade/blur/pin layer. Scroll-linked blur+opacity created a
+  // giant blurry void on tall mobile viewports and ghosted text over the
+  // section below. Only the 3D scene keeps a subtle depth drift.
   const sectionRef = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start start', 'end start'],
   })
-  const exitY = useTransform(scrollYProgress, [0, 1], [0, -110])
-  const exitScale = useTransform(scrollYProgress, [0, 1], [1, 0.94])
-  const exitOpacity = useTransform(scrollYProgress, [0, 0.38], [1, 0])
-  const exitBlur = useTransform(scrollYProgress, [0, 0.45], ['blur(0px)', 'blur(10px)'])
   const sceneY = useTransform(scrollYProgress, [0, 1], [0, -70])
 
   const enter = (delay: number) => ({
@@ -60,9 +57,9 @@ export default function Hero() {
   const word = (i: number) => ({
     initial: reduce
       ? (false as const)
-      : ({ opacity: 0, y: '0.7em', rotateX: -55, filter: 'blur(6px)' } as const),
-    animate: { opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' },
-    transition: { duration: 0.6, delay: reduce ? 0 : 0.12 + i * 0.06, ease: EASE_OUT },
+      : ({ opacity: 0, y: '0.7em', rotateX: -40 } as const),
+    animate: { opacity: 1, y: 0, rotateX: 0 },
+    transition: { duration: 0.5, delay: reduce ? 0 : 0.12 + i * 0.06, ease: EASE_OUT },
   })
 
   return (
@@ -78,10 +75,7 @@ export default function Hero() {
         className="pointer-events-none absolute inset-x-0 bottom-0 h-64 opacity-80 bg-[linear-gradient(to_right,rgba(20,217,194,0.09)_1px,transparent_1px),linear-gradient(to_bottom,rgba(20,217,194,0.09)_1px,transparent_1px)] bg-[size:44px_44px] [transform:perspective(700px)_rotateX(62deg)] [transform-origin:center_top] [mask-image:radial-gradient(ellipse_at_center,black_25%,transparent_72%)]"
       />
 
-      <motion.div
-        style={reduce ? undefined : { y: exitY, scale: exitScale, opacity: exitOpacity, filter: exitBlur }}
-        className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-20 pt-10 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-6 lg:px-8 lg:pb-28 lg:pt-14"
-      >
+      <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-20 pt-10 sm:px-6 lg:grid-cols-2 lg:items-center lg:gap-6 lg:px-8 lg:pb-28 lg:pt-14">
         <div className="relative min-w-0">
           <div className="relative min-w-0">
             <motion.div {...enter(0)}>
@@ -102,19 +96,19 @@ export default function Hero() {
             >
               <span className="block">
                 {['Everything', 'connected.'].map((w, i) => (
-                  <motion.span key={w} {...word(i)} className="mr-[0.26em] inline-block will-change-transform">
+                  <motion.span key={w} {...word(i)} className="mr-[0.26em] inline-block">
                     {w}
                   </motion.span>
                 ))}
               </span>
               <span className="block">
-                <motion.span {...word(2)} className="mr-[0.26em] inline-block will-change-transform">
+                <motion.span {...word(2)} className="mr-[0.26em] inline-block">
                   Your
                 </motion.span>
-                <motion.span {...word(3)} className="text-aurora mr-[0.26em] inline-block will-change-transform">
+                <motion.span {...word(3)} className="text-aurora mr-[0.26em] inline-block">
                   privacy
                 </motion.span>
-                <motion.span {...word(4)} className="text-aurora inline-block will-change-transform">
+                <motion.span {...word(4)} className="text-aurora inline-block">
                   protected.
                 </motion.span>
               </span>
@@ -242,8 +236,10 @@ export default function Hero() {
                 className="absolute left-1/2 top-1/2 -z-20 size-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet/10 blur-[110px]"
               />
               {/* Real WebGL stage: three.js holographic QR slab, orbit rings,
-                  glass shards and particles behind the device mockup. */}
-              <WebGlScene className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 sm:h-[40rem] sm:w-[40rem]" />
+                  glass shards and particles behind the device mockup. On
+                  phones it is smaller + dimmed so the REAL paper QR stays
+                  the crisp hero element (no giant glitchy QR behind it). */}
+              <WebGlScene className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[24rem] w-[24rem] -translate-x-1/2 -translate-y-1/2 opacity-40 sm:h-[40rem] sm:w-[40rem] sm:opacity-100" />
 
               {/* Floating holographic status chips */}
               <Float3D
@@ -284,7 +280,7 @@ export default function Hero() {
             </motion.div>
           </motion.div>
         </ScrollZoom>
-      </motion.div>
+      </div>
 
       {/* 3D-tilted trust marquee along the hero base */}
       <motion.div

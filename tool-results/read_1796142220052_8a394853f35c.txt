@@ -1,0 +1,1176 @@
+     1→@import "tailwindcss";
+     2→@import "tw-animate-css";
+     3→
+     4→@custom-variant dark (&:is(.dark *));
+     5→
+     6→@theme inline {
+     7→  --color-background: var(--background);
+     8→  --color-foreground: var(--foreground);
+     9→  --font-sans: var(--font-geist-sans);
+    10→  --font-mono: var(--font-geist-mono);
+    11→  --color-sidebar-ring: var(--sidebar-ring);
+    12→  --color-sidebar-border: var(--sidebar-border);
+    13→  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    14→  --color-sidebar-accent: var(--sidebar-accent);
+    15→  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    16→  --color-sidebar-primary: var(--sidebar-primary);
+    17→  --color-sidebar-foreground: var(--sidebar-foreground);
+    18→  --color-sidebar: var(--sidebar);
+    19→  --color-chart-5: var(--chart-5);
+    20→  --color-chart-4: var(--chart-4);
+    21→  --color-chart-3: var(--chart-3);
+    22→  --color-chart-2: var(--chart-2);
+    23→  --color-chart-1: var(--chart-1);
+    24→  --color-ring: var(--ring);
+    25→  --color-input: var(--input);
+    26→  --color-border: var(--border);
+    27→  --color-destructive: var(--destructive);
+    28→  --color-accent-foreground: var(--accent-foreground);
+    29→  --color-accent: var(--accent);
+    30→  --color-muted-foreground: var(--muted-foreground);
+    31→  --color-muted: var(--muted);
+    32→  --color-secondary-foreground: var(--secondary-foreground);
+    33→  --color-secondary: var(--secondary);
+    34→  --color-primary-foreground: var(--primary-foreground);
+    35→  --color-primary: var(--primary);
+    36→  --color-popover-foreground: var(--popover-foreground);
+    37→  --color-popover: var(--popover);
+    38→  --color-card-foreground: var(--card-foreground);
+    39→  --color-card: var(--card);
+    40→  --radius-sm: calc(var(--radius) - 4px);
+    41→  --radius-md: calc(var(--radius) - 2px);
+    42→  --radius-lg: var(--radius);
+    43→  --radius-xl: calc(var(--radius) + 4px);
+    44→  /* Marketing theme tokens - flipped by html.fx-mode (night) */
+    45→  --color-mkt: var(--mkt-fg);
+    46→  --color-mktsoft: var(--mkt-fg-soft);
+    47→  --color-mktline: var(--mkt-line);
+    48→  /* Brand palette (Intelligent Minimalism + vibrant accents) */
+    49→  --color-brand: #12b8a6;
+    50→  --color-brand-strong: #0e9c8c;
+    51→  --color-cyan: #45cbe8;
+    52→  --color-mint: #ddf7f0;
+    53→  --color-ink: #101b2b;
+    54→  --color-ink-soft: #647185;
+    55→  --color-night: #0d1421;
+    56→  --color-night-surface: #172235;
+    57→  --color-line: #e3e8ea;
+    58→  --color-warn: #f5a623;
+    59→  --color-danger-soft: #e65b65;
+    60→  --color-good: #1fae82;
+    61→  --color-violet: #7c5cff;
+    62→  --color-coral: #ff7a59;
+    63→  --color-gold: #ffc24b;
+    64→  --color-royal: #2f6bff;
+    65→}
+    66→
+    67→:root {
+    68→  --radius: 0.75rem;
+    69→  /* Marketing theme tokens - white clean (default) */
+    70→  --mkt-fg: #101b2b;
+    71→  --mkt-fg-soft: #647185;
+    72→  --mkt-line: rgba(13, 22, 38, 0.12);
+    73→  --mkt-surface: rgba(13, 22, 38, 0.045);
+    74→  --mkt-surface-strong: rgba(13, 22, 38, 0.08);
+    75→  /* QRSafe Intelligent Minimalism - warm premium light theme */
+    76→  --background: #f7f8f6;
+    77→  --foreground: #101b2b;
+    78→  --card: #ffffff;
+    79→  --card-foreground: #101b2b;
+    80→  --popover: #ffffff;
+    81→  --popover-foreground: #101b2b;
+    82→  --primary: #12b8a6;
+    83→  --primary-foreground: #ffffff;
+    84→  --secondary: #eef2f1;
+    85→  --secondary-foreground: #101b2b;
+    86→  --muted: #eef2f1;
+    87→  --muted-foreground: #647185;
+    88→  --accent: #ddf7f0;
+    89→  --accent-foreground: #0b4f47;
+    90→  --destructive: #e65b65;
+    91→  --border: #e3e8ea;
+    92→  --input: #dfe6e8;
+    93→  --ring: #12b8a6;
+    94→  --chart-1: #12b8a6;
+    95→  --chart-2: #45cbe8;
+    96→  --chart-3: #101b2b;
+    97→  --chart-4: #f5a623;
+    98→  --chart-5: #1fae82;
+    99→  --sidebar: #ffffff;
+   100→  --sidebar-foreground: #101b2b;
+   101→  --sidebar-primary: #12b8a6;
+   102→  --sidebar-primary-foreground: #ffffff;
+   103→  --sidebar-accent: #ddf7f0;
+   104→  --sidebar-accent-foreground: #0b4f47;
+   105→  --sidebar-border: #e3e8ea;
+   106→  --sidebar-ring: #12b8a6;
+   107→}
+   108→
+   109→.dark {
+   110→  --background: #0d1421;
+   111→  --foreground: #e9eef2;
+   112→  --card: #172235;
+   113→  --card-foreground: #e9eef2;
+   114→  --popover: #172235;
+   115→  --popover-foreground: #e9eef2;
+   116→  --primary: #12b8a6;
+   117→  --primary-foreground: #0d1421;
+   118→  --secondary: #1d2a40;
+   119→  --secondary-foreground: #e9eef2;
+   120→  --muted: #1d2a40;
+   121→  --muted-foreground: #8ba0b5;
+   122→  --accent: #1d2a40;
+   123→  --accent-foreground: #e9eef2;
+   124→  --destructive: #e65b65;
+   125→  --border: #24334b;
+   126→  --input: #24334b;
+   127→  --ring: #12b8a6;
+   128→  --chart-1: #12b8a6;
+   129→  --chart-2: #45cbe8;
+   130→  --chart-3: #e9eef2;
+   131→  --chart-4: #f5a623;
+   132→  --chart-5: #1fae82;
+   133→  --sidebar: #0d1421;
+   134→  --sidebar-foreground: #e9eef2;
+   135→  --sidebar-primary: #12b8a6;
+   136→  --sidebar-primary-foreground: #0d1421;
+   137→  --sidebar-accent: #1d2a40;
+   138→  --sidebar-accent-foreground: #e9eef2;
+   139→  --sidebar-border: #24334b;
+   140→  --sidebar-ring: #12b8a6;
+   141→}
+   142→
+   143→@layer base {
+   144→  * {
+   145→    @apply border-border outline-ring/50;
+   146→  }
+   147→  body {
+   148→    @apply bg-background text-foreground;
+   149→    font-feature-settings: "cv11", "ss01";
+   150→  }
+   151→  ::selection {
+   152→    background: rgba(18, 184, 166, 0.22);
+   153→  }
+   154→}
+   155→
+   156→/* ---------------------------------------------------------------------------
+   157→   QRSafe design-system utilities
+   158→   --------------------------------------------------------------------------- */
+   159→
+   160→.font-display {
+   161→  font-family: var(--font-geist-sans);
+   162→  letter-spacing: -0.02em;
+   163→}
+   164→
+   165→.text-gradient {
+   166→  background: linear-gradient(100deg, #101b2b 20%, #12b8a6 55%, #45cbe8 90%);
+   167→  -webkit-background-clip: text;
+   168→  background-clip: text;
+   169→  color: transparent;
+   170→}
+   171→
+   172→.text-gradient-teal {
+   173→  background: linear-gradient(100deg, #12b8a6, #45cbe8);
+   174→  -webkit-background-clip: text;
+   175→  background-clip: text;
+   176→  color: transparent;
+   177→}
+   178→
+   179→/** Vibrant animated gradient text - slowly cycles through the accent palette.
+   180→    Stays in the teal/cyan/violet range so it never muddies on light backgrounds. */
+   181→.text-aurora {
+   182→  background: linear-gradient(110deg, #0e9c8c 0%, #12b8a6 20%, #45cbe8 42%, #7c5cff 62%, #12b8a6 82%, #45cbe8 100%);
+   183→  background-size: 220% 100%;
+   184→  -webkit-background-clip: text;
+   185→  background-clip: text;
+   186→  color: transparent;
+   187→  animation: aurora-cycle 9s ease-in-out infinite;
+   188→}
+   189→@keyframes aurora-cycle {
+   190→  0%, 100% { background-position: 0% 50%; }
+   191→  50% { background-position: 100% 50%; }
+   192→}
+   193→
+   194→/** Cinematic sweep used once for hero headline words. */
+   195→.shine-text {
+   196→  background: linear-gradient(110deg, #101b2b 30%, #0e9c8c 46%, #7c5cff 52%, #45cbe8 60%, #101b2b 74%);
+   197→  background-size: 240% 100%;
+   198→  -webkit-background-clip: text;
+   199→  background-clip: text;
+   200→  color: transparent;
+   201→  animation: shine-sweep 7s ease-in-out infinite;
+   202→}
+   203→@keyframes shine-sweep {
+   204→  0%, 16% { background-position: 100% 50%; }
+   205→  46%, 100% { background-position: 0% 50%; }
+   206→}
+   207→
+   208→/** Subtle single-hue wash for feature sections - restrained teal only. */
+   209→.aurora-mesh {
+   210→  background:
+   211→    radial-gradient(46rem 26rem at 88% 4%, rgba(18, 184, 166, 0.05), transparent 58%),
+   212→    radial-gradient(44rem 30rem at 55% 108%, rgba(18, 184, 166, 0.06), transparent 62%),
+   213→    inherit;
+   214→}
+   215→
+   216→/** Deep-space night panel with violet/coral nebula - used for dark CTA panels. */
+   217→.nebula-night {
+   218→  background:
+   219→    radial-gradient(38rem 24rem at 86% -6%, rgba(124, 92, 255, 0.32), transparent 55%),
+   220→    radial-gradient(34rem 22rem at 6% 30%, rgba(69, 203, 232, 0.18), transparent 55%),
+   221→    radial-gradient(30rem 20rem at 60% 110%, rgba(255, 122, 89, 0.14), transparent 60%),
+   222→    linear-gradient(160deg, #0d1421 0%, #172235 100%);
+   223→  color: #e9eef2;
+   224→}
+   225→
+   226→/** Rotating conic gradient border (wrap in a p-[1.5px] rounded parent). */
+   227→.conic-frame {
+   228→  position: relative;
+   229→  overflow: hidden;
+   230→}
+   231→.conic-frame::before {
+   232→  content: "";
+   233→  position: absolute;
+   234→  inset: -120%;
+   235→  background: conic-gradient(from 0deg, #12b8a6, #45cbe8, #7c5cff, #ff7a59, #12b8a6);
+   236→  animation: conic-spin 7s linear infinite;
+   237→}
+   238→.conic-frame > *:not(.conic-frame-bg) {
+   239→  position: relative;
+   240→}
+   241→.conic-frame-bg {
+   242→  position: absolute;
+   243→  inset: 2px;
+   244→  border-radius: inherit;
+   245→  background: var(--conic-frame-bg, #ffffff);
+   246→  z-index: 0;
+   247→}
+   248→.conic-frame > *:not(.conic-frame-bg) {
+   249→  z-index: 1;
+   250→}
+   251→@keyframes conic-spin {
+   252→  to { transform: rotate(1turn); }
+   253→}
+   254→
+   255→/** Soft moving glare for 3D tilt cards (position driven by CSS vars). */
+   256→.tilt-glare {
+   257→  position: absolute;
+   258→  inset: 0;
+   259→  pointer-events: none;
+   260→  background: radial-gradient(
+   261→    30rem 30rem at var(--glare-x, 50%) var(--glare-y, 50%),
+   262→    rgba(255, 255, 255, 0.35),
+   263→    transparent 55%
+   264→  );
+   265→  opacity: var(--glare-o, 0);
+   266→  transition: opacity 0.3s ease;
+   267→}
+   268→
+   269→/** Brand glow shadows. */
+   270→/* Professional button system: solid, high-contrast, no gradients. */
+   271→.btn-primary {
+   272→  @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-ink px-6 text-sm font-semibold text-white transition-colors;
+   273→}
+   274→.btn-primary:hover { background-color: rgba(16, 27, 43, 0.88); }
+   275→.btn-accent {
+   276→  @apply inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-brand-strong px-6 text-sm font-semibold text-white transition-colors;
+   277→}
+   278→.btn-accent:hover { background-color: rgba(14, 156, 140, 0.95); }
+   279→
+   280→/** Page scroll progress bar (top). */
+   281→.scroll-progress {
+   282→  transform-origin: 0 50%;
+   283→  background: linear-gradient(90deg, #12b8a6, #45cbe8 45%, #7c5cff 80%, #ff7a59);
+   284→  will-change: transform;
+   285→}
+   286→
+   287→.surface-glass {
+   288→  background: rgba(255, 255, 255, 0.72);
+   289→  backdrop-filter: blur(14px);
+   290→  -webkit-backdrop-filter: blur(14px);
+   291→  border: 1px solid rgba(227, 232, 234, 0.9);
+   292→}
+   293→
+   294→.surface-night {
+   295→  background: linear-gradient(160deg, #0d1421 0%, #172235 100%);
+   296→  color: #e9eef2;
+   297→}
+   298→
+   299→.hero-mesh {
+   300→  background:
+   301→    radial-gradient(52rem 30rem at 82% -8%, rgba(18, 184, 166, 0.06), transparent 60%),
+   302→    radial-gradient(46rem 28rem at 8% 18%, rgba(18, 184, 166, 0.05), transparent 62%),
+   303→    #f7f8f6;
+   304→}
+   305→
+   306→.grid-texture {
+   307→  background-image:
+   308→    linear-gradient(rgba(16, 27, 43, 0.035) 1px, transparent 1px),
+   309→    linear-gradient(90deg, rgba(16, 27, 43, 0.035) 1px, transparent 1px);
+   310→  background-size: 44px 44px;
+   311→  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black 40%, transparent 100%);
+   312→}
+   313→
+   314→.card-lift {
+   315→  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s;
+   316→}
+   317→.card-lift:hover {
+   318→  transform: translateY(-4px);
+   319→  box-shadow: 0 18px 40px -18px rgba(16, 27, 43, 0.18);
+   320→  border-color: rgba(18, 184, 166, 0.35);
+   321→}
+   322→
+   323→.shimmer {
+   324→  position: relative;
+   325→  overflow: hidden;
+   326→}
+   327→.shimmer::after {
+   328→  content: "";
+   329→  position: absolute;
+   330→  inset: 0;
+   331→  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.5) 50%, transparent 60%);
+   332→  transform: translateX(-120%);
+   333→  animation: shimmer-sweep 2.8s ease-in-out infinite;
+   334→}
+   335→@keyframes shimmer-sweep {
+   336→  0% { transform: translateX(-120%); }
+   337→  60%, 100% { transform: translateX(120%); }
+   338→}
+   339→
+   340→/* ===========================================================================
+   341→   FX MODE — futuristic night-glass theme for the marketing shell.
+   342→   html.fx-mode is toggled by the marketing site; dashboard / admin / scan
+   343→   views never add it, so they keep the original light theme untouched.
+   344→   =========================================================================== */
+   345→html.fx-mode {
+   346→  /* Marketing theme tokens - night glass */
+   347→  --mkt-fg: #eaf1f5;
+   348→  --mkt-fg-soft: #94a4b5;
+   349→  --mkt-line: rgba(255, 255, 255, 0.1);
+   350→  --mkt-surface: rgba(255, 255, 255, 0.045);
+   351→  --mkt-surface-strong: rgba(255, 255, 255, 0.09);
+   352→  --background: #050b14;
+   353→  --foreground: #eaf1f5;
+   354→  --card: #0c1524;
+   355→  --card-foreground: #eaf1f5;
+   356→  --popover: #0c1524;
+   357→  --popover-foreground: #eaf1f5;
+   358→  --primary: #14d9c2;
+   359→  --primary-foreground: #04121a;
+   360→  --secondary: rgba(255, 255, 255, 0.07);
+   361→  --secondary-foreground: #eaf1f5;
+   362→  --muted: rgba(255, 255, 255, 0.06);
+   363→  --muted-foreground: #94a4b5;
+   364→  --accent: rgba(20, 217, 194, 0.14);
+   365→  --accent-foreground: #7ee8d9;
+   366→  --destructive: #ff7a7a;
+   367→  --border: rgba(255, 255, 255, 0.09);
+   368→  --input: rgba(255, 255, 255, 0.14);
+   369→  --ring: #14d9c2;
+   370→  background: #050b14;
+   371→  color: #eaf1f5;
+   372→}
+   373→html.fx-mode ::selection {
+   374→  background: rgba(20, 217, 194, 0.28);
+   375→}
+   376→/* Cosmic deep-space backdrop with layered aurora nebulas. */
+   377→.fx-cosmos {
+   378→  background:
+   379→    radial-gradient(58rem 34rem at 12% -6%, rgba(20, 217, 194, 0.11), transparent 60%),
+   380→    radial-gradient(52rem 36rem at 88% 4%, rgba(124, 92, 255, 0.12), transparent 62%),
+   381→    radial-gradient(46rem 30rem at 70% 58%, rgba(69, 203, 232, 0.07), transparent 60%),
+   382→    radial-gradient(40rem 28rem at 18% 88%, rgba(255, 122, 89, 0.05), transparent 58%),
+   383→    linear-gradient(180deg, #050b14 0%, #071120 48%, #050b14 100%);
+   384→}
+   385→
+   386→/* Dark glass surfaces */
+   387→.glass {
+   388→  background: rgba(255, 255, 255, 0.045);
+   389→  backdrop-filter: blur(18px);
+   390→  -webkit-backdrop-filter: blur(18px);
+   391→  border: 1px solid rgba(255, 255, 255, 0.09);
+   392→  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 50px -24px rgba(0, 0, 0, 0.7);
+   393→}
+   394→.glass-strong {
+   395→  background: rgba(13, 22, 38, 0.72);
+   396→  backdrop-filter: blur(22px);
+   397→  -webkit-backdrop-filter: blur(22px);
+   398→  border: 1px solid rgba(255, 255, 255, 0.11);
+   399→  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px -28px rgba(0, 0, 0, 0.8);
+   400→}
+   401→.glass-chip {
+   402→  background: rgba(255, 255, 255, 0.06);
+   403→  backdrop-filter: blur(14px);
+   404→  -webkit-backdrop-filter: blur(14px);
+   405→  border: 1px solid rgba(255, 255, 255, 0.12);
+   406→}
+   407→.glass-hover {
+   408→  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s, box-shadow 0.4s, background 0.4s;
+   409→}
+   410→.glass-hover:hover {
+   411→  border-color: rgba(20, 217, 194, 0.38);
+   412→  background: rgba(255, 255, 255, 0.07);
+   413→  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 34px -6px rgba(20, 217, 194, 0.22), 0 22px 55px -26px rgba(0, 0, 0, 0.75);
+   414→}
+   415→
+   416→/* Neon glow accents */
+   417→.neon-teal { box-shadow: 0 0 26px -4px rgba(20, 217, 194, 0.5), 0 0 80px -18px rgba(20, 217, 194, 0.35); }
+   418→.neon-violet { box-shadow: 0 0 26px -4px rgba(124, 92, 255, 0.55), 0 0 80px -18px rgba(124, 92, 255, 0.4); }
+   419→.text-glow-teal { text-shadow: 0 0 22px rgba(20, 217, 194, 0.45); }
+   420→.text-glow-violet { text-shadow: 0 0 22px rgba(124, 92, 255, 0.5); }
+   421→
+   422→/* Futuristic primary button — neon gradient with hover lift + glow. */
+   423→.fx-btn-primary {
+   424→  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold;
+   425→  background: linear-gradient(120deg, #14d9c2 0%, #45cbe8 55%, #7c5cff 115%);
+   426→  color: #04121a;
+   427→  box-shadow: 0 10px 34px -10px rgba(20, 217, 194, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+   428→  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s;
+   429→}
+   430→.fx-btn-primary:hover {
+   431→  transform: translateY(-2px);
+   432→  box-shadow: 0 16px 44px -10px rgba(20, 217, 194, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+   433→}
+   434→.fx-btn-ghost {
+   435→  @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold text-white;
+   436→  background: rgba(255, 255, 255, 0.05);
+   437→  border: 1px solid rgba(255, 255, 255, 0.16);
+   438→  backdrop-filter: blur(12px);
+   439→  -webkit-backdrop-filter: blur(12px);
+   440→  transition: background 0.25s, border-color 0.25s, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+   441→}
+   442→.fx-btn-ghost:hover {
+   443→  background: rgba(255, 255, 255, 0.1);
+   444→  border-color: rgba(20, 217, 194, 0.4);
+   445→  transform: translateY(-2px);
+   446→}
+   447→
+   448→/* Faint neon grid texture for the night shell. */
+   449→.fx-grid {
+   450→  background-image:
+   451→    linear-gradient(rgba(148, 196, 214, 0.055) 1px, transparent 1px),
+   452→    linear-gradient(90deg, rgba(148, 196, 214, 0.055) 1px, transparent 1px);
+   453→  background-size: 46px 46px;
+   454→  mask-image: radial-gradient(ellipse 75% 65% at 50% 42%, black 35%, transparent 100%);
+   455→}
+   456→
+   457→/* Star field — tiny twinkling dots. */
+   458→.fx-stars {
+   459→  position: absolute;
+   460→  inset: 0;
+   461→  background-image:
+   462→    radial-gradient(1.2px 1.2px at 22% 18%, rgba(255, 255, 255, 0.7), transparent 100%),
+   463→    radial-gradient(1px 1px at 68% 8%, rgba(255, 255, 255, 0.5), transparent 100%),
+   464→    radial-gradient(1.4px 1.4px at 84% 34%, rgba(190, 240, 255, 0.65), transparent 100%),
+   465→    radial-gradient(1px 1px at 8% 52%, rgba(255, 255, 255, 0.45), transparent 100%),
+   466→    radial-gradient(1.2px 1.2px at 42% 72%, rgba(255, 255, 255, 0.55), transparent 100%),
+   467→    radial-gradient(1px 1px at 92% 78%, rgba(200, 220, 255, 0.5), transparent 100%),
+   468→    radial-gradient(1.3px 1.3px at 56% 42%, rgba(255, 255, 255, 0.4), transparent 100%),
+   469→    radial-gradient(1px 1px at 32% 88%, rgba(255, 255, 255, 0.45), transparent 100%);
+   470→  animation: star-twinkle 7s ease-in-out infinite alternate;
+   471→}
+   472→@keyframes star-twinkle {
+   473→  0% { opacity: 0.5; }
+   474→  100% { opacity: 1; }
+   475→}
+   476→
+   477→/* Gradient hairline divider for dark sections. */
+   478→.fx-divider {
+   479→  height: 1px;
+   480→  background: linear-gradient(90deg, transparent, rgba(20, 217, 194, 0.4) 30%, rgba(124, 92, 255, 0.4) 70%, transparent);
+   481→}
+   482→
+   483→/* Gradient border card (use as wrapper with padding p-px). */
+   484→.fx-border-glow {
+   485→  background: linear-gradient(140deg, rgba(20, 217, 194, 0.55), rgba(124, 92, 255, 0.4) 50%, rgba(69, 203, 232, 0.3));
+   486→}
+   487→
+   488→/* Mobile safety: never allow decorative layers to widen the page. */
+   489→html, body {
+   490→  overflow-x: clip;
+   491→}
+   492→
+   493→@keyframes scan-sweep {
+   494→  0% { top: 6%; opacity: 0; }
+   495→  12% { opacity: 1; }
+   496→  88% { opacity: 1; }
+   497→  100% { top: 92%; opacity: 0; }
+   498→}
+   499→.scan-beam {
+   500→  animation: scan-sweep 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+   501→}
+   502→
+   503→@keyframes float-y {
+   504→  0%, 100% { transform: translateY(0); }
+   505→  50% { transform: translateY(-10px); }
+   506→}
+   507→.float-slow { animation: float-y 6s ease-in-out infinite; }
+   508→.float-slower { animation: float-y 9s ease-in-out infinite; }
+   509→
+   510→@keyframes ping-ring {
+   511→  0% { transform: scale(0.9); opacity: 0.7; }
+   512→  100% { transform: scale(1.6); opacity: 0; }
+   513→}
+   514→.ping-ring { animation: ping-ring 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+   515→
+   516→@keyframes pulse-dot {
+   517→  0%, 100% { opacity: 1; }
+   518→  50% { opacity: 0.35; }
+   519→}
+   520→.pulse-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
+   521→
+   522→/* Custom scrollbars */
+   523→.thin-scroll::-webkit-scrollbar {
+   524→  width: 8px;
+   525→  height: 8px;
+   526→}
+   527→.thin-scroll::-webkit-scrollbar-track {
+   528→  background: transparent;
+   529→}
+   530→.thin-scroll::-webkit-scrollbar-thumb {
+   531→  background: rgba(100, 113, 133, 0.28);
+   532→  border-radius: 8px;
+   533→}
+   534→.thin-scroll::-webkit-scrollbar-thumb:hover {
+   535→  background: rgba(18, 184, 166, 0.45);
+   536→}
+   537→
+   538→/* Accessibility preference: reduced motion */
+   539→@media (prefers-reduced-motion: reduce) {
+   540→  *,
+   541→  *::before,
+   542→  *::after {
+   543→    animation-duration: 0.01ms !important;
+   544→    animation-iteration-count: 1 !important;
+   545→    transition-duration: 0.01ms !important;
+   546→    scroll-behavior: auto !important;
+   547→  }
+   548→}
+   549→
+   550→html.a11y-reduced-motion * {
+   551→  animation-duration: 0.01ms !important;
+   552→  animation-iteration-count: 1 !important;
+   553→  transition-duration: 0.01ms !important;
+   554→}
+   555→
+   556→/* Accessibility preference: larger text */
+   557→html.a11y-large-text {
+   558→  font-size: 18px;
+   559→}
+   560→
+   561→/* Accessibility preference: high contrast */
+   562→html.a11y-high-contrast {
+   563→  filter: contrast(1.18);
+   564→}
+   565→html.a11y-high-contrast .text-ink-soft {
+   566→  color: #3b4a5e !important;
+   567→}
+   568→
+   569→.no-scrollbar::-webkit-scrollbar {
+   570→  display: none;
+   571→}
+   572→.no-scrollbar {
+   573→  -ms-overflow-style: none;
+   574→  scrollbar-width: none;
+   575→}
+   576→
+   577→/* FX-mode utility remaps (kept at file end; uses :is() to survive minification). */
+   578→html.fx-mode :is(.text-ink) { color: #eaf1f5 !important; }
+   579→html.fx-mode :is(.text-ink-soft) { color: #94a4b5 !important; }
+   580→html.fx-mode :is(.border-line) { border-color: rgba(255, 255, 255, 0.09) !important; }
+   581→html.fx-mode :is(.bg-mint) { background-color: rgba(20, 217, 194, 0.12) !important; }
+   582→html.fx-mode :is(.text-brand-strong) { color: #14d9c2 !important; }
+   583→html.fx-mode :is([class*="bg-white/85"], [class*="bg-white/80"], [class*="bg-white/75"], [class*="bg-white/70"], [class*="bg-white/60"], [class*="bg-white/90"]) { background-color: rgba(13, 22, 38, 0.72) !important; }
+   584→html.fx-mode :is(.bg-ink) { background-color: #0c1524 !important; }
+   585→
+   586→/* ===========================================================================
+   587→   APP FX — glass treatment for the application views (dashboard / admin /
+   588→   scan). These views are built from semantic tokens (bg-card, bg-muted,
+   589→   bg-secondary, bg-accent ...), so re-pointing the tokens + adding
+   590→   backdrop blur turns every card, table and dialog into real glass over
+   591→   the fixed FxBackdrop canvas — in BOTH themes.
+   592→   =========================================================================== */
+   593→
+   594→/* Night glass: translucent surfaces with depth */
+   595→html.fx-mode {
+   596→  --card: rgba(13, 22, 38, 0.66);
+   597→  --popover: rgba(10, 18, 32, 0.92);
+   598→  --secondary: rgba(255, 255, 255, 0.07);
+   599→  --muted: rgba(255, 255, 255, 0.055);
+   600→  --accent: rgba(20, 217, 194, 0.13);
+   601→}
+   602→html.fx-mode :is(.bg-card),
+   603→html.fx-mode :is([class*="bg-white/85"], [class*="bg-white/80"], [class*="bg-white/75"], [class*="bg-white/70"], [class*="bg-white/60"], [class*="bg-white/90"]) {
+   604→  backdrop-filter: blur(18px) saturate(1.35);
+   605→  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+   606→  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 46px -26px rgba(0, 0, 0, 0.72);
+   607→}
+   608→html.fx-mode :is(.bg-muted\/40, .bg-muted\/30, .bg-muted\/50) { background-color: rgba(255, 255, 255, 0.05) !important; }
+   609→html.fx-mode :is(.bg-orange-50) { background-color: rgba(255, 147, 41, 0.1) !important; }
+   610→html.fx-mode :is(.text-orange-800) { color: #ffb37a !important; }
+   611→html.fx-mode :is(.bg-red-50, .bg-red-500\/10) { background-color: rgba(255, 90, 90, 0.1) !important; }
+   612→html.fx-mode :is(.text-red-700, .text-red-600, .text-red-900) { color: #ff9c9c !important; }
+   613→html.fx-mode :is(.border-red-200) { border-color: rgba(255, 122, 122, 0.3) !important; }
+   614→html.fx-mode :is(.bg-emerald-50, .bg-green-50) { background-color: rgba(30, 220, 160, 0.1) !important; }
+   615→html.fx-mode :is(.text-emerald-700, .text-emerald-600, .text-emerald-800) { color: #6fe8bd !important; }
+   616→html.fx-mode :is(.border-emerald-200) { border-color: rgba(30, 220, 160, 0.3) !important; }
+   617→html.fx-mode :is(.bg-cyan-50, .bg-sky-50) { background-color: rgba(69, 203, 232, 0.1) !important; }
+   618→html.fx-mode :is(.text-cyan-700, .text-cyan-600, .text-sky-700) { color: #7cdcf0 !important; }
+   619→html.fx-mode :is(.border-cyan-200, .border-sky-200) { border-color: rgba(69, 203, 232, 0.3) !important; }
+   620→html.fx-mode :is(.bg-amber-50, .bg-amber-100) { background-color: rgba(255, 193, 7, 0.12) !important; }
+   621→html.fx-mode :is(.text-amber-800, .text-amber-700) { color: #ffd06e !important; }
+   622→html.fx-mode :is(.bg-white, .bg-white\/95) { background-color: rgba(17, 27, 44, 0.85) !important; }
+   623→html.fx-mode :is(.hover\:bg-white:hover) { background-color: rgba(255, 255, 255, 0.08) !important; }
+   624→html.fx-mode :is(.hover\:bg-accent:hover) { background-color: rgba(20, 217, 194, 0.12) !important; }
+   625→html.fx-mode :is(.hover\:bg-muted:hover) { background-color: rgba(255, 255, 255, 0.07) !important; }
+   626→html.fx-mode :is([class*="hover:bg-muted/"]) { background-color: rgba(255, 255, 255, 0.06) !important; }
+   627→html.fx-mode :is([class*="hover:bg-white/"]) { background-color: rgba(255, 255, 255, 0.08) !important; }
+   628→html.fx-mode :is(.divide-line > :not([hidden]) ~ :not([hidden])) { border-color: rgba(255, 255, 255, 0.07) !important; }
+   629→/* Keep the intentionally-dark admin sidebar / dark panels untouched */
+   630→
+   631→/* White-clean "soft glass": same 3D depth on a light canvas.
+   632→   The fx-cosmos / fx-grid / fx-stars decorations get light equivalents so
+   633→   application shells can share one backdrop component across themes. */
+   634→html:not(.fx-mode) {
+   635→  --card: rgba(255, 255, 255, 0.82);
+   636→  --popover: rgba(255, 255, 255, 0.97);
+   637→}
+   638→html:not(.fx-mode) :is(.bg-card) {
+   639→  backdrop-filter: blur(16px) saturate(1.25);
+   640→  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+   641→  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 14px 40px -24px rgba(13, 22, 38, 0.22);
+   642→}
+   643→html:not(.fx-mode) :is(.bg-background) { background-color: #f6faf9; }
+   644→html:not(.fx-mode) body { background: #f6faf9; }
+   645→html:not(.fx-mode) .fx-cosmos {
+   646→  background:
+   647→    radial-gradient(56rem 32rem at 14% -8%, rgba(18, 184, 166, 0.08), transparent 60%),
+   648→    radial-gradient(50rem 34rem at 88% 6%, rgba(124, 92, 255, 0.06), transparent 62%),
+   649→    radial-gradient(44rem 30rem at 70% 60%, rgba(69, 203, 232, 0.05), transparent 60%),
+   650→    linear-gradient(180deg, #f9fbfa 0%, #f1f7f3 55%, #f6faf9 100%);
+   651→}
+   652→html:not(.fx-mode) .fx-stars { display: none; }
+   653→html:not(.fx-mode) .fx-grid {
+   654→  background-image:
+   655→    linear-gradient(rgba(16, 27, 43, 0.045) 1px, transparent 1px),
+   656→    linear-gradient(90deg, rgba(16, 27, 43, 0.045) 1px, transparent 1px);
+   657→}
+   658→
+   659→/* ===========================================================================
+   660→   THEME SYSTEM — "White Clean" (default) vs "Night Glass" (html.fx-mode).
+   661→   The marketing shell is authored against the night palette; the rules below
+   662→   retarget it to the clean white theme whenever fx-mode is off. Surfaces that
+   663→   must stay dark in BOTH themes (device mockups, dark panels, dark buttons)
+   664→   carry the .dk class and are excluded from retargeting via :not(.dk *, .dk).
+   665→   =========================================================================== */
+   666→.mkt-root { color: var(--mkt-fg); }
+   667→
+   668→/* --- Text ----------------------------------------------------------------- */
+   669→html:not(.fx-mode) .mkt-root .text-white:not(.dk *, .dk) { color: #101b2b; }
+   670→html:not(.fx-mode) .mkt-root :is(.text-white\/90, .text-white\/85, .text-white\/80, .text-white\/75):not(.dk *, .dk) { color: rgba(16, 27, 43, 0.78); }
+   671→html:not(.fx-mode) .mkt-root :is(.text-white\/70, .text-white\/65):not(.dk *, .dk) { color: rgba(16, 27, 43, 0.66); }
+   672→html:not(.fx-mode) .mkt-root :is(.text-white\/60, .text-white\/55, .text-white\/50, .text-white\/45):not(.dk *, .dk) { color: rgba(16, 27, 43, 0.55); }
+   673→html:not(.fx-mode) .mkt-root :is(.text-white\/40, .text-white\/30, .text-white\/25):not(.dk *, .dk) { color: rgba(16, 27, 43, 0.42); }
+   674→html:not(.fx-mode) .mkt-root .hover\:text-white:hover:not(.dk *, .dk) { color: #101b2b; }
+   675→
+   676→/* --- Surfaces --------------------------------------------------------------- */
+   677→html:not(.fx-mode) .mkt-root :is(.bg-white\/5, .bg-white\/\[0\.02\], .bg-white\/\[0\.03\], .bg-white\/\[0\.04\], .bg-white\/\[0\.05\], .bg-white\/\[0\.06\], .bg-white\/\[0\.07\]):not(.dk *, .dk) { background-color: rgba(13, 22, 38, 0.045); }
+   678→html:not(.fx-mode) .mkt-root :is(.bg-white\/8, .bg-white\/10, .bg-white\/15, .bg-white\/20, .bg-white\/\[0\.08\]):not(.dk *, .dk) { background-color: rgba(13, 22, 38, 0.08); }
+   679→html:not(.fx-mode) .mkt-root .hover\:bg-white\/5:hover:not(.dk *, .dk) { background-color: rgba(13, 22, 38, 0.045); }
+   680→html:not(.fx-mode) .mkt-root :is(.hover\:bg-white\/10, .hover\:bg-white\/15):hover:not(.dk *, .dk) { background-color: rgba(13, 22, 38, 0.08); }
+   681→
+   682→/* --- Hairlines / rings ------------------------------------------------------ */
+   683→html:not(.fx-mode) .mkt-root :is(.border-white\/\[0\.06\], .border-white\/\[0\.07\], .border-white\/8, .border-white\/9, .border-white\/10, .border-white\/12):not(.dk *, .dk) { border-color: rgba(13, 22, 38, 0.12); }
+   684→html:not(.fx-mode) .mkt-root :is(.border-white\/15, .border-white\/20):not(.dk *, .dk) { border-color: rgba(13, 22, 38, 0.2); }
+   685→html:not(.fx-mode) .mkt-root :is(.ring-white\/15, .ring-white\/50, .ring-white\/60):not(.dk *, .dk) { --tw-ring-color: rgba(18, 184, 166, 0.45); }
+   686→
+   687→/* --- Glass & night utilities in clean mode ----------------------------------- */
+   688→html:not(.fx-mode) .mkt-root .glass { background: rgba(255, 255, 255, 0.66); border-color: rgba(13, 22, 38, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 20px 50px -26px rgba(13, 22, 38, 0.16); }
+   689→html:not(.fx-mode) .mkt-root .glass-strong { background: rgba(255, 255, 255, 0.84); border-color: rgba(13, 22, 38, 0.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 24px 60px -28px rgba(13, 22, 38, 0.22); }
+   690→html:not(.fx-mode) .mkt-root .glass-chip { background: rgba(255, 255, 255, 0.55); border-color: rgba(13, 22, 38, 0.1); }
+   691→html:not(.fx-mode) .mkt-root .glass-hover:hover { border-color: rgba(18, 184, 166, 0.4); background: rgba(255, 255, 255, 0.85); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 30px -8px rgba(18, 184, 166, 0.28), 0 24px 55px -28px rgba(13, 22, 38, 0.22); }
+   692→html:not(.fx-mode) .mkt-root .fx-btn-ghost { color: #101b2b; background: rgba(13, 22, 38, 0.045); border-color: rgba(13, 22, 38, 0.14); }
+   693→html:not(.fx-mode) .mkt-root .fx-btn-ghost:hover { background: rgba(13, 22, 38, 0.08); border-color: rgba(18, 184, 166, 0.45); }
+   694→
+   695→/* --- Fixed cosmic backdrop in clean mode -------------------------------------- */
+   696→html:not(.fx-mode) .mkt-root .fx-cosmos,
+   697→html:not(.fx-mode) .mkt-root.fx-cosmos {
+   698→  background:
+   699→    radial-gradient(56rem 32rem at 14% -8%, rgba(18, 184, 166, 0.07), transparent 60%),
+   700→    radial-gradient(50rem 34rem at 88% 6%, rgba(124, 92, 255, 0.06), transparent 62%),
+   701→    radial-gradient(44rem 30rem at 70% 60%, rgba(69, 203, 232, 0.05), transparent 60%),
+   702→    linear-gradient(180deg, #f9fbfa 0%, #f2f7f4 55%, #f7f8f6 100%);
+   703→}
+   704→html:not(.fx-mode) .mkt-root .fx-stars { display: none; }
+   705→html:not(.fx-mode) .mkt-root .fx-grid {
+   706→  background-image:
+   707→    linear-gradient(rgba(16, 27, 43, 0.05) 1px, transparent 1px),
+   708→    linear-gradient(90deg, rgba(16, 27, 43, 0.05) 1px, transparent 1px);
+   709→}
+   710→html:not(.fx-mode) .mkt-root .fx-divider { background: linear-gradient(90deg, transparent, rgba(18, 184, 166, 0.55) 30%, rgba(124, 92, 255, 0.35) 70%, transparent); }
+   711→
+   712→/* --- Glows, softened for white backgrounds ------------------------------------- */
+   713→html:not(.fx-mode) .mkt-root .neon-teal { box-shadow: 0 8px 30px -12px rgba(18, 184, 166, 0.5), 0 0 60px -26px rgba(18, 184, 166, 0.3); }
+   714→html:not(.fx-mode) .mkt-root .neon-violet { box-shadow: 0 8px 30px -12px rgba(124, 92, 255, 0.45), 0 0 60px -26px rgba(124, 92, 255, 0.3); }
+   715→html:not(.fx-mode) .mkt-root :is(.text-glow-teal, .text-glow-violet) { text-shadow: none; }
+   716→
+   717→/* --- Theme-aware ticker strip --------------------------------------------------- */
+   718→.mkt-ticker {
+   719→  border-top: 1px solid var(--mkt-line);
+   720→  border-bottom: 1px solid var(--mkt-line);
+   721→  background: var(--mkt-surface);
+   722→  backdrop-filter: blur(12px);
+   723→  -webkit-backdrop-filter: blur(12px);
+   724→}
+   725→.mkt-ticker span { color: var(--mkt-fg-soft); }
+   726→
+   727→/* ===========================================================================
+   728→   APP FX 2.0 — full-site 3D glass + scroll-reveal engine.
+   729→   Applies to marketing, customer dashboard, admin console and scan views in
+   730→   BOTH themes. Transform/opacity only, so it never breaks layout.
+   731→   =========================================================================== */
+   732→
+   733→/* --- 1. Navbar readability fix ------------------------------------------------
+   734→   The floating navbar previously used a very translucent glass, so page text
+   735→   scrolling underneath visually mixed with the QRSafe wordmark. Solidify it
+   736→   once scrolled so overlapping words never happen again. */
+   737→header nav.glass-strong {
+   738→  background: rgba(13, 22, 38, 0.92) !important;
+   739→  backdrop-filter: blur(26px) saturate(1.5) !important;
+   740→  -webkit-backdrop-filter: blur(26px) saturate(1.5) !important;
+   741→  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 50px -22px rgba(0, 0, 0, 0.8);
+   742→  border: 1px solid rgba(255, 255, 255, 0.12);
+   743→}
+   744→html:not(.fx-mode) header nav.glass-strong {
+   745→  background: rgba(255, 255, 255, 0.93) !important;
+   746→  border-color: rgba(13, 22, 38, 0.1);
+   747→  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px -24px rgba(13, 22, 38, 0.24);
+   748→}
+   749→header nav.glass-strong ~ * { z-index: auto; }
+   750→
+   751→/* --- 2. Auto scroll-reveal engine classes -------------------------------------
+   752→   auto-fx.tsx tags card-like elements with .fxa + a data-fxa-variant, then
+   753→   adds .fxa-in when the element enters the viewport. Variants fly in from
+   754→   alternating directions with 3D rotation for a "everything flies in" feel.
+   755→   Timing is deliberately snappy (0.42s): slow reveals made fast scrollers
+   756→   catch half-animated, half-sized cards. */
+   757→.fxa {
+   758→  opacity: 0;
+   759→  transform: translateY(26px) scale(0.98);
+   760→  transition:
+   761→    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+   762→    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+   763→  transition-delay: var(--fxa-delay, 0ms);
+   764→  will-change: transform, opacity;
+   765→}
+   766→.fxa[data-fxa-variant="left"]  { transform: translate(-34px, 6px) perspective(1100px) rotateY(8deg); }
+   767→.fxa[data-fxa-variant="right"] { transform: translate(34px, 6px) perspective(1100px) rotateY(-8deg); }
+   768→.fxa[data-fxa-variant="flip"]  { transform: translateY(30px) perspective(1100px) rotateX(14deg) scale(0.96); }
+   769→.fxa[data-fxa-variant="zoom"]  { transform: scale(0.93) translateY(18px); }
+   770→.fxa[data-fxa-variant="drop"]  { transform: translateY(-26px) scale(0.985); }
+   771→.fxa.fxa-in {
+   772→  opacity: 1;
+   773→  transform: perspective(1100px) translateY(0) scale(1) rotateX(0deg) rotateY(0deg);
+   774→}
+   775→
+   776→/* Under reduced motion (system or a11y preference) show everything instantly. */
+   777→@media (prefers-reduced-motion: reduce) {
+   778→  .fxa { opacity: 1; transform: none; transition: none; }
+   779→}
+   780→html.a11y-reduced-motion .fxa { opacity: 1; transform: none; transition: none; }
+   781→
+   782→/* --- 3. Global 3D hover for card-like surfaces in app content areas ------------ */
+   783→main :is(.bg-card, [class*="bg-white/"][class*="rounded"]) {
+   784→  transition:
+   785→    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+   786→    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+   787→    border-color 0.45s;
+   788→}
+   789→main :is(.bg-card):hover {
+   790→  transform: translateY(-3px);
+   791→  border-color: rgba(20, 217, 194, 0.35);
+   792→  box-shadow:
+   793→    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+   794→    0 0 30px -8px rgba(20, 217, 194, 0.18),
+   795→    0 24px 52px -28px rgba(0, 0, 0, 0.5);
+   796→}
+   797→html:not(.fx-mode) main :is(.bg-card):hover {
+   798→  border-color: rgba(18, 184, 166, 0.4);
+   799→  box-shadow:
+   800→    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+   801→    0 0 28px -10px rgba(18, 184, 166, 0.25),
+   802→    0 22px 46px -26px rgba(13, 22, 38, 0.25);
+   803→}
+   804→
+   805→/* --- 4. Deeper glass for tables, inputs and dialogs (both themes) -------------- */
+   806→html.fx-mode :is(thead) { background: rgba(255, 255, 255, 0.05); }
+   807→html.fx-mode :is(table tbody tr:hover) { background: rgba(255, 255, 255, 0.045); }
+   808→html.fx-mode :is(input, textarea, select) {
+   809→  background: rgba(255, 255, 255, 0.055);
+   810→  border-color: rgba(255, 255, 255, 0.14);
+   811→  color: #eaf1f5;
+   812→}
+   813→html.fx-mode :is(input)::placeholder, html.fx-mode :is(textarea)::placeholder { color: #7488a0; }
+   814→html.fx-mode :is(input:focus, textarea:focus, select:focus) {
+   815→  border-color: rgba(20, 217, 194, 0.55);
+   816→  box-shadow: 0 0 0 3px rgba(20, 217, 194, 0.15);
+   817→}
+   818→html:not(.fx-mode) :is(input, textarea, select) {
+   819→  background: rgba(255, 255, 255, 0.72);
+   820→  backdrop-filter: blur(10px);
+   821→  -webkit-backdrop-filter: blur(10px);
+   822→}
+   823→
+   824→/* Dialog shells become real glass panels with a gradient hairline. */
+   825→html.fx-mode [data-slot="dialog-content"],
+   826→html.fx-mode [role="dialog"] {
+   827→  background: rgba(10, 18, 32, 0.92) !important;
+   828→  backdrop-filter: blur(24px) saturate(1.4);
+   829→  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+   830→  border: 1px solid rgba(255, 255, 255, 0.12);
+   831→  box-shadow: 0 40px 120px -32px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+   832→}
+   833→html:not(.fx-mode) [data-slot="dialog-content"],
+   834→html:not(.fx-mode) [role="dialog"] {
+   835→  background: rgba(255, 255, 255, 0.94) !important;
+   836→  backdrop-filter: blur(24px) saturate(1.3);
+   837→  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+   838→}
+   839→
+   840→/* --- 5. Animated gradient ring for highlighted panels --------------------------- */
+   841→.fx-ring {
+   842→  position: relative;
+   843→}
+   844→.fx-ring::after {
+   845→  content: "";
+   846→  position: absolute;
+   847→  inset: 0;
+   848→  border-radius: inherit;
+   849→  padding: 1px;
+   850→  background: linear-gradient(130deg, rgba(20, 217, 194, 0.6), rgba(124, 92, 255, 0.45) 55%, rgba(69, 203, 232, 0.35));
+   851→  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+   852→  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+   853→  -webkit-mask-composite: xor;
+   854→  mask-composite: exclude;
+   855→  pointer-events: none;
+   856→  opacity: 0.75;
+   857→}
+   858→
+   859→/* Soft aurora wash that drifts behind feature tiles. */
+   860→.fx-aurora {
+   861→  position: relative;
+   862→  overflow: hidden;
+   863→}
+   864→.fx-aurora::before {
+   865→  content: "";
+   866→  position: absolute;
+   867→  inset: -60%;
+   868→  background:
+   869→    radial-gradient(22rem 22rem at 18% 22%, rgba(20, 217, 194, 0.14), transparent 55%),
+   870→    radial-gradient(20rem 20rem at 82% 78%, rgba(124, 92, 255, 0.13), transparent 55%);
+   871→  animation: fx-aurora-drift 16s ease-in-out infinite alternate;
+   872→  pointer-events: none;
+   873→}
+   874→@keyframes fx-aurora-drift {
+   875→  0% { transform: translate(0, 0) rotate(0deg); }
+   876→  100% { transform: translate(4%, -4%) rotate(14deg); }
+   877→}
+   878→
+   879→/* --- 6. Order tracker 3D journey styles ----------------------------------------- */
+   880→.fx-journey {
+   881→  position: relative;
+   882→  display: flex;
+   883→  align-items: flex-start;
+   884→}
+   885→.fx-journey-rail {
+   886→  position: absolute;
+   887→  top: 27px;
+   888→  left: 8%;
+   889→  right: 8%;
+   890→  height: 3px;
+   891→  border-radius: 999px;
+   892→  background: rgba(100, 116, 139, 0.28);
+   893→  overflow: hidden;
+   894→}
+   895→html.fx-mode .fx-journey-rail { background: rgba(255, 255, 255, 0.1); }
+   896→.fx-journey-fill {
+   897→  height: 100%;
+   898→  border-radius: 999px;
+   899→  background: linear-gradient(90deg, #14d9c2, #45cbe8 55%, #7c5cff);
+   900→  box-shadow: 0 0 14px rgba(20, 217, 194, 0.55);
+   901→  position: relative;
+   902→  transform-origin: left center;
+   903→}
+   904→.fx-journey-fill::after {
+   905→  content: "";
+   906→  position: absolute;
+   907→  inset: 0;
+   908→  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.65) 50%, transparent 65%);
+   909→  transform: translateX(-130%);
+   910→  animation: fx-rail-shine 2.8s ease-in-out infinite;
+   911→}
+   912→@keyframes fx-rail-shine {
+   913→  0% { transform: translateX(-130%); }
+   914→  55%, 100% { transform: translateX(130%); }
+   915→}
+   916→.fx-node-glow {
+   917→  box-shadow: 0 0 0 3px rgba(20, 217, 194, 0.18), 0 0 22px -2px rgba(20, 217, 194, 0.55);
+   918→}
+   919→.fx-truck-glow {
+   920→  filter: drop-shadow(0 0 10px rgba(20, 217, 194, 0.8));
+   921→}
+   922→
+   923→/* --- 7. Feature launchpad tiles -------------------------------------------------- */
+   924→.fx-tile {
+   925→  position: relative;
+   926→  overflow: hidden;
+   927→  border-radius: 1.25rem;
+   928→  transition:
+   929→    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+   930→    box-shadow 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+   931→    border-color 0.4s;
+   932→}
+   933→.fx-tile:hover {
+   934→  transform: translateY(-6px);
+   935→  border-color: rgba(20, 217, 194, 0.45);
+   936→  box-shadow:
+   937→    0 0 0 1px rgba(20, 217, 194, 0.25),
+   938→    0 0 44px -10px rgba(20, 217, 194, 0.35),
+   939→    0 30px 60px -26px rgba(0, 0, 0, 0.55);
+   940→}
+   941→html:not(.fx-mode) .fx-tile:hover {
+   942→  border-color: rgba(18, 184, 166, 0.5);
+   943→  box-shadow:
+   944→    0 0 0 1px rgba(18, 184, 166, 0.3),
+   945→    0 0 40px -12px rgba(18, 184, 166, 0.3),
+   946→    0 30px 60px -30px rgba(13, 22, 38, 0.3);
+   947→}
+   948→.fx-tile .fx-tile-icon {
+   949→  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+   950→}
+   951→.fx-tile:hover .fx-tile-icon {
+   952→  transform: translateZ(30px) scale(1.12);
+   953→}
+   954→.fx-tile-arrow {
+   955→  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s;
+   956→  opacity: 0;
+   957→  transform: translateX(-6px);
+   958→}
+   959→.fx-tile:hover .fx-tile-arrow {
+   960→  opacity: 1;
+   961→  transform: translateX(0);
+   962→}
+   963→
+   964→/* --- 8. Neon focus rings & polished buttons inside app views --------------------- */
+   965→main :is(.fx-btn-primary, .fx-btn-ghost, [data-slot="button"]) {
+   966→  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, background 0.25s, border-color 0.25s;
+   967→}
+   968→main [data-slot="button"]:hover {
+   969→  box-shadow: 0 10px 26px -12px rgba(20, 217, 194, 0.45);
+   970→}
+   971→
+   972→/* ===========================================================================
+   973→   DEVICE ADAPTIVE LAYER — the site auto-detects phone / tablet / PC on load
+   974→   (device-store.ts -> <html data-device="...">) and trims heavy effects on
+   975→   small screens so the 3D experience stays fast, plus touch-specific fixes.
+   976→   =========================================================================== */
+   977→
+   978→/* Phones: lighter backdrop blur (GPU budget), tighter grid, snappier reveals.
+   979→   3D fly-in variants are replaced with a clean fast fade-up so cards NEVER
+   980→   render stretched / skewed mid-scroll on small screens. */
+   981→html[data-device='mobile'] .bg-card,
+   982→html[data-device='mobile'] [data-slot="dialog-content"],
+   983→html[data-device='mobile'] [role="dialog"] {
+   984→  backdrop-filter: blur(10px) saturate(1.2) !important;
+   985→  -webkit-backdrop-filter: blur(10px) saturate(1.2) !important;
+   986→}
+   987→html[data-device='mobile'] .fx-grid { background-size: 34px 34px; }
+   988→html[data-device='mobile'] .fxa,
+   989→html[data-device='mobile'] .fxa[data-fxa-variant="left"],
+   990→html[data-device='mobile'] .fxa[data-fxa-variant="right"],
+   991→html[data-device='mobile'] .fxa[data-fxa-variant="flip"],
+   992→html[data-device='mobile'] .fxa[data-fxa-variant="zoom"],
+   993→html[data-device='mobile'] .fxa[data-fxa-variant="drop"] {
+   994→  transform: translateY(20px) !important;
+   995→  transition-duration: 0.32s !important;
+   996→}
+   997→html[data-device='mobile'] .fxa.fxa-in {
+   998→  transform: translateY(0) !important;
+   999→}
+  1000→/* Phones: hover-driven 3D tilt transforms are meaningless without a pointer. */
+  1001→@media (hover: none) {
+  1002→  .fxa { transition-duration: 0.34s; }
+  1003→}
+  1004→
+  1005→/* Touch devices: sticky-hover transforms never make sense - keep taps stable. */
+  1006→@media (hover: none) {
+  1007→  main :is(.bg-card):hover,
+  1008→  .fx-tile:hover,
+  1009→  main [data-slot="button"]:hover {
+  1010→    transform: none;
+  1011→  }
+  1012→  main :is(.bg-card):hover { border-color: rgba(20, 217, 194, 0.35); }
+  1013→}
+  1014→
+  1015→/* Phones: cap the neon glow cost of the journey rail + tiles. */
+  1016→html[data-device='mobile'] .fx-journey-fill::after { animation-duration: 3.4s; }
+  1017→html[data-device='mobile'] .fx-tile:hover { box-shadow: 0 0 0 1px rgba(20, 217, 194, 0.3); }
+  1018→
+  1019→/* ===========================================================================
+  1020→   LIQUID GLASS UI — iPhone-style translucency with specular highlights,
+  1021→   saturated refraction and soft depth. Applied across the ENTIRE site:
+  1022→   marketing, dashboard, admin and scan views share the same classes.
+  1023→   =========================================================================== */
+  1024→
+  1025→/* --- Liquid glass panel ---------------------------------------------------- */
+  1026→.liquid-glass {
+  1027→  position: relative;
+  1028→  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.09));
+  1029→  backdrop-filter: blur(24px) saturate(1.8);
+  1030→  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  1031→  border: 1px solid rgba(255, 255, 255, 0.22);
+  1032→  box-shadow:
+  1033→    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+  1034→    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+  1035→    0 8px 32px -8px rgba(0, 0, 0, 0.42);
+  1036→  overflow: hidden;
+  1037→}
+  1038→/* Top sheen that catches the light like Apple's glass. */
+  1039→.liquid-glass::before {
+  1040→  content: "";
+  1041→  position: absolute;
+  1042→  inset: 0;
+  1043→  border-radius: inherit;
+  1044→  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 38%);
+  1045→  pointer-events: none;
+  1046→}
+  1047→/* Slow-drifting specular blob. */
+  1048→.liquid-glass::after {
+  1049→  content: "";
+  1050→  position: absolute;
+  1051→  inset: -40%;
+  1052→  background: radial-gradient(18rem 18rem at 30% 20%, rgba(255, 255, 255, 0.14), transparent 55%);
+  1053→  animation: liquid-drift 14s ease-in-out infinite alternate;
+  1054→  pointer-events: none;
+  1055→}
+  1056→@keyframes liquid-drift {
+  1057→  0% { transform: translate(0, 0) rotate(0deg); }
+  1058→  100% { transform: translate(6%, -5%) rotate(10deg); }
+  1059→}
+  1060→
+  1061→/* --- Liquid glass button (primary + ghost) ---------------------------------- */
+  1062→.liquid-btn {
+  1063→  position: relative;
+  1064→  display: inline-flex;
+  1065→  align-items: center;
+  1066→  justify-content: center;
+  1067→  gap: 0.5rem;
+  1068→  isolation: isolate;
+  1069→  border-radius: 999px;
+  1070→  font-weight: 600;
+  1071→  letter-spacing: -0.01em;
+  1072→  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s, background 0.3s, border-color 0.3s;
+  1073→  will-change: transform;
+  1074→}
+  1075→.liquid-btn:hover { transform: translateY(-2px) scale(1.015); }
+  1076→.liquid-btn:active { transform: translateY(0) scale(0.975); }
+  1077→
+  1078→.liquid-btn-primary {
+  1079→  color: #04121a;
+  1080→  background: linear-gradient(120deg, rgba(20, 217, 194, 0.92), rgba(69, 203, 232, 0.88) 55%, rgba(124, 92, 255, 0.82) 115%);
+  1081→  backdrop-filter: blur(18px) saturate(1.7);
+  1082→  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  1083→  border: 1px solid rgba(255, 255, 255, 0.5);
+  1084→  box-shadow:
+  1085→    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+  1086→    inset 0 -2px 6px rgba(255, 255, 255, 0.18),
+  1087→    0 10px 30px -8px rgba(20, 217, 194, 0.55),
+  1088→    0 4px 14px -4px rgba(124, 92, 255, 0.4);
+  1089→}
+  1090→.liquid-btn-primary::after {
+  1091→  content: "";
+  1092→  position: absolute;
+  1093→  inset: 0;
+  1094→  border-radius: inherit;
+  1095→  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.05) 45%, transparent);
+  1096→  opacity: 0.8;
+  1097→  pointer-events: none;
+  1098→}
+  1099→.liquid-btn-primary:hover {
+  1100→  box-shadow:
+  1101→    inset 0 1px 1px rgba(255, 255, 255, 0.75),
+  1102→    0 16px 40px -10px rgba(20, 217, 194, 0.7),
+  1103→    0 6px 18px -4px rgba(124, 92, 255, 0.5);
+  1104→}
+  1105→
+  1106→.liquid-btn-ghost {
+  1107→  color: #ffffff;
+  1108→  background: rgba(255, 255, 255, 0.09);
+  1109→  backdrop-filter: blur(20px) saturate(1.8);
+  1110→  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  1111→  border: 1px solid rgba(255, 255, 255, 0.24);
+  1112→  box-shadow:
+  1113→    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+  1114→    0 8px 26px -10px rgba(0, 0, 0, 0.5);
+  1115→}
+  1116→.liquid-btn-ghost::after {
+  1117→  content: "";
+  1118→  position: absolute;
+  1119→  inset: 0;
+  1120→  border-radius: inherit;
+  1121→  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 42%);
+  1122→  pointer-events: none;
+  1123→}
+  1124→.liquid-btn-ghost:hover {
+  1125→  background: rgba(255, 255, 255, 0.14);
+  1126→  border-color: rgba(20, 217, 194, 0.5);
+  1127→}
+  1128→
+  1129→/* Liquid pill toggle / small chip */
+  1130→.liquid-chip {
+  1131→  background: rgba(255, 255, 255, 0.1);
+  1132→  backdrop-filter: blur(16px) saturate(1.7);
+  1133→  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  1134→  border: 1px solid rgba(255, 255, 255, 0.22);
+  1135→  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), 0 6px 20px -10px rgba(0, 0, 0, 0.4);
+  1136→}
+  1137→
+  1138→/* --- Light-theme retarget (white clean) ------------------------------------- */
+  1139→html:not(.fx-mode) .liquid-glass {
+  1140→  background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0.68));
+  1141→  border-color: rgba(255, 255, 255, 0.85);
+  1142→  box-shadow:
+  1143→    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+  1144→    inset 0 -1px 2px rgba(13, 22, 38, 0.05),
+  1145→    0 10px 34px -12px rgba(13, 22, 38, 0.22);
+  1146→}
+  1147→html:not(.fx-mode) .liquid-glass::before {
+  1148→  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), transparent 40%);
+  1149→}
+  1150→html:not(.fx-mode) .liquid-btn-ghost {
+  1151→  color: #101b2b;
+  1152→  background: rgba(255, 255, 255, 0.62);
+  1153→  border-color: rgba(13, 22, 38, 0.14);
+  1154→  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 8px 24px -12px rgba(13, 22, 38, 0.28);
+  1155→}
+  1156→html:not(.fx-mode) .liquid-btn-ghost::after {
+  1157→  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 45%);
+  1158→}
+  1159→html:not(.fx-mode) .liquid-chip {
+  1160→  background: rgba(255, 255, 255, 0.6);
+  1161→  border-color: rgba(13, 22, 38, 0.12);
+  1162→  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 6px 18px -10px rgba(13, 22, 38, 0.22);
+  1163→}
+  1164→
+  1165→/* Elevate the site-wide FX buttons to true liquid glass (one upgrade that
+  1166→   instantly applies to every CTA on marketing + app views). */
+  1167→.fx-btn-primary {
+  1168→  border-radius: 999px;
+  1169→  border: 1px solid rgba(255, 255, 255, 0.5);
+  1170→  box-shadow:
+  1171→    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+  1172→    0 10px 34px -10px rgba(20, 217, 194, 0.55),
+  1173→    0 4px 14px -4px rgba(124, 92, 255, 0.4);
+  1174→}
+  1175→.fx-btn-ghost { border-radius: 999px; }
+  1176→

@@ -7,7 +7,7 @@ import { EASE_OUT, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { ScrollScale, WordReveal } from '@/components/shared/scroll-fx'
 import { Float3D } from '@/components/shared/scroll-3d'
 import WebGlScene from '@/components/three/webgl-scene'
-import { QrPattern } from '@/components/shared/qr-pattern'
+import { RealQrImage, useDemoQr } from '@/components/shared/demo-qr'
 
 const TRUST_CHIPS = [
   { icon: ShieldCheck, label: 'Privacy-first' },
@@ -16,13 +16,14 @@ const TRUST_CHIPS = [
 ]
 
 const FLOAT_CHIP_CLASS =
-  'inline-flex items-center gap-1.5 rounded-full glass-chip px-3.5 py-2 text-xs font-semibold text-white/80 shadow-lg backdrop-blur'
+  'inline-flex items-center gap-1.5 rounded-full glass-chip px-3.5 py-2 text-xs font-semibold text-white/80 shadow-lg'
 
 export default function FinalCta() {
   const user = useAppStore((s) => s.user)
   const openAuth = useAppStore((s) => s.openAuth)
   const openDashboard = useAppStore((s) => s.openDashboard)
   const reduce = useReducedMotion()
+  const { data: liveQr, png: qrImage } = useDemoQr()
 
   return (
     <section className="relative overflow-hidden py-20 lg:py-28">
@@ -35,19 +36,22 @@ export default function FinalCta() {
       </div>
 
       <div className="relative mx-auto w-full max-w-5xl px-4 sm:px-6">
-        <ScrollScale from={0.92}>
-          <Reveal3D lift={60}>
+        <ScrollScale from={0.95}>
+          <Reveal3D lift={44}>
             <Tilt3D max={4} className="rounded-[2rem]">
               {/* Gradient glow border wrapping a deep-space glass panel */}
               <div className="fx-border-glow rounded-[2rem] p-px shadow-[0_50px_120px_-45px_rgba(20,217,194,0.3)]">
-                <div className="dk relative overflow-hidden rounded-[31px] bg-[#0a1424] px-6 py-16 text-center shadow-[0_40px_80px_-48px_rgba(0,0,0,0.8)] sm:px-12 lg:py-20">
-                  {/* Real three.js finale: holographic QR slab + orbit rings
-                      floating in the UPPER zone so headline text below stays
-                      perfectly readable. */}
-                  <WebGlScene
-                    forceLite
-                    className="pointer-events-none absolute inset-x-0 -top-10 h-[58%] opacity-40"
-                  />
+                <div className="dk relative overflow-hidden rounded-[31px] bg-[#0a1424] px-6 py-14 text-center shadow-[0_40px_80px_-48px_rgba(0,0,0,0.8)] sm:px-12 lg:py-16">
+                  {/* Real three.js finale in its OWN clipped zone ABOVE the
+                      content - the WebGL slab can never bleed over the QR
+                      card or the headline words below (owner-reported bug). */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-40 overflow-hidden opacity-45 sm:h-48"
+                  >
+                    <WebGlScene forceLite className="absolute inset-x-0 -top-6 h-56" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0a1424]/20 to-[#0a1424]" />
+                  </div>
                   {/* Inner top highlight */}
                   <div
                     aria-hidden="true"
@@ -55,10 +59,16 @@ export default function FinalCta() {
                   />
 
                   <div className="relative flex flex-col items-center">
+                    {/* REAL scannable QRSafe company QR - same paper-tag design,
+                        live payload, never cut or overlapped. */}
                     <Reveal3D>
-                      <div className="float-slow relative mx-auto w-fit -rotate-6">
-                        <div className="neon-teal rounded-2xl border border-white/15 bg-white/95 p-3.5 shadow-[0_28px_56px_-24px_rgba(0,0,0,0.75)]">
-                          <QrPattern seed="qrsafe-identity" className="h-24 w-24 rounded-lg" />
+                      <div className="float-slow relative mx-auto w-fit -rotate-3">
+                        <div className="qr-paper neon-teal rounded-2xl border border-white/15 p-3 shadow-[0_28px_56px_-24px_rgba(0,0,0,0.75)]">
+                          <RealQrImage
+                            png={qrImage}
+                            label="Real QRSafe QR code - scan to open QRSafe on your phone"
+                            className="h-28 w-28 rounded-lg sm:h-32 sm:w-32"
+                          />
                           <div className="mt-2 flex items-center gap-1.5">
                             <span className="h-2 w-2 rounded-full bg-brand" />
                             <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink">
@@ -70,7 +80,30 @@ export default function FinalCta() {
                       </div>
                     </Reveal3D>
 
-                    <h2 className="font-display mt-10 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
+                    {/* Company card details: exactly what a scanner receives */}
+                    {liveQr?.mode === 'company' ? (
+                      <Reveal delay={0.08}>
+                        <p className="mt-4 max-w-xs text-[11px] leading-relaxed text-white/60">
+                          <span className="font-semibold text-white/85">
+                            Scan to connect with QRSafe
+                          </span>
+                          <br />
+                          {liveQr.company?.site} · {liveQr.company?.email}
+                          <br />
+                          <span className="text-white/40">
+                            {liveQr.company?.madeIn} · Real scannable QR
+                          </span>
+                        </p>
+                      </Reveal>
+                    ) : (
+                      <Reveal delay={0.08}>
+                        <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.16em] text-white/50">
+                          Live demo identity - scan me
+                        </p>
+                      </Reveal>
+                    )}
+
+                    <h2 className="font-display mt-6 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
                       <WordReveal text="Make every connection" delay={0.05} />{' '}
                       <motion.span
                         initial={reduce ? false : { opacity: 0, y: 14 }}
@@ -118,7 +151,7 @@ export default function FinalCta() {
                         {TRUST_CHIPS.map(({ icon: Icon, label }) => (
                           <span
                             key={label}
-                            className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/75 backdrop-blur"
+                            className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/75"
                           >
                             <Icon className="size-3.5 text-cyan" aria-hidden="true" />
                             {label}

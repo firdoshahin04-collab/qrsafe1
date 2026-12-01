@@ -29,22 +29,11 @@ export function FxBackdrop({ className }: { className?: string }) {
       <div className="fx-cosmos absolute inset-0" />
       <div className="fx-grid absolute inset-0" />
       <div className="fx-stars absolute inset-0" />
-      {/* Drifting aurora blobs */}
-      <motion.div
-        className="absolute -left-32 top-[12%] h-96 w-96 rounded-full bg-[#14d9c2]/10 blur-3xl"
-        animate={{ x: [0, 60, -20, 0], y: [0, -40, 24, 0], scale: [1, 1.18, 0.94, 1] }}
-        transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <motion.div
-        className="absolute -right-28 top-[48%] h-[26rem] w-[26rem] rounded-full bg-[#7c5cff]/10 blur-3xl"
-        animate={{ x: [0, -46, 18, 0], y: [0, 34, -22, 0], scale: [1, 0.9, 1.12, 1] }}
-        transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut', delay: 3 }}
-      />
-      <motion.div
-        className="absolute left-[38%] top-[78%] h-80 w-80 rounded-full bg-[#45cbe8]/8 blur-3xl"
-        animate={{ x: [0, 30, -26, 0], y: [0, -26, 14, 0] }}
-        transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut', delay: 6 }}
-      />
+      {/* Aurora blobs are STATIC gradients: animating huge blurred layers
+          caused continuous GPU compositing (scroll jank on phones). */}
+      <div className="absolute -left-32 top-[12%] h-96 w-96 rounded-full bg-[#14d9c2]/10 blur-3xl" />
+      <div className="absolute -right-28 top-[48%] h-[26rem] w-[26rem] rounded-full bg-[#7c5cff]/10 blur-3xl" />
+      <div className="absolute left-[38%] top-[78%] h-80 w-80 rounded-full bg-[#45cbe8]/8 blur-3xl" />
     </div>
   )
 }
@@ -100,10 +89,10 @@ export function PageTransition({
     <div className={className} style={{ perspective: 1600 }}>
       <motion.div
         key={viewKey}
-        initial={{ opacity: 0, y: 26, rotateX: 4, scale: 0.985, filter: 'blur(5px)' }}
-        animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1, filter: 'blur(0px)' }}
-        transition={{ duration: 0.5, ease: EASE_OUT }}
-        style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity, filter' }}
+        initial={{ opacity: 0, y: 22, rotateX: 3, scale: 0.99 }}
+        animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+        transition={{ duration: 0.38, ease: EASE_OUT }}
+        style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
       >
         {children}
       </motion.div>

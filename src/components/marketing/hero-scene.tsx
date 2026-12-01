@@ -20,7 +20,7 @@ import {
 import { useRef } from 'react'
 import { useApi } from '@/lib/use-api'
 import { BrandMark } from '@/components/shared/brand-mark'
-import { QrPattern } from '@/components/shared/qr-pattern'
+import { RealQrImage, useDemoQr } from '@/components/shared/demo-qr'
 import { Float3D } from '@/components/shared/scroll-3d'
 
 interface DemoQr {
@@ -40,6 +40,7 @@ interface DemoQr {
 export default function HeroScene() {
   const reduce = useReducedMotion()
   const sceneRef = useRef<HTMLDivElement>(null)
+  const { data: liveQr, png: qrImage } = useDemoQr()
   const { data } = useApi<DemoQr>('/api/public/demo-qr')
 
   // Mouse parallax -> gentle spring rotation of the whole scene.
@@ -76,8 +77,6 @@ export default function HeroScene() {
   }
 
   const motion3d = reduce ? {} : { rotateX, rotateY }
-
-  const qrImage = data?.available && data.png ? data.png : null
 
   return (
     <div
@@ -193,28 +192,19 @@ export default function HeroScene() {
           </motion.div>
         </motion.div>
 
-        {/* QR identity tag - real, fetched QR, gradient-border glass card */}
+        {/* QR identity tag - REAL scannable QR on printed-paper card with
+            company details (like the physical insert shipped with every tag).
+            On phones it tucks to the lower-left so it never covers the
+            device screen (owner-reported "QR cut in half" fix). */}
         <motion.div
           style={reduce ? undefined : { y: tagY, rotate: tagRotate, z: 70 }}
-          className="absolute -left-2 top-44 sm:left-2 sm:top-44"
+          className="absolute -left-2 top-56 sm:left-2 sm:top-44"
         >
           <Float3D y={6} rotate={1.2} duration={7}>
-            <div className="fx-border-glow w-[142px] rounded-2xl p-px shadow-[0_24px_48px_-20px_rgba(0,0,0,0.75)]">
+            <div className="fx-border-glow w-[150px] rounded-2xl p-px shadow-[0_24px_48px_-20px_rgba(0,0,0,0.75)]">
               <div className="dk rounded-[15px] bg-[#0a1424] p-3">
-                <div className="relative overflow-hidden rounded-xl bg-white p-1.5">
-                  {qrImage ? (
-                    <img
-                      src={qrImage}
-                      alt="Sample QRSafe QR code"
-                      className="block h-auto w-full"
-                    />
-                  ) : (
-                    <QrPattern
-                      seed="qrsafe-demo"
-                      className="block aspect-square w-full"
-                      label="Sample QRSafe QR code placeholder"
-                    />
-                  )}
+                <div className="qr-paper relative overflow-hidden rounded-xl p-2">
+                  <RealQrImage png={qrImage} className="aspect-square w-full" />
                   {!reduce && (
                     <div className="scan-beam absolute left-0 top-0 h-7 w-full bg-brand/40" />
                   )}
@@ -225,9 +215,17 @@ export default function HeroScene() {
                     QRSafe
                   </span>
                 </div>
-                <p className="mt-0.5 text-[10px] leading-snug text-white/50">
-                  Scan to help return this item
-                </p>
+                {liveQr?.mode === 'company' ? (
+                  <div className="mt-1 space-y-0.5 border-t border-white/10 pt-1.5 text-[8.5px] leading-tight text-white/60">
+                    <p className="font-semibold text-white/85">Scan to connect with QRSafe</p>
+                    <p>{liveQr.company?.site} · {liveQr.company?.email}</p>
+                    <p className="text-white/40">{liveQr.company?.madeIn} · Real scannable QR</p>
+                  </div>
+                ) : (
+                  <p className="mt-0.5 text-[10px] leading-snug text-white/50">
+                    Scan to help return this item
+                  </p>
+                )}
               </div>
             </div>
           </Float3D>

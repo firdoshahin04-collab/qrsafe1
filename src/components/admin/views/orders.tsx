@@ -240,7 +240,7 @@ export default function OrdersView() {
       <AdminPageHeader title="Orders" description="Fulfilment pipeline and payment coordination." />
 
       <RevealSide direction="left" delay={0.08} distance={48}>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="glass-chip flex flex-wrap items-center gap-2 rounded-xl p-2 sm:p-2.5">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
           <Input
@@ -312,7 +312,7 @@ export default function OrdersView() {
       ) : (
         <>
           <Reveal delay={0.12} y={18}>
-          <div className="relative hidden overflow-hidden rounded-xl border border-line bg-card md:block">
+          <div className="liquid-glass relative hidden overflow-hidden rounded-xl md:block">
             <FloatingOrbs count={4} className="opacity-50" />
             <Table>
               <TableHeader>
@@ -358,7 +358,7 @@ export default function OrdersView() {
               <StaggerItem key={o.id}>
                 <button
                   onClick={() => openOrder(o)}
-                  className="w-full rounded-xl border border-line bg-card p-4 text-left"
+                  className="glass-hover w-full rounded-xl border border-line bg-card p-4 text-left"
                 >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -419,7 +419,7 @@ export default function OrdersView() {
               <section aria-label="Shipping address">
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Shipping</h3>
                 {shipping ? (
-                  <div className="rounded-xl border border-line px-3.5 py-3 text-[13px] leading-relaxed text-ink">
+                  <div className="liquid-glass rounded-xl px-3.5 py-3 text-[13px] leading-relaxed text-ink">
                     {shipping.name ? <p className="font-medium">{shipping.name}</p> : null}
                     {shipping.phone ? <p className="text-ink-soft">{shipping.phone}</p> : null}
                     <p>{[shipping.line1, shipping.line2].filter(Boolean).join(', ')}</p>
@@ -437,7 +437,7 @@ export default function OrdersView() {
               {/* Delivery tracking */}
               <section aria-label="Delivery tracking">
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Delivery tracking</h3>
-                <div className="space-y-3 rounded-xl border border-line p-3.5">
+                <div className="liquid-glass space-y-3 rounded-xl p-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[13px] text-ink">Carrier</span>
                     <span className="text-[13px] text-ink-soft">{selected.carrier || 'Not set'}</span>
@@ -503,7 +503,7 @@ export default function OrdersView() {
                         {nextStatus ? (
                           <Button
                             size="sm"
-                            className="h-9"
+                            className="liquid-btn liquid-btn-primary h-9"
                             disabled={busy}
                             onClick={() => patchOrder({ id: selected.id, action: 'set_status', status: nextStatus }, `Order marked ${nextStatus.toLowerCase()}`)}
                           >
@@ -571,7 +571,7 @@ export default function OrdersView() {
               {/* Payment actions */}
               <section aria-label="Payment">
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Payment</h3>
-                <div className="space-y-3 rounded-xl border border-line p-3.5">
+                <div className="liquid-glass space-y-3 rounded-xl p-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[13px] text-ink">Status</span>
                     {paymentChip(selected.paymentStatus)}
@@ -600,7 +600,7 @@ export default function OrdersView() {
                         />
                         <Button
                           size="sm"
-                          className="h-9 shrink-0"
+                          className="liquid-btn liquid-btn-primary h-9 shrink-0"
                           disabled={busy}
                           onClick={() =>
                             patchOrder(
@@ -720,10 +720,10 @@ export default function OrdersView() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setTrackOpen(false)}>
+            <Button variant="outline" disabled={busy} className="liquid-btn liquid-btn-ghost" onClick={() => setTrackOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={submitTracking} disabled={busy}>
+            <Button className="liquid-btn liquid-btn-primary" onClick={submitTracking} disabled={busy}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
               Save tracking
             </Button>

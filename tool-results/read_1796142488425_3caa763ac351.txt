@@ -1,0 +1,637 @@
+   601→    </div>
+   602→  )
+   603→}
+   604→
+   605→/* ------------------------------------------------------------------ */
+   606→/* CREATE WIZARD - pick need -> detailed form -> privacy -> QR ready    */
+   607→/* ------------------------------------------------------------------ */
+   608→
+   609→interface ContactRow {
+   610→  name: string
+   611→  phone: string
+   612→  relation: string
+   613→}
+   614→
+   615→function CreateQrWizard({
+   616→  open,
+   617→  onOpenChange,
+   618→  collections,
+   619→  onCreated,
+   620→}: {
+   621→  open: boolean
+   622→  onOpenChange: (v: boolean) => void
+   623→  collections: Array<{ id: string; name: string }>
+   624→  onCreated: () => void
+   625→}) {
+   626→  const [step, setStep] = useState<0 | 1 | 2 | 3>(0)
+   627→  const [purpose, setPurpose] = useState<PurposeDef | null>(null)
+   628→
+   629→  // Private bookkeeping
+   630→  const [name, setName] = useState('')
+   631→  const [category, setCategory] = useState('')
+   632→  const [collectionId, setCollectionId] = useState('none')
+   633→
+   634→  // Public base fields
+   635→  const [publicName, setPublicName] = useState('')
+   636→  const [description, setDescription] = useState('')
+   637→  const [instructions, setInstructions] = useState('')
+   638→  const [medicalAlert, setMedicalAlert] = useState('')
+   639→
+   640→  // Detailed per-purpose fields
+   641→  const [values, setValues] = useState<Record<string, string>>({})
+   642→  const [contacts, setContacts] = useState<ContactRow[]>([{ name: '', phone: '', relation: '' }])
+   643→
+   644→  // Privacy + look
+   645→  const [preset, setPreset] = useState('balanced')
+   646→  const [theme, setTheme] = useState('minimal')
+   647→  const [accent, setAccent] = useState('#12B8A6')
+   648→  const [activate, setActivate] = useState(true)
+   649→  const [busy, setBusy] = useState(false)
+   650→
+   651→  // Ready step
+   652→  const [qrDataUrl, setQrDataUrl] = useState('')
+   653→  const [scanUrl, setScanUrl] = useState('')
+   654→  const [createdRef, setCreatedRef] = useState('')
+   655→
+   656→  const reset = () => {
+   657→    setStep(0)
+   658→    setPurpose(null)
+   659→    setName('')
+   660→    setCategory('')
+   661→    setCollectionId('none')
+   662→    setPublicName('')
+   663→    setDescription('')
+   664→    setInstructions('')
+   665→    setMedicalAlert('')
+   666→    setValues({})
+   667→    setContacts([{ name: '', phone: '', relation: '' }])
+   668→    setPreset('balanced')
+   669→    setTheme('minimal')
+   670→    setAccent('#12B8A6')
+   671→    setActivate(true)
+   672→    setQrDataUrl('')
+   673→    setScanUrl('')
+   674→    setCreatedRef('')
+   675→  }
+   676→
+   677→  useEffect(() => {
+   678→    if (open) reset()
+   679→  }, [open])
+   680→
+   681→  const choosePurpose = (p: PurposeDef) => {
+   682→    setPurpose(p)
+   683→    setCategory(p.categories[0])
+   684→    setTheme(p.defaultTheme)
+   685→    setAccent(p.defaultAccent)
+   686→    setStep(1)
+   687→  }
+   688→
+   689→  const setVal = (key: string, v: string) => setValues((prev) => ({ ...prev, [key]: v }))
+   690→
+   691→  const sectionsOf = (p: PurposeDef): string[] => Array.from(new Set([...p.baseFields.map((b) => b.section), ...p.fields.map((f) => f.section)]))
+   692→
+   693→  const canProceedForm = purpose && name.trim().length >= 2
+   694→
+   695→  const submit = async () => {
+   696→    if (!purpose) return
+   697→    setBusy(true)
+   698→    try {
+   699→      const cleanContacts = purpose.id === 'EMERGENCY'
+   700→        ? contacts.filter((c) => c.name.trim() && c.phone.trim()).slice(0, 5)
+   701→        : undefined
+   702→      const res = await apiPost<{ qr: QrRow; rawToken: string }>('/api/qrs', {
+   703→        purpose: purpose.id,
+   704→        name: name.trim(),
+   705→        category,
+   706→        publicName: (publicName || name).trim(),
+   707→        description: description.trim(),
+   708→        publicInstructions: instructions.trim(),
+   709→        medicalAlert: purpose.id === 'EMERGENCY' ? medicalAlert.trim() : '',
+   710→        collectionId: collectionId === 'none' ? '' : collectionId,
+   711→        publicMeta: values,
+   712→        contacts: cleanContacts,
+   713→        preset,
+   714→        theme,
+   715→        accent,
+   716→        activate,
+   717→      })
+   718→      const url = `${window.location.origin}/?scan=${res.rawToken}`
+   719→      const dataUrl = await QRCode.toDataURL(url, {
+   720→        width: 720,
+   721→        margin: 2,
+   722→        color: { dark: '#101B2B', light: '#FFFFFF' },
+   723→        errorCorrectionLevel: 'M',
+   724→      })
+   725→      setScanUrl(url)
+   726→      setQrDataUrl(dataUrl)
+   727→      setCreatedRef(res.qr.ref)
+   728→      setStep(3)
+   729→      onCreated()
+   730→      toast.success(`QR identity created (${res.qr.ref})`)
+   731→    } catch (e) {
+   732→      showErr(e)
+   733→    } finally {
+   734→      setBusy(false)
+   735→    }
+   736→  }
+   737→
+   738→  const download = async (format: 'png' | 'svg') => {
+   739→    if (!qrDataUrl || !createdRef) return
+   740→    if (format === 'png') {
+   741→      const a = document.createElement('a')
+   742→      a.href = qrDataUrl
+   743→      a.download = `qrsafe-${createdRef}.png`
+   744→      document.body.appendChild(a)
+   745→      a.click()
+   746→      a.remove()
+   747→      toast.success('PNG downloaded')
+   748→      return
+   749→    }
+   750→    try {
+   751→      const svg = await QRCode.toString(scanUrl, { type: 'svg', margin: 2, color: { dark: '#101B2B', light: '#FFFFFF' }, width: 512 })
+   752→      const blob = new Blob([svg], { type: 'image/svg+xml' })
+   753→      const blobUrl = URL.createObjectURL(blob)
+   754→      const a = document.createElement('a')
+   755→      a.href = blobUrl
+   756→      a.download = `qrsafe-${createdRef}.svg`
+   757→      document.body.appendChild(a)
+   758→      a.click()
+   759→      a.remove()
+   760→      setTimeout(() => URL.revokeObjectURL(blobUrl), 4000)
+   761→      toast.success('SVG downloaded')
+   762→    } catch {
+   763→      toast.error('Could not build the SVG')
+   764→    }
+   765→  }
+   766→
+   767→  const stepLabels = ['Need', 'Details', 'Privacy', 'Done']
+   768→
+   769→  return (
+   770→    <Dialog open={open} onOpenChange={onOpenChange}>
+   771→      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl thin-scroll">
+   772→        <DialogHeader>
+   773→          <DialogTitle className="font-display">
+   774→            {step === 3 ? 'Your QR is ready' : 'Create a QR identity'}
+   775→          </DialogTitle>
+   776→          <DialogDescription>
+   777→            {step === 0 && 'What do you need this QR code for? Pick a need and we will build the right detailed form for you.'}
+   778→            {step === 1 && purpose && `Tell us everything about it - you control later exactly what scanners can see.`}
+   779→            {step === 2 && 'Choose what scanners may see and how your scan page looks.'}
+   780→            {step === 3 && 'Anyone who scans this code lands on your QRSafe scan page with the information you approved.'}
+   781→          </DialogDescription>
+   782→        </DialogHeader>
+   783→
+   784→        {/* Progress dots */}
+   785→        {step < 3 ? (
+   786→          <div className="flex items-center gap-2" aria-label={`Step ${step + 1} of 3`}>
+   787→            {stepLabels.slice(0, 3).map((label, i) => (
+   788→              <div key={label} className="flex flex-1 items-center gap-2">
+   789→                <span
+   790→                  className={
+   791→                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ' +
+   792→                    (i < step
+   793→                      ? 'bg-accent text-accent-foreground'
+   794→                      : i === step
+   795→                        ? 'border-2 border-accent text-accent'
+   796→                        : 'border border-line text-ink-soft')
+   797→                  }
+   798→                >
+   799→                  {i + 1}
+   800→                </span>
+   801→                <span className={'text-xs font-medium ' + (i === step ? 'text-ink' : 'text-ink-soft')}>{label}</span>
+   802→                {i < 2 ? <span className="h-px flex-1 bg-line" /> : null}
+   803→              </div>
+   804→            ))}
+   805→          </div>
+   806→        ) : null}
+   807→
+   808→        {/* STEP 0 - pick the need */}
+   809→        {step === 0 ? (
+   810→          <div className="grid gap-3 sm:grid-cols-2">
+   811→            {PURPOSES.map((p) => {
+   812→              const Icon = PURPOSE_ICON[p.id] ?? PackageSearch
+   813→              return (
+   814→                <button
+   815→                  key={p.id}
+   816→                  type="button"
+   817→                  onClick={() => choosePurpose(p)}
+   818→                  className="group flex flex-col items-start gap-2 rounded-xl border border-line bg-card p-4 text-left transition-all hover:border-accent hover:shadow-md focus-visible:outline-2 focus-visible:outline-accent"
+   819→                >
+   820→                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
+   821→                    <Icon className="size-5" aria-hidden />
+   822→                  </span>
+   823→                  <span className="text-sm font-semibold text-ink">{p.label}</span>
+   824→                  <span className="text-xs leading-relaxed text-ink-soft">{p.tagline}</span>
+   825→                </button>
+   826→              )
+   827→            })}
+   828→          </div>
+   829→        ) : null}
+   830→
+   831→        {/* STEP 1 - the very detailed form */}
+   832→        {step === 1 && purpose ? (
+   833→          <div className="space-y-5">
+   834→            <div className="rounded-xl border border-line bg-secondary/40 p-3">
+   835→              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Selected need</p>
+   836→              <p className="mt-1 text-sm font-semibold text-ink">{purpose.label}</p>
+   837→              <ul className="mt-1.5 space-y-1">
+   838→                {purpose.wizardBlurb.map((b) => (
+   839→                  <li key={b} className="flex items-start gap-1.5 text-xs text-ink-soft">
+   840→                    <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
+   841→                    {b}
+   842→                  </li>
+   843→                ))}
+   844→              </ul>
+   845→            </div>
+   846→
+   847→            {/* Private bookkeeping */}
+   848→            <div className="space-y-4">
+   849→              <SectionHeading icon={ShieldCheck} title="Private setup" hint="Only you see this - never shown to scanners." />
+   850→              <Field label="Private name" hint="How this identity is listed in YOUR dashboard.">
+   851→                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={purpose.id === 'EMERGENCY' ? 'e.g. Dad emergency card' : 'e.g. Blue backpack'} className="h-11" maxLength={80} />
+   852→              </Field>
+   853→              <Field label="Category">
+   854→                <Select value={category} onValueChange={setCategory}>
+   855→                  <SelectTrigger className="h-11 w-full" aria-label="Category">
+   856→                    <SelectValue />
+   857→                  </SelectTrigger>
+   858→                  <SelectContent>
+   859→                    {purpose.categories.map((c) => (
+   860→                      <SelectItem key={c} value={c}>
+   861→                        {c}
+   862→                      </SelectItem>
+   863→                    ))}
+   864→                  </SelectContent>
+   865→                </Select>
+   866→              </Field>
+   867→              <Field label="Collection" hint="Optional grouping for your dashboard.">
+   868→                <Select value={collectionId} onValueChange={setCollectionId}>
+   869→                  <SelectTrigger className="h-11 w-full" aria-label="Collection">
+   870→                    <SelectValue />
+   871→                  </SelectTrigger>
+   872→                  <SelectContent>
+   873→                    <SelectItem value="none">No collection</SelectItem>
+   874→                    {collections.map((c) => (
+   875→                      <SelectItem key={c.id} value={c.id}>
+   876→                        {c.name}
+   877→                      </SelectItem>
+   878→                    ))}
+   879→                  </SelectContent>
+   880→                </Select>
+   881→              </Field>
+   882→            </div>
+   883→
+   884→            {/* Detailed public sections */}
+   885→            {sectionsOf(purpose).map((sectionKey) => {
+   886→              const sec = purpose.sections.find((s) => s.key === sectionKey)
+   887→              const SecIcon = SECTION_ICON[sectionKey] ?? Info
+   888→              const baseFields = purpose.baseFields.filter((b) => b.section === sectionKey && b.key !== 'category' && b.key !== 'photo')
+   889→              const customFields = purpose.fields.filter((f) => f.section === sectionKey)
+   890→              if (baseFields.length === 0 && customFields.length === 0) return null
+   891→              return (
+   892→                <div key={sectionKey} className="space-y-4">
+   893→                  <SectionHeading
+   894→                    icon={SecIcon}
+   895→                    title={sec?.label ?? sectionKey}
+   896→                    hint={sec?.description}
+   897→                  />
+   898→                  {baseFields.map((b) => (
+   899→                    <BaseFieldInput
+   900→                      key={b.key}
+   901→                      def={b}
+   902→                      publicName={publicName}
+   903→                      setPublicName={setPublicName}
+   904→                      description={description}
+   905→                      setDescription={setDescription}
+   906→                      instructions={instructions}
+   907→                      setInstructions={setInstructions}
+   908→                      medicalAlert={medicalAlert}
+   909→                      setMedicalAlert={setMedicalAlert}
+   910→                    />
+   911→                  ))}
+   912→                  {customFields.map((f) => (
+   913→                    <FieldInput key={f.key} def={f} value={values[f.key] ?? ''} onChange={(v) => setVal(f.key, v)} />
+   914→                  ))}
+   915→                </div>
+   916→              )
+   917→            })}
+   918→
+   919→            {/* Emergency contacts repeater */}
+   920→            {purpose.id === 'EMERGENCY' ? (
+   921→              <div className="space-y-3">
+   922→                <SectionHeading icon={Phone} title="Emergency contacts" hint="Tap-to-call buttons on the scan page. Add up to 5." />
+   923→                {contacts.map((c, i) => (
+   924→                  <div key={i} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+   925→                    <Input
+   926→                      value={c.name}
+   927→                      onChange={(e) => setContacts((prev) => prev.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+   928→                      placeholder="Contact name"
+   929→                      className="h-11"
+   930→                      aria-label={`Contact ${i + 1} name`}
+   931→                      maxLength={60}
+   932→                    />
+   933→                    <Input
+   934→                      value={c.phone}
+   935→                      onChange={(e) => setContacts((prev) => prev.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)))}
+   936→                      placeholder="Phone number"
+   937→                      className="h-11"
+   938→                      aria-label={`Contact ${i + 1} phone`}
+   939→                      inputMode="tel"
+   940→                      maxLength={24}
+   941→                    />
+   942→                    <Input
+   943→                      value={c.relation}
+   944→                      onChange={(e) => setContacts((prev) => prev.map((x, j) => (j === i ? { ...x, relation: e.target.value } : x)))}
+   945→                      placeholder="Relation (e.g. Father)"
+   946→                      className="h-11"
+   947→                      aria-label={`Contact ${i + 1} relation`}
+   948→                      maxLength={40}
+   949→                    />
+   950→                    <Button
+   951→                      variant="ghost"
+   952→                      size="icon"
+   953→                      className="h-11 w-11 shrink-0"
+   954→                      aria-label={`Remove contact ${i + 1}`}
+   955→                      onClick={() => setContacts((prev) => (prev.length === 1 ? prev : prev.filter((_, j) => j !== i)))}
+   956→                      disabled={contacts.length === 1}
+   957→                    >
+   958→                      <Trash2 className="size-4" aria-hidden />
+   959→                    </Button>
+   960→                  </div>
+   961→                ))}
+   962→                {contacts.length < 5 ? (
+   963→                  <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setContacts((prev) => [...prev, { name: '', phone: '', relation: '' }])}>
+   964→                    <Plus className="size-4" aria-hidden /> Add another contact
+   965→                  </Button>
+   966→                ) : null}
+   967→              </div>
+   968→            ) : null}
+   969→          </div>
+   970→        ) : null}
+   971→
+   972→        {/* STEP 2 - privacy + look */}
+   973→        {step === 2 && purpose ? (
+   974→          <div className="space-y-5">
+   975→            <div className="space-y-2">
+   976→              <p className="text-sm font-semibold text-ink">Who may see what when they scan?</p>
+   977→              {VISIBILITY_PRESETS.map((p) => (
+   978→                <label
+   979→                  key={p.id}
+   980→                  className={
+   981→                    'flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all ' +
+   982→                    (preset === p.id ? 'border-accent bg-accent/5 shadow-sm' : 'border-line bg-card hover:border-accent/50')
+   983→                  }
+   984→                >
+   985→                  <input
+   986→                    type="radio"
+   987→                    name="preset"
+   988→                    value={p.id}
+   989→                    checked={preset === p.id}
+   990→                    onChange={() => setPreset(p.id)}
+   991→                    className="mt-1 accent-[var(--accent)]"
+   992→                    aria-label={p.label}
+   993→                  />
+   994→                  <span>
+   995→                    <span className="block text-sm font-semibold text-ink">{p.label}</span>
+   996→                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">{p.description}</span>
+   997→                  </span>
+   998→                </label>
+   999→              ))}
+  1000→              <p className="text-xs text-ink-soft">
+  1001→                This is only a starting point - after creating, open the QR and fine-tune every single field, exactly like card controls in a banking app.
+  1002→              </p>
+  1003→            </div>
+  1004→
+  1005→            <div className="grid gap-4 sm:grid-cols-2">
+  1006→              <Field label="Scan page theme">
+  1007→                <Select value={theme} onValueChange={setTheme}>
+  1008→                  <SelectTrigger className="h-11 w-full" aria-label="Theme">
+  1009→                    <SelectValue />
+  1010→                  </SelectTrigger>
+  1011→                  <SelectContent>
+  1012→                    {THEME_OPTIONS.map((t) => (
+  1013→                      <SelectItem key={t.value} value={t.value}>
+  1014→                        {t.label}
+  1015→                      </SelectItem>
+  1016→                    ))}
+  1017→                  </SelectContent>
+  1018→                </Select>
+  1019→              </Field>
+  1020→              <Field label="Accent colour">
+  1021→                <div className="flex flex-wrap items-center gap-2 pt-1.5">
+  1022→                  {ACCENT_SWATCHES.map((c) => (
+  1023→                    <button
+  1024→                      key={c}
+  1025→                      type="button"
+  1026→                      aria-label={`Accent ${c}`}
+  1027→                      aria-pressed={accent === c}
+  1028→                      onClick={() => setAccent(c)}
+  1029→                      className={
+  1030→                        'h-9 w-9 rounded-full border-2 transition-transform hover:scale-110 ' +
+  1031→                        (accent === c ? 'border-ink shadow-md' : 'border-transparent')
+  1032→                      }
+  1033→                      style={{ backgroundColor: c }}
+  1034→                    />
+  1035→                  ))}
+  1036→                </div>
+  1037→              </Field>
+  1038→            </div>
+  1039→
+  1040→            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
+  1041→              <Switch checked={activate} onCheckedChange={(v) => setActivate(v)} aria-label="Activate immediately" />
+  1042→              Activate immediately - scanners can see the profile right away
+  1043→            </label>
+  1044→          </div>
+  1045→        ) : null}
+  1046→
+  1047→        {/* STEP 3 - the generated QR */}
+  1048→        {step === 3 ? (
+  1049→          <div className="flex flex-col items-center gap-4 pb-2">
+  1050→            {qrDataUrl ? (
+  1051→              <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+  1052→                <img src={qrDataUrl} alt={`QR code for ${createdRef}`} className="h-56 w-56" />
+  1053→              </div>
+  1054→            ) : (
+  1055→              <div className="flex h-56 w-56 items-center justify-center rounded-2xl border border-line bg-secondary/40">
+  1056→                <RefreshCw className="size-6 animate-spin text-ink-soft" aria-hidden />
+  1057→              </div>
+  1058→            )}
+  1059→            <div className="text-center">
+  1060→              <p className="font-mono text-sm font-semibold text-ink">{createdRef}</p>
+  1061→              <p className="mt-1 max-w-sm break-all text-xs text-ink-soft">
+  1062→                Encodes a secure QRSafe link - scanners always land on your verified scan page, never raw text.
+  1063→              </p>
+  1064→            </div>
+  1065→            <div className="flex flex-wrap items-center justify-center gap-2">
+  1066→              <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => void download('png')}>
+  1067→                <Download className="size-4" aria-hidden /> Download PNG
+  1068→              </Button>
+  1069→              <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => void download('svg')}>
+  1070→                <Download className="size-4" aria-hidden /> Download SVG
+  1071→              </Button>
+  1072→              <Button
+  1073→                variant="outline"
+  1074→                className="liquid-btn liquid-btn-ghost h-11"
+  1075→                onClick={() => {
+  1076→                  const w = window.open(scanUrl, '_blank')
+  1077→                  if (!w) toast.error('Allow pop-ups to preview the scan page')
+  1078→                }}
+  1079→              >
+  1080→                <Info className="size-4" aria-hidden /> Preview scan page
+  1081→              </Button>
+  1082→            </div>
+  1083→            {!activate ? (
+  1084→              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+  1085→                This identity is created but not activated yet. Activate it from the dashboard when your sticker or tag is printed.
+  1086→              </p>
+  1087→            ) : null}
+  1088→          </div>
+  1089→        ) : null}
+  1090→
+  1091→        {/* Footer controls */}
+  1092→        <DialogFooter className="gap-2">
+  1093→          {step === 0 ? (
+  1094→            <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => onOpenChange(false)}>
+  1095→              Cancel
+  1096→            </Button>
+  1097→          ) : step === 3 ? (
+  1098→            <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => onOpenChange(false)}>
+  1099→              Done
+  1100→            </Button>
+  1101→          ) : (
+  1102→            <>
+  1103→              <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => setStep((s) => (s === 1 ? 0 : 1))} disabled={busy}>
+  1104→                <ArrowLeft className="size-4" aria-hidden /> Back
+  1105→              </Button>
+  1106→              {step === 1 ? (
+  1107→                <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setStep(2)} disabled={!canProceedForm || busy}>
+  1108→                  Continue <ArrowRight className="size-4" aria-hidden />
+  1109→                </Button>
+  1110→              ) : (
+  1111→                <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => void submit()} disabled={busy}>
+  1112→                  {busy ? 'Generating...' : activate ? 'Generate & activate QR' : 'Generate QR'}
+  1113→                </Button>
+  1114→              )}
+  1115→            </>
+  1116→          )}
+  1117→        </DialogFooter>
+  1118→      </DialogContent>
+  1119→    </Dialog>
+  1120→  )
+  1121→}
+  1122→
+  1123→function SectionHeading({ icon: Icon, title, hint }: { icon: typeof Info; title: string; hint?: string }) {
+  1124→  return (
+  1125→    <div className="flex items-start gap-2 border-b border-line pb-2">
+  1126→      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent">
+  1127→        <Icon className="size-3.5" aria-hidden />
+  1128→      </span>
+  1129→      <div className="min-w-0">
+  1130→        <p className="text-sm font-semibold text-ink">{title}</p>
+  1131→        {hint ? <p className="text-xs text-ink-soft">{hint}</p> : null}
+  1132→      </div>
+  1133→    </div>
+  1134→  )
+  1135→}
+  1136→
+  1137→function BaseFieldInput({
+  1138→  def,
+  1139→  publicName,
+  1140→  setPublicName,
+  1141→  description,
+  1142→  setDescription,
+  1143→  instructions,
+  1144→  setInstructions,
+  1145→  medicalAlert,
+  1146→  setMedicalAlert,
+  1147→}: {
+  1148→  def: { key: string; label: string; hint?: string }
+  1149→  publicName: string
+  1150→  setPublicName: (v: string) => void
+  1151→  description: string
+  1152→  setDescription: (v: string) => void
+  1153→  instructions: string
+  1154→  setInstructions: (v: string) => void
+  1155→  medicalAlert: string
+  1156→  setMedicalAlert: (v: string) => void
+  1157→}) {
+  1158→  switch (def.key) {
+  1159→    case 'publicName':
+  1160→      return (
+  1161→        <Field label={def.label} hint={def.hint}>
+  1162→          <Input value={publicName} onChange={(e) => setPublicName(e.target.value)} placeholder="Shown as the headline when scanned" className="h-11" maxLength={60} />
+  1163→        </Field>
+  1164→      )
+  1165→    case 'description':
+  1166→      return (
+  1167→        <Field label={def.label} hint={def.hint}>
+  1168→          <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="A sentence or two scanners will read" rows={2} maxLength={500} />
+  1169→        </Field>
+  1170→      )
+  1171→    case 'instructions':
+  1172→      return (
+  1173→        <Field label={def.label} hint={def.hint}>
+  1174→          <Textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="What exactly should the person who scans do?" rows={2} maxLength={300} />
+  1175→        </Field>
+  1176→      )
+  1177→    case 'medicalAlert':
+  1178→      return (
+  1179→        <Field label={def.label} hint={def.hint ?? 'Displayed as a red banner - keep it short and critical only.'}>
+  1180→          <Input value={medicalAlert} onChange={(e) => setMedicalAlert(e.target.value)} placeholder="e.g. Insulin dependent diabetic" className="h-11" maxLength={200} />
+  1181→        </Field>
+  1182→      )
+  1183→    default:
+  1184→      // photo base field: owner can attach it later from the identity tab
+  1185→      return (
+  1186→        <div className="rounded-lg border border-dashed border-line bg-secondary/40 px-3 py-2.5">
+  1187→          <p className="text-xs text-ink-soft">{def.label}: you can attach a photo after creating, from the identity tab.</p>
+  1188→        </div>
+  1189→      )
+  1190→  }
+  1191→}
+  1192→
+  1193→function FieldInput({ def, value, onChange }: { def: FieldDef; value: string; onChange: (v: string) => void }) {
+  1194→  if (def.kind === 'textarea') {
+  1195→    return (
+  1196→      <Field label={def.label} hint={def.hint}>
+  1197→        <Textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={def.placeholder} rows={2} maxLength={def.maxLength ?? 300} />
+  1198→      </Field>
+  1199→    )
+  1200→  }
+  1201→  if (def.kind === 'select') {
+  1202→    return (
+  1203→      <Field label={def.label} hint={def.hint}>
+  1204→        <Select value={value || '_none'} onValueChange={(v) => onChange(v === '_none' ? '' : v)}>
+  1205→          <SelectTrigger className="h-11 w-full" aria-label={def.label}>
+  1206→            <SelectValue placeholder="Choose..." />
+  1207→          </SelectTrigger>
+  1208→          <SelectContent>
+  1209→            <SelectItem value="_none">Not specified</SelectItem>
+  1210→            {(def.options ?? []).map((o) => (
+  1211→              <SelectItem key={o} value={o}>
+  1212→                {o}
+  1213→              </SelectItem>
+  1214→            ))}
+  1215→          </SelectContent>
+  1216→        </Select>
+  1217→      </Field>
+  1218→    )
+  1219→  }
+  1220→  return (
+  1221→    <Field label={def.label} hint={def.hint}>
+  1222→      <Input
+  1223→        value={value}
+  1224→        onChange={(e) => onChange(e.target.value)}
+  1225→        placeholder={def.placeholder}
+  1226→        className="h-11"
+  1227→        inputMode={def.kind === 'tel' ? 'tel' : def.kind === 'email' ? 'email' : def.kind === 'url' ? 'url' : def.kind === 'number' ? 'numeric' : undefined}
+  1228→        type={def.kind === 'email' ? 'email' : def.kind === 'url' ? 'url' : 'text'}
+  1229→        maxLength={def.maxLength ?? 120}
+  1230→      />
+  1231→    </Field>
+  1232→  )
+  1233→}
+  1234→
+  1235→// Keep the dynamic icon maps typed without unused-import churn.
+  1236→void SECTION_ICON
+  1237→

@@ -54,9 +54,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '@/components/shared/empty-state'
 import { useApi } from '@/lib/use-api'
 import { useAppStore, type CartLine } from '@/store/app-store'
+import { useDeviceStore } from '@/store/device-store'
 import { AuroraBlobs, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { Stagger, StaggerItem, WordReveal } from '@/components/shared/scroll-fx'
-import { Counter, Float3D, PerspectiveGrid } from '@/components/shared/scroll-3d'
+import { Counter, PerspectiveGrid } from '@/components/shared/scroll-3d'
 import ProductDetailPage from './product-detail'
 import { cn } from '@/lib/utils'
 
@@ -295,6 +296,9 @@ export default function ProductEcosystem() {
   const [filter, setFilter] = useState<(typeof CATEGORY_FILTERS)[number]['key']>('ALL')
   // Full-screen Amazon-style product page (opened from a card click).
   const [detail, setDetail] = useState<Product | null>(null)
+  // Phones get a clean, flat, fast product grid (Amazon/Flipkart style):
+  // no perspective tilt, no scale distortion while scrolling.
+  const isMobile = useDeviceStore((s) => s.isMobile)
 
   const products = data?.products ?? []
   const commerceEnabled = !!data?.commerceEnabled
@@ -326,9 +330,7 @@ export default function ProductEcosystem() {
           </span>
           <h2 className="font-display mt-5 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
             <WordReveal text="Everything you carry," />{' '}
-            <span className="text-aurora">
-              <WordReveal text="protected." delay={0.18} />
-            </span>
+            <WordReveal text="protected." delay={0.18} wordClassName="text-aurora" />
           </h2>
           <p className="mt-4 text-base leading-relaxed text-white/60">
             Physical QR tags paired with digital privacy controls. Pick a product,
@@ -415,14 +417,14 @@ export default function ProductEcosystem() {
             />
           )}
           {!loading && !error && visible.length > 0 && (
-            <PerspectiveGrid tilt={14} from={0.92}>
+            <PerspectiveGrid tilt={isMobile ? 0 : 12} from={isMobile ? 1 : 0.94}>
               <Stagger
                 key={filter}
-                gap={0.06}
-                className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-5 xl:grid-cols-4"
+                gap={0.035}
+                className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-5 xl:grid-cols-4"
               >
                 {visible.map((product, i) => (
-                  <StaggerItem key={product.id} y={30} className="h-full">
+                  <StaggerItem key={product.id} y={22} className="h-full">
                     <ProductCard
                       product={product}
                       bestseller={i === 0}
@@ -492,23 +494,16 @@ function ProductCard({
   return (
     <Tilt3D className="h-full rounded-2xl" max={7} glare>
       <article className="glass glass-hover group relative flex h-full flex-col overflow-hidden rounded-2xl">
-        <div className="p-3 pb-0">
+        <div className="p-2.5 pb-0 sm:p-3">
           <div className="relative overflow-hidden rounded-xl bg-gradient-to-b from-white/[0.08] to-transparent">
             <ProductImage product={product} />
             {bestseller && (
-              <Float3D
-                duration={6.5}
-                y={5}
-                rotate={2}
-                className="absolute left-2 top-2 z-10 w-fit"
-              >
-                <span className="glass-chip neon-teal block rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">
-                  Bestseller
-                </span>
-              </Float3D>
+              <span className="glass-chip neon-teal absolute left-2 top-2 z-10 block rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">
+                Bestseller
+              </span>
             )}
             {outOfStock && (
-              <div className="dk absolute inset-0 z-10 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
+              <div className="dk absolute inset-0 z-10 flex items-center justify-center bg-[#0a1424]/70">
                 <span className="glass-chip rounded-full px-3 py-1.5 text-xs font-bold text-white">
                   Out of stock
                 </span>
@@ -517,12 +512,14 @@ function ProductCard({
           </div>
         </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      {/* Amazon/Flipkart-compact content on phones: tighter padding, no
+          feature bullets, smaller title - the card stays square-ish. */}
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
         <CategoryTag category={product.category} />
-        <h3 className="font-display line-clamp-2 text-sm font-semibold leading-snug tracking-tight text-white">
+        <h3 className="font-display line-clamp-2 text-[13px] font-semibold leading-snug tracking-tight text-white sm:text-sm">
           {product.name}
         </h3>
-        <ul className="space-y-1">
+        <ul className="hidden space-y-1 sm:block">
           {features.slice(0, 2).map((f) => (
             <li key={f} className="flex items-start gap-1.5 text-xs text-white/60">
               <Check className="mt-0.5 size-3 shrink-0 text-brand" />
@@ -542,7 +539,7 @@ function ProductCard({
             </span>
           )}
         </div>
-        <div className="mt-auto flex items-end justify-between gap-2 border-t border-white/10 pt-3">
+        <div className="mt-auto flex items-end justify-between gap-2 border-t border-white/10 pt-2.5 sm:pt-3">
           <PriceBlock product={product} />
           <span
             className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand transition-transform group-hover:translate-x-0.5"
@@ -639,7 +636,6 @@ export function ProductDialog({
     qty,
     icon: product.icon || undefined,
     image: product.image ?? undefined,
-    images: product.images,
     details: filledDetails(),
   })
 

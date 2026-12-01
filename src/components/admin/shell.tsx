@@ -14,6 +14,7 @@ import {
   QrCode,
   Settings,
   ShieldAlert,
+  Sparkles,
   TriangleAlert,
   Users,
   UsersRound,
@@ -101,6 +102,16 @@ const VIEW_TITLES: Record<AdminViewKey, string> = {
   settings: 'Settings',
 }
 
+/**
+ * Admin console shell — full iPhone-style liquid glass.
+ *
+ * VISIBILITY RULE (owner-reported bug: sidebar options rendered invisible on
+ * the phone sheet): every colour here is a THEME-ADAPTIVE semantic token
+ * (text-ink / text-ink-soft / bg-card / border-line) that flips with the
+ * active theme. Nothing assumes a dark background, so items can never fade
+ * into a white panel again. Active items carry a solid brand gradient pill
+ * that stays high-contrast in BOTH themes.
+ */
 export default function AdminShell({ admin }: { admin: AdminSession }) {
   const [active, setActive] = useState<AdminViewKey>('overview')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -162,10 +173,10 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
         if (items.length === 0) return null
         return (
           <div key={group} className="mb-5">
-            <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/30">
+            <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               {group}
             </p>
-            <ul className="space-y-0.5">
+            <ul className="space-y-1">
               {items.map((item) => {
                 const Icon = item.icon
                 const isActive = active === item.key
@@ -178,15 +189,23 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
                       }}
                       aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-all duration-300 hover:translate-x-1',
+                        'group relative flex h-10 w-full items-center gap-2.5 rounded-xl px-2.5 text-[13px] transition-all duration-300 hover:translate-x-1',
                         isActive
-                          ? 'bg-night-surface text-white font-medium shadow-[0_10px_26px_-14px_rgba(20,217,194,0.6)]'
-                          : 'text-white/55 hover:bg-white/5 hover:text-white'
+                          ? 'bg-gradient-to-r from-brand to-cyan text-white font-semibold shadow-[0_10px_26px_-10px_rgba(18,184,166,0.65)]'
+                          : 'text-ink-soft hover:bg-muted hover:text-ink',
                       )}
                     >
-                      <Icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-brand' : 'text-white/40')} aria-hidden />
+                      <Icon
+                        className={cn(
+                          'h-4 w-4 shrink-0 transition-transform duration-300 group-hover:scale-110',
+                          isActive ? 'text-white' : 'text-ink-soft',
+                        )}
+                        aria-hidden
+                      />
                       <span className="truncate">{item.label}</span>
-                      {isActive ? <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand" aria-hidden /> : null}
+                      {isActive ? (
+                        <span className="ml-auto h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)]" aria-hidden />
+                      ) : null}
                     </button>
                   </li>
                 )
@@ -196,27 +215,27 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
         )
       })}
       {allowed.length === 0 ? (
-        <p className="px-2.5 text-xs text-white/40">No sections available for your role.</p>
+        <p className="px-2.5 text-xs text-ink-soft">No sections available for your role.</p>
       ) : null}
     </nav>
   )
 
   const adminCard = (
-    <div className="border-t border-white/10 p-3">
+    <div className="border-t border-line p-3">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/20 text-xs font-semibold text-brand">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-cyan text-xs font-bold text-white shadow-[0_6px_16px_-6px_rgba(18,184,166,0.7)]">
           {admin.name.slice(0, 2).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium text-white">{admin.name}</p>
-          <p className="truncate text-[11px] text-white/45">{admin.roleLabel || admin.role}</p>
+          <p className="truncate text-[13px] font-semibold text-ink">{admin.name}</p>
+          <p className="truncate text-[11px] text-ink-soft">{admin.roleLabel || admin.role}</p>
         </div>
         <button
           onClick={handleSignOut}
           disabled={signingOut}
           aria-label="Sign out"
           title="Sign out"
-          className="rounded-md p-2 text-white/50 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+          className="rounded-lg p-2 text-ink-soft transition-colors hover:bg-muted hover:text-ink disabled:opacity-50"
         >
           <LogOut className="h-4 w-4" aria-hidden />
         </button>
@@ -224,29 +243,34 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
     </div>
   )
 
+  const brandHeader = (
+    <div className="flex items-center gap-2.5 px-4 py-4">
+      <BrandMark className="h-7 w-7 text-ink" />
+      <div>
+        <p className="font-display text-[15px] font-semibold leading-none tracking-tight text-ink">
+          QR<span className="text-brand">Safe</span>
+        </p>
+        <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-ink-soft">Admin Console</p>
+      </div>
+    </div>
+  )
+
   return (
     <div className="flex min-h-screen bg-transparent">
       <ScrollProgress />
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-white/10 bg-night/90 backdrop-blur-xl lg:flex">
-        <FloatingOrbs count={6} className="opacity-70" />
-        <div className="flex items-center gap-2.5 px-4 py-4">
-          <BrandMark className="h-7 w-7 text-white" />
-          <div>
-            <p className="font-display text-[15px] font-semibold leading-none tracking-tight text-white">
-              QR<span className="text-brand">Safe</span>
-            </p>
-            <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-white/35">Admin Console</p>
-          </div>
-        </div>
+      {/* Desktop sidebar — real liquid glass panel over the fx canvas */}
+      <aside className="liquid-glass liquid-edge-y liquid-edge-l fixed inset-y-0 left-0 z-30 hidden w-60 flex-col lg:flex">
+        <FloatingOrbs count={6} className="opacity-60" />
+        {brandHeader}
         {navList}
         {adminCard}
       </aside>
 
       {/* Main column */}
-      <div className="flex min-h-screen w-full flex-col lg:pl-56">
-        {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white/85 px-4 backdrop-blur sm:px-6">
+      <div className="flex min-h-screen w-full flex-col lg:pl-60">
+        {/* Top bar — liquid glass strip with neon hairline */}
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-card/85 px-4 backdrop-blur-xl sm:px-6">
+          <span aria-hidden className="fx-divider pointer-events-none absolute inset-x-0 bottom-0 h-px" />
           {/* Mobile nav */}
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetTrigger asChild>
@@ -254,15 +278,16 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
                 <Menu className="h-5 w-5" aria-hidden />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-64 border-0 bg-night p-0 [&>button]:text-white/60">
-              <div className="flex items-center gap-2.5 px-4 py-4">
-                <BrandMark className="h-7 w-7 text-white" />
-                <SheetTitle className="font-display text-[15px] font-semibold text-white">
-                  QR<span className="text-brand">Safe</span> Admin
-                </SheetTitle>
+            <SheetContent
+              side="left"
+              className="liquid-glass liquid-edge-y liquid-edge-l w-72 p-0"
+            >
+              <div className="flex h-full flex-col">
+                {brandHeader}
+                {navList}
+                {adminCard}
               </div>
-              {navList}
-              {adminCard}
+              <SheetTitle className="sr-only">Admin navigation</SheetTitle>
             </SheetContent>
           </Sheet>
 
@@ -271,14 +296,18 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
           </h2>
           <span className="ml-auto hidden items-center gap-2 sm:flex">
             <span className="text-[13px] font-medium text-ink">{admin.name}</span>
-            <Badge variant="outline" className="border-brand/30 bg-mint text-[11px] text-brand-strong">
+            <Badge
+              variant="outline"
+              className="liquid-chip border-brand/30 text-[11px] text-brand-strong"
+            >
+              <Sparkles className="mr-1 h-3 w-3" aria-hidden />
               {admin.roleLabel || admin.role}
             </Badge>
           </span>
           <Button
             variant="outline"
             size="sm"
-            className="h-8 border-line text-ink-soft"
+            className="liquid-btn liquid-btn-ghost h-8 border-line text-ink-soft"
             onClick={handleSignOut}
             disabled={signingOut}
           >

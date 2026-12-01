@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Chip, VIS_FIELD_LABEL, showErr } from '../ui'
+import { cn } from '@/lib/utils'
 import { ExternalLink, ShieldCheck, TriangleAlert } from 'lucide-react'
 
 interface PreviewData {
@@ -185,7 +186,7 @@ function QrPreviewContent({
         )}
 
         <DialogFooter>
-          <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => onOpenChange(false)}>
             Close preview
           </Button>
         </DialogFooter>
@@ -206,7 +207,7 @@ export function OpenPreviewButton({
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="outline" className={className ?? 'h-11'} onClick={() => setOpen(true)}>
+      <Button variant="outline" className={cn('liquid-btn liquid-btn-ghost', className ?? 'h-11')} onClick={() => setOpen(true)}>
         <ExternalLink className="size-4" aria-hidden /> Preview public page
       </Button>
       <QrPreviewDialog qrId={qrId} qrName={qrName} open={open} onOpenChange={setOpen} />

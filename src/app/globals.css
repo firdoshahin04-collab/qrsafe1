@@ -383,25 +383,27 @@ html.fx-mode ::selection {
     linear-gradient(180deg, #050b14 0%, #071120 48%, #050b14 100%);
 }
 
-/* Dark glass surfaces */
+/* Dark glass surfaces.
+   PERF: backdrop-filter is intentionally NOT used on .glass / .glass-chip.
+   Dozens of live blur surfaces forced every scroll frame to recomposite the
+   whole page (the "blurriness while scrolling" + lag the owner reported).
+   Depth is kept via translucency, inset highlights and shadows instead.
+   Real blur remains ONLY on the few surfaces that truly need it: the fixed
+   navbar, dialogs and the mobile signup bar (.glass-strong). */
 .glass {
-  background: rgba(255, 255, 255, 0.045);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 50px -24px rgba(0, 0, 0, 0.7);
 }
 .glass-strong {
-  background: rgba(13, 22, 38, 0.72);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  background: rgba(13, 22, 38, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px -28px rgba(0, 0, 0, 0.8);
 }
 .glass-chip {
-  background: rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .glass-hover {
@@ -433,10 +435,8 @@ html.fx-mode ::selection {
 }
 .fx-btn-ghost {
   @apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold text-white;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transition: background 0.25s, border-color 0.25s, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .fx-btn-ghost:hover {
@@ -484,6 +484,11 @@ html.fx-mode ::selection {
 .fx-border-glow {
   background: linear-gradient(140deg, rgba(20, 217, 194, 0.55), rgba(124, 92, 255, 0.4) 50%, rgba(69, 203, 232, 0.3));
 }
+
+/* QR paper cards must stay white in BOTH themes - a real scannable QR needs
+   a light background, night mode never flips these. */
+.qr-paper { background: #ffffff !important; color: #101b2b; }
+html.fx-mode .qr-paper { background: #ffffff !important; }
 
 /* Mobile safety: never allow decorative layers to widen the page. */
 html, body {
@@ -601,8 +606,6 @@ html.fx-mode {
 }
 html.fx-mode :is(.bg-card),
 html.fx-mode :is([class*="bg-white/85"], [class*="bg-white/80"], [class*="bg-white/75"], [class*="bg-white/70"], [class*="bg-white/60"], [class*="bg-white/90"]) {
-  backdrop-filter: blur(18px) saturate(1.35);
-  -webkit-backdrop-filter: blur(18px) saturate(1.35);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 46px -26px rgba(0, 0, 0, 0.72);
 }
 html.fx-mode :is(.bg-muted\/40, .bg-muted\/30, .bg-muted\/50) { background-color: rgba(255, 255, 255, 0.05) !important; }
@@ -619,7 +622,7 @@ html.fx-mode :is(.text-cyan-700, .text-cyan-600, .text-sky-700) { color: #7cdcf0
 html.fx-mode :is(.border-cyan-200, .border-sky-200) { border-color: rgba(69, 203, 232, 0.3) !important; }
 html.fx-mode :is(.bg-amber-50, .bg-amber-100) { background-color: rgba(255, 193, 7, 0.12) !important; }
 html.fx-mode :is(.text-amber-800, .text-amber-700) { color: #ffd06e !important; }
-html.fx-mode :is(.bg-white, .bg-white\/95) { background-color: rgba(17, 27, 44, 0.85) !important; }
+html.fx-mode :is(.bg-white, .bg-white\/95):not(.dk):not(.dk *):not(.qr-paper):not(.qr-paper *) { background-color: rgba(17, 27, 44, 0.85) !important; }
 html.fx-mode :is(.hover\:bg-white:hover) { background-color: rgba(255, 255, 255, 0.08) !important; }
 html.fx-mode :is(.hover\:bg-accent:hover) { background-color: rgba(20, 217, 194, 0.12) !important; }
 html.fx-mode :is(.hover\:bg-muted:hover) { background-color: rgba(255, 255, 255, 0.07) !important; }
@@ -636,8 +639,6 @@ html:not(.fx-mode) {
   --popover: rgba(255, 255, 255, 0.97);
 }
 html:not(.fx-mode) :is(.bg-card) {
-  backdrop-filter: blur(16px) saturate(1.25);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 14px 40px -24px rgba(13, 22, 38, 0.22);
 }
 html:not(.fx-mode) :is(.bg-background) { background-color: #f6faf9; }
@@ -719,8 +720,6 @@ html:not(.fx-mode) .mkt-root :is(.text-glow-teal, .text-glow-violet) { text-shad
   border-top: 1px solid var(--mkt-line);
   border-bottom: 1px solid var(--mkt-line);
   background: var(--mkt-surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 .mkt-ticker span { color: var(--mkt-fg-soft); }
 
@@ -736,8 +735,8 @@ html:not(.fx-mode) .mkt-root :is(.text-glow-teal, .text-glow-violet) { text-shad
    once scrolled so overlapping words never happen again. */
 header nav.glass-strong {
   background: rgba(13, 22, 38, 0.92) !important;
-  backdrop-filter: blur(26px) saturate(1.5) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(1.5) !important;
+  backdrop-filter: blur(20px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.4) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 50px -22px rgba(0, 0, 0, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
@@ -746,26 +745,27 @@ html:not(.fx-mode) header nav.glass-strong {
   border-color: rgba(13, 22, 38, 0.1);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px -24px rgba(13, 22, 38, 0.24);
 }
-header nav.glass-strong ~ * { z-index: auto; }
 
 /* --- 2. Auto scroll-reveal engine classes -------------------------------------
    auto-fx.tsx tags card-like elements with .fxa + a data-fxa-variant, then
    adds .fxa-in when the element enters the viewport. Variants fly in from
-   alternating directions with 3D rotation for a "everything flies in" feel. */
+   alternating directions with 3D rotation for a "everything flies in" feel.
+   Timing is deliberately snappy (0.34s) and will-change is NOT set (it used
+   to pin hundreds of composited layers permanently - a real memory/jank
+   cost on phones). */
 .fxa {
   opacity: 0;
-  transform: translateY(38px) scale(0.97);
+  transform: translateY(22px) scale(0.985);
   transition:
-    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   transition-delay: var(--fxa-delay, 0ms);
-  will-change: transform, opacity;
 }
-.fxa[data-fxa-variant="left"]  { transform: translate(-58px, 8px) perspective(1100px) rotateY(12deg); }
-.fxa[data-fxa-variant="right"] { transform: translate(58px, 8px) perspective(1100px) rotateY(-12deg); }
-.fxa[data-fxa-variant="flip"]  { transform: translateY(46px) perspective(1100px) rotateX(26deg) scale(0.94); }
-.fxa[data-fxa-variant="zoom"]  { transform: scale(0.86) translateY(24px); }
-.fxa[data-fxa-variant="drop"]  { transform: translateY(-44px) scale(0.97); }
+.fxa[data-fxa-variant="left"]  { transform: translate(-34px, 6px) perspective(1100px) rotateY(8deg); }
+.fxa[data-fxa-variant="right"] { transform: translate(34px, 6px) perspective(1100px) rotateY(-8deg); }
+.fxa[data-fxa-variant="flip"]  { transform: translateY(30px) perspective(1100px) rotateX(14deg) scale(0.96); }
+.fxa[data-fxa-variant="zoom"]  { transform: scale(0.93) translateY(18px); }
+.fxa[data-fxa-variant="drop"]  { transform: translateY(-26px) scale(0.985); }
 .fxa.fxa-in {
   opacity: 1;
   transform: perspective(1100px) translateY(0) scale(1) rotateX(0deg) rotateY(0deg);
@@ -814,9 +814,7 @@ html.fx-mode :is(input:focus, textarea:focus, select:focus) {
   box-shadow: 0 0 0 3px rgba(20, 217, 194, 0.15);
 }
 html:not(.fx-mode) :is(input, textarea, select) {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.82);
 }
 
 /* Dialog shells become real glass panels with a gradient hairline. */
@@ -854,7 +852,8 @@ html:not(.fx-mode) [role="dialog"] {
   opacity: 0.75;
 }
 
-/* Soft aurora wash that drifts behind feature tiles. */
+/* Soft aurora wash behind feature tiles - STATIC (animating a full-bleed
+   blurred layer forced huge repaints on every frame). */
 .fx-aurora {
   position: relative;
   overflow: hidden;
@@ -862,16 +861,11 @@ html:not(.fx-mode) [role="dialog"] {
 .fx-aurora::before {
   content: "";
   position: absolute;
-  inset: -60%;
+  inset: 0;
   background:
     radial-gradient(22rem 22rem at 18% 22%, rgba(20, 217, 194, 0.14), transparent 55%),
     radial-gradient(20rem 20rem at 82% 78%, rgba(124, 92, 255, 0.13), transparent 55%);
-  animation: fx-aurora-drift 16s ease-in-out infinite alternate;
   pointer-events: none;
-}
-@keyframes fx-aurora-drift {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  100% { transform: translate(4%, -4%) rotate(14deg); }
 }
 
 /* --- 6. Order tracker 3D journey styles ----------------------------------------- */
@@ -973,15 +967,36 @@ main [data-slot="button"]:hover {
    small screens so the 3D experience stays fast, plus touch-specific fixes.
    =========================================================================== */
 
-/* Phones: lighter backdrop blur (GPU budget), tighter grid, snappier reveals. */
-html[data-device='mobile'] .bg-card,
-html[data-device='mobile'] [data-slot="dialog-content"],
-html[data-device='mobile'] [role="dialog"] {
-  backdrop-filter: blur(10px) saturate(1.2) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(1.2) !important;
+/* Phones: NO backdrop-filter anywhere except the fixed navbar / dialogs /
+   mobile signup bar (a fistful of surfaces). Live blur on scrolling content
+   was the single biggest source of the "blurriness while scrolling" and lag
+   the owner reported on mid-range Androids. Translucency + shadows keep the
+   glass look. */
+html[data-device='mobile'] :is(.bg-card, .glass, .glass-chip, .liquid-glass, .liquid-chip, .liquid-btn-primary, .liquid-btn-ghost, .mkt-ticker, .surface-glass) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
+/* Slightly more opaque fills so cards stay readable without the blur. */
+html[data-device='mobile'] :is(.glass) { background: rgba(255, 255, 255, 0.085); }
+html[data-device='mobile'] :is(.glass-chip) { background: rgba(255, 255, 255, 0.1); }
+html[data-device='mobile'] :is(.liquid-glass) { background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.1) 45%, rgba(255, 255, 255, 0.13)); }
 html[data-device='mobile'] .fx-grid { background-size: 34px 34px; }
-html[data-device='mobile'] .fxa { transition-duration: 0.55s; }
+html[data-device='mobile'] .fxa,
+html[data-device='mobile'] .fxa[data-fxa-variant="left"],
+html[data-device='mobile'] .fxa[data-fxa-variant="right"],
+html[data-device='mobile'] .fxa[data-fxa-variant="flip"],
+html[data-device='mobile'] .fxa[data-fxa-variant="zoom"],
+html[data-device='mobile'] .fxa[data-fxa-variant="drop"] {
+  transform: translateY(18px) !important;
+  transition-duration: 0.3s !important;
+}
+html[data-device='mobile'] .fxa.fxa-in {
+  transform: translateY(0) !important;
+}
+/* Phones: hover-driven 3D tilt transforms are meaningless without a pointer. */
+@media (hover: none) {
+  .fxa { transition-duration: 0.34s; }
+}
 
 /* Touch devices: sticky-hover transforms never make sense - keep taps stable. */
 @media (hover: none) {
@@ -1003,12 +1018,39 @@ html[data-device='mobile'] .fx-tile:hover { box-shadow: 0 0 0 1px rgba(20, 217, 
    marketing, dashboard, admin and scan views share the same classes.
    =========================================================================== */
 
-/* --- Liquid glass panel ---------------------------------------------------- */
-.liquid-glass {
+/* --- Liquid glass panel ----------------------------------------------------
+   PERF: the iPhone-style refraction is achieved with layered gradients,
+   specular borders and shadows. No backdrop-filter here: panels are
+   everywhere on the site and live blur made scrolling janky + smeared.
+   CASCADE: the base rule lives in @layer components so explicit position
+   utilities (fixed / sticky / absolute) on an element always win over the
+   `position: relative` default below. Without this, a `liquid-glass fixed`
+   sheet silently became a relative element at the end of <body> (invisible
+   panel bug on the admin mobile nav). */
+/* --- Liquid glass panel ----------------------------------------------------
+   PERF: the iPhone-style refraction is achieved with layered gradients,
+   specular borders and shadows. No backdrop-filter here: panels are
+   everywhere on the site and live blur made scrolling janky + smeared.
+   CASCADE: the `position: relative` default is guarded with :not([class*=
+   "fixed"]) etc. so panels that carry an explicit position utility (the
+   admin sidebar / mobile nav sheet are `fixed`) are NEVER overridden by
+   this class. Unlayered author CSS beats Tailwind's utility layer, so a
+   bare `position: relative` here silently turned `liquid-glass fixed`
+   sheets into misplaced relative elements (invisible panel bug). */
+.liquid-glass:not([class*="fixed"]):not([class*="sticky"]):not([class*="absolute"]) {
   position: relative;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.09));
-  backdrop-filter: blur(24px) saturate(1.8);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07) 45%, rgba(255, 255, 255, 0.11));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+    0 8px 32px -8px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+}
+/* Explicitly positioned liquid glass panels still get the glass skin —
+   only the position default is skipped above. */
+.liquid-glass[class*="fixed"], .liquid-glass[class*="sticky"], .liquid-glass[class*="absolute"] {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07) 45%, rgba(255, 255, 255, 0.11));
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.35),
@@ -1025,18 +1067,14 @@ html[data-device='mobile'] .fx-tile:hover { box-shadow: 0 0 0 1px rgba(20, 217, 
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 38%);
   pointer-events: none;
 }
-/* Slow-drifting specular blob. */
+/* Static specular blob pinned to the top-left corner (bounded: the old
+   animated -40% inset layer inflated scrollWidth inside dialogs). */
 .liquid-glass::after {
   content: "";
   position: absolute;
-  inset: -40%;
-  background: radial-gradient(18rem 18rem at 30% 20%, rgba(255, 255, 255, 0.14), transparent 55%);
-  animation: liquid-drift 14s ease-in-out infinite alternate;
+  inset: 0;
+  background: radial-gradient(16rem 16rem at 22% 8%, rgba(255, 255, 255, 0.14), transparent 55%);
   pointer-events: none;
-}
-@keyframes liquid-drift {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  100% { transform: translate(6%, -5%) rotate(10deg); }
 }
 
 /* --- Liquid glass button (primary + ghost) ---------------------------------- */
@@ -1058,9 +1096,7 @@ html[data-device='mobile'] .fx-tile:hover { box-shadow: 0 0 0 1px rgba(20, 217, 
 
 .liquid-btn-primary {
   color: #04121a;
-  background: linear-gradient(120deg, rgba(20, 217, 194, 0.92), rgba(69, 203, 232, 0.88) 55%, rgba(124, 92, 255, 0.82) 115%);
-  backdrop-filter: blur(18px) saturate(1.7);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  background: linear-gradient(120deg, rgba(20, 217, 194, 0.94), rgba(69, 203, 232, 0.9) 55%, rgba(124, 92, 255, 0.85) 115%);
   border: 1px solid rgba(255, 255, 255, 0.5);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.65),
@@ -1086,9 +1122,7 @@ html[data-device='mobile'] .fx-tile:hover { box-shadow: 0 0 0 1px rgba(20, 217, 
 
 .liquid-btn-ghost {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(20px) saturate(1.8);
-  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.3),
@@ -1109,9 +1143,7 @@ html[data-device='mobile'] .fx-tile:hover { box-shadow: 0 0 0 1px rgba(20, 217, 
 
 /* Liquid pill toggle / small chip */
 .liquid-chip {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(16px) saturate(1.7);
-  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), 0 6px 20px -10px rgba(0, 0, 0, 0.4);
 }
@@ -1154,3 +1186,11 @@ html:not(.fx-mode) .liquid-chip {
     0 4px 14px -4px rgba(124, 92, 255, 0.4);
 }
 .fx-btn-ghost { border-radius: 999px; }
+
+/* Edge-to-edge liquid glass panels (admin sidebar / mobile nav sheets):
+   strip the floating-panel border on the sides that touch the viewport edge.
+   (Unlayered class beats Tailwind utilities, so utilities like border-y-0
+   cannot override .liquid-glass's border - these helpers can.) */
+.liquid-edge-y { border-top: 0 !important; border-bottom: 0 !important; }
+.liquid-edge-l { border-left: 0 !important; }
+.liquid-edge-r { border-right: 0 !important; }

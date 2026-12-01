@@ -5,6 +5,7 @@ import {
   ClipboardList,
   FileQuestion,
   HeartHandshake,
+  History,
   LifeBuoy,
   PackageCheck,
   PackageMinus,
@@ -109,10 +110,10 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
         <Reveal delay={0.25} y={10}>
         <span
           className={cn(
-            'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium',
+            'liquid-chip inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium',
             data.auditChainOk
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              : 'border-red-200 bg-red-50 text-red-600'
+              ? 'neon-teal border border-emerald-200/60 text-emerald-700'
+              : 'border border-red-200/60 text-red-600'
           )}
         >
           {data.auditChainOk ? (
@@ -125,7 +126,9 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
         </Reveal>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {/* Stat tiles — MetricCard animates itself; Stagger only marks the grid
+          as an FX scope so the auto-reveal engine never double-animates it. */}
+      <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-4" step={0.05}>
         <MetricCard
           label="Customers"
           value={<Counter value={m.customers} />}
@@ -205,11 +208,11 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
           tone="good"
           hint="Items reunited with owners"
         />
-      </div>
+      </Stagger>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Reveal3D delay={0.08} lift={40} amount={10}>
-        <section className="relative overflow-hidden rounded-xl border border-line bg-card p-5" aria-label="Monthly scans">
+        <section className="liquid-glass relative overflow-hidden rounded-xl p-5" aria-label="Monthly scans">
           <FloatingOrbs count={4} className="opacity-50" />
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -254,8 +257,18 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
         </Reveal3D>
 
         <Reveal3D delay={0.2} lift={40} amount={10}>
-        <section className="rounded-xl border border-line bg-card p-5" aria-label="Recent administrator actions">
-          <h3 className="mb-4 font-display text-sm font-semibold text-ink">Recent administrator actions</h3>
+        <section className="liquid-glass relative overflow-hidden rounded-xl p-5" aria-label="Recent administrator actions">
+          <div className="mb-4 flex items-center gap-2.5">
+            <Float3D y={6}>
+              <span
+                aria-hidden
+                className="glass-chip neon-teal flex h-9 w-9 items-center justify-center rounded-xl text-brand"
+              >
+                <History className="h-4 w-4" aria-hidden />
+              </span>
+            </Float3D>
+            <h3 className="font-display text-sm font-semibold text-ink">Recent administrator actions</h3>
+          </div>
           {data.recentActions.length === 0 ? (
             <p className="py-8 text-center text-sm text-ink-soft">No actions recorded yet.</p>
           ) : (

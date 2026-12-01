@@ -422,21 +422,25 @@ export interface VisibilityPreset {
 export const VISIBILITY_PRESETS: VisibilityPreset[] = [
   {
     id: 'minimal',
+    rule: 'minimal',
     label: 'Maximum privacy',
     description: 'Only the headline and category show. Contact happens through secure in-app actions.',
   },
   {
     id: 'balanced',
+    rule: 'balanced',
     label: 'Balanced (recommended)',
     description: 'Name, category, instructions and the contact channels you filled. Sensitive facts stay hidden.',
   },
   {
     id: 'open',
+    rule: 'open',
     label: 'Fully open',
     description: 'Everything you filled is visible to scanners. Best for visiting cards and pet tags.',
   },
   {
     id: 'emergency',
+    rule: 'emergency',
     label: 'Emergency essentials',
     description: 'Tuned for emergency profiles: identity, contacts and care instructions visible.',
   },

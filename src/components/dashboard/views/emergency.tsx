@@ -64,7 +64,7 @@ interface EmergencyProfile {
   medicalAlertOn: boolean
   contacts: string | null
   guardianApproved: boolean
-  qr: { ref: string; name: string; status: string } | null
+  qr: { id: string; ref: string; name: string; status: string } | null
 }
 
 interface QrsPayload {
@@ -103,7 +103,7 @@ export default function EmergencyView({ initialAction }: { nav?: DashboardNav; i
   return (
     <div>
       <PageHeader title="Emergency profiles" description="Critical cards for kids, elders and yourself - shown only during emergency scans.">
-        <Button className="h-11" onClick={() => setFormOpen(true)}>
+        <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setFormOpen(true)}>
           <Plus className="size-4" aria-hidden /> Create profile
         </Button>
       </PageHeader>
@@ -118,7 +118,7 @@ export default function EmergencyView({ initialAction }: { nav?: DashboardNav; i
           title="No emergency profiles"
           description="Create one for a child's school bag or an elder's jacket. Finders see exactly the approved fields and nothing else."
           action={
-            <Button className="h-11" onClick={() => setFormOpen(true)}>
+            <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setFormOpen(true)}>
               <Plus className="size-4" aria-hidden /> Create the first profile
             </Button>
           }
@@ -227,7 +227,7 @@ export default function EmergencyView({ initialAction }: { nav?: DashboardNav; i
       {/* Scanner preview: real preview endpoint when QR-linked, otherwise approved-fields card */}
       {previewTarget?.qr ? (
         <QrPreviewDialog
-          qrId={previewTarget.qr.ref}
+          qrId={previewTarget.qr.id}
           qrName={previewTarget.qr.name}
           open={previewOpen}
           onOpenChange={setPreviewOpen}
@@ -531,10 +531,10 @@ function ProfileFormDialog({
           ) : null}
         </div>
         <DialogFooter>
-          <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)} disabled={busy}>
+          <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => onOpenChange(false)} disabled={busy}>
             Cancel
           </Button>
-          <Button className="h-11" onClick={submit} disabled={busy}>
+          <Button className="liquid-btn liquid-btn-primary h-11" onClick={submit} disabled={busy}>
             {busy ? 'Saving...' : editing ? 'Save changes' : 'Create profile'}
           </Button>
         </DialogFooter>

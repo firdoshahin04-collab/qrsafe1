@@ -48,9 +48,9 @@ export function ScrollRotate({
     offset: ['start end', 'center center'],
   })
   const rotate = useSpring(useTransform(scrollYProgress, [0, 1], [from, 0]), {
-    stiffness: 90,
-    damping: 24,
-    mass: 0.5,
+    stiffness: 360,
+    damping: 32,
+    mass: 0.3,
   })
 
   return (
@@ -102,8 +102,8 @@ export function Float3D({
 export function PerspectiveGrid({
   children,
   className,
-  tilt = 16,
-  from = 0.92,
+  tilt = 10,
+  from = 0.96,
 }: {
   children: ReactNode
   className?: string
@@ -113,14 +113,19 @@ export function PerspectiveGrid({
   const reduce = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
+    // 'start 0.3' (NOT 'center center'): grids wrapped here are TALL, and a
+    // center-center offset kept the top rows tilted/half-sized for a long
+    // scroll distance — the owner's "products stay small" complaint. The
+    // entrance now completes as soon as the grid's top edge reaches 30%
+    // viewport height.
     target: ref,
-    offset: ['start end', 'center center'],
+    offset: ['start end', 'start 0.3'],
   })
-  const p = useSpring(scrollYProgress, { stiffness: 90, damping: 26, mass: 0.5 })
+  const p = useSpring(scrollYProgress, { stiffness: 420, damping: 36, mass: 0.3 })
   const rotateX = useTransform(p, [0, 1], [tilt, 0])
   const scale = useTransform(p, [0, 1], [from, 1])
-  const y = useTransform(p, [0, 1], [48, 0])
-  const opacity = useTransform(p, [0, 0.55], [0.35, 1])
+  const y = useTransform(p, [0, 1], [26, 0])
+  const opacity = useTransform(p, [0, 0.3], [0.6, 1])
 
   if (reduce) {
     return (
@@ -130,7 +135,12 @@ export function PerspectiveGrid({
     )
   }
   return (
-    <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)} style={{ perspective: 1400 }}>
+    <div
+      ref={ref}
+      className={cn(!isPositioned(className) && 'relative', className)}
+      style={{ perspective: 1400 }}
+      data-fxa-scope="off"
+    >
       <motion.div style={{ rotateX, scale, y, opacity, transformStyle: 'preserve-3d' }}>
         {children}
       </motion.div>
@@ -242,13 +252,14 @@ export function Marquee3D({
 }
 
 /* ------------------------------------------------------------------ */
-/* ScrollZoom — block zooms in and de-blurs as it reaches center view. */
+/* ScrollZoom — block zooms in toward full size as it reaches center.   */
+/* No blur filter: scroll-linked filter animation forces repaints and   */
+/* smeared the whole viewport on mid-range phones.                      */
 /* ------------------------------------------------------------------ */
 export function ScrollZoom({
   children,
   className,
-  from = 0.86,
-  blur = 8,
+  from = 0.97,
 }: {
   children: ReactNode
   className?: string
@@ -261,14 +272,13 @@ export function ScrollZoom({
     target: ref,
     offset: ['start end', 'center center'],
   })
-  const p = useSpring(scrollYProgress, { stiffness: 90, damping: 26, mass: 0.5 })
+  const p = useSpring(scrollYProgress, { stiffness: 420, damping: 36, mass: 0.3 })
   const scale = useTransform(p, [0, 1], [from, 1])
-  const opacity = useTransform(p, [0, 0.5], [0.25, 1])
-  const filter = useTransform(p, [0, 1], [`blur(${blur}px)`, 'blur(0px)'])
+  const opacity = useTransform(p, [0, 0.3], [0.55, 1])
 
   return (
     <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
-      <motion.div style={reduce ? undefined : { scale, opacity, filter }}>
+      <motion.div style={reduce ? undefined : { scale, opacity }}>
         {children}
       </motion.div>
     </div>
@@ -358,8 +368,8 @@ function StackLayer({
     target: ref,
     offset: ['start start', 'end start'],
   })
-  const rawScale = useTransform(scrollYProgress, [0, 0.8], [1, 0.9])
-  const scale = useSpring(rawScale, { stiffness: 130, damping: 28, mass: 0.5 })
+  const rawScale = useTransform(scrollYProgress, [0, 0.8], [1, 0.94])
+  const scale = useSpring(rawScale, { stiffness: 420, damping: 36, mass: 0.3 })
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0.45])
   const rotateX = useTransform(scrollYProgress, [0, 0.8], [0, 7])
 
@@ -414,7 +424,7 @@ export function ScrollStack({
           index={i}
           stickyOffset={stickyOffset}
           cardClassName={cardClassName}
-          reduce={reduce}
+          reduce={!!reduce}
         >
           {card}
         </StackLayer>

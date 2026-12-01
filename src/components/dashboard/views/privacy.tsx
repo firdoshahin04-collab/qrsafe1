@@ -65,7 +65,7 @@ export default function PrivacyView() {
         title="Privacy"
         description="Your data, your rules. See exactly what is public, what we keep, and how to leave."
       >
-        <Button variant="outline" className="h-11 gap-2" onClick={() => (window.location.href = '/api/account')}>
+        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11 gap-2" onClick={() => (window.location.href = '/api/account')}>
           <FileDown className="size-4" aria-hidden /> Export my data (JSON)
         </Button>
         <Button variant="destructive" className="h-11 gap-2" onClick={() => setDeleteOpen(true)}>

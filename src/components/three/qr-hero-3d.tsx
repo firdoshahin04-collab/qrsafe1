@@ -85,7 +85,9 @@ function makeQrTexture(seed: number, dark: string, light: string): THREE.CanvasT
 function QrSlab({ reduce }: { reduce: boolean }) {
   const group = useRef<THREE.Group>(null)
   const beam = useRef<THREE.Mesh>(null)
-  const qrTex = useMemo(() => makeQrTexture(20260214, '#0a1424', '#eafcf7'), [])
+  // Holographic etching: dim teal-on-dark so the decorative slab never reads
+  // as a blown-out / corrupted real QR behind the paper tag.
+  const qrTex = useMemo(() => makeQrTexture(20260214, '#07131f', '#2fb3a4'), [])
 
   useFrame((state) => {
     const t = state.clock.elapsedTime
@@ -129,10 +131,10 @@ function QrSlab({ reduce }: { reduce: boolean }) {
           <planeGeometry args={[2.14, 2.14]} />
           <meshStandardMaterial
             map={qrTex}
-            roughness={0.42}
-            metalness={0.1}
-            emissive={'#1d5c58'}
-            emissiveIntensity={0.32}
+            roughness={0.5}
+            metalness={0.08}
+            emissive={'#0f4a48'}
+            emissiveIntensity={0.2}
             emissiveMap={qrTex}
           />
         </mesh>
@@ -237,7 +239,7 @@ function GlassShards({ reduce }: { reduce: boolean }) {
 }
 
 function MiniQrCubes({ reduce }: { reduce: boolean }) {
-  const tex = useMemo(() => makeQrTexture(777, '#0a1424', '#ffffff'), [])
+  const tex = useMemo(() => makeQrTexture(777, '#07131f', '#8fe6d9'), [])
   const cubes = useMemo(
     () =>
       [

@@ -15,17 +15,29 @@ interface DeviceState {
 }
 
 /**
+ * Reads the device kind that the pre-paint boot script (layout.tsx
+ * fx-device-boot) wrote onto <html data-device>. Falls back to desktop so
+ * SSR output stays deterministic.
+ */
+function bootDevice(): DeviceKind {
+  if (typeof window === 'undefined') return 'desktop'
+  const d = document.documentElement.dataset.device
+  return d === 'mobile' || d === 'tablet' ? d : 'desktop'
+}
+
+/**
  * Device auto-detection store.
  *
- * The site "recognises" the visitor's device on load (phone / tablet / PC)
- * and exposes it so every view can optimise itself: lighter glass blur and
- * fewer ambient effects on phones, full cinematic 3D on desktop. The result
- * is mirrored onto <html data-device="..."> so plain CSS can react as well.
+ * The site "recognises" the visitor's device BEFORE first paint (boot script
+ * in layout.tsx -> <html data-device="...">) and exposes it so every view can
+ * optimise itself: lighter glass and fewer ambient effects on phones, full
+ * cinematic 3D on desktop. The initial store value therefore reflects the
+ * real device on the very first client render (no tilt-then-flatten flash).
  */
 export const useDeviceStore = create<DeviceState>()((set) => ({
-  device: 'desktop',
-  isMobile: false,
-  ready: false,
+  device: bootDevice(),
+  isMobile: bootDevice() === 'mobile',
+  ready: typeof window !== 'undefined',
   setDevice: (device) =>
     set({ device, isMobile: device === 'mobile', ready: true }),
 }))

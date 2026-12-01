@@ -97,7 +97,7 @@ export default function FamilyView({ initialAction }: { nav?: DashboardNav; init
             <UsersRound className="size-5" aria-hidden />
           </span>
         </Float3D>
-        <Button className="h-11" onClick={() => setAddOpen(true)}>
+        <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setAddOpen(true)}>
           <UserRoundPlus className="size-4" aria-hidden /> Add member
         </Button>
       </PageHeader>
@@ -115,7 +115,7 @@ export default function FamilyView({ initialAction }: { nav?: DashboardNav; init
             title="No family members yet"
             description="Add the people who matter. Child profiles get guardian consent and elder profiles get a large-text emergency page."
             action={
-              <Button className="h-11" onClick={() => setAddOpen(true)}>
+              <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setAddOpen(true)}>
                 <UserRoundPlus className="size-4" aria-hidden /> Add your first member
               </Button>
             }
@@ -398,10 +398,10 @@ function MemberFormDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)} disabled={busy}>
+          <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => onOpenChange(false)} disabled={busy}>
             Cancel
           </Button>
-          <Button className="h-11" onClick={submit} disabled={busy}>
+          <Button className="liquid-btn liquid-btn-primary h-11" onClick={submit} disabled={busy}>
             {busy ? 'Saving...' : editing ? 'Save changes' : 'Add member'}
           </Button>
         </DialogFooter>

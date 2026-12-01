@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Medical alerts are never public unless explicitly approved (Section 8.8).
-  let consent = null
+  let consent: Awaited<ReturnType<typeof db.consentRecord.create>> | null = null
   if (d.medicalAlertOn && d.medicalAlert) {
     consent = await db.consentRecord.create({
       data: { userId: user.id, scope: 'MEDICAL_ALERT', target: d.personName, granted: true, detail: 'Owner approved a specific medical alert for public emergency display' },

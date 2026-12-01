@@ -116,7 +116,7 @@ export default function SecurityView() {
       <PageHeader title="Security" description="Sessions, password and everything keeping strangers out.">
         <Button
           variant="outline"
-          className="h-11 gap-2"
+          className="liquid-btn liquid-btn-ghost h-11 gap-2"
           disabled={loading || busyId !== null}
           onClick={revokeAll}
         >
@@ -158,7 +158,7 @@ export default function SecurityView() {
                           {!s.current ? (
                             <Button
                               variant="outline"
-                              className="h-11 text-xs"
+                              className="liquid-btn liquid-btn-ghost h-11 text-xs"
                               disabled={busyId === s.id}
                               onClick={() => revoke(s.id)}
                             >
@@ -228,7 +228,7 @@ export default function SecurityView() {
                   <p role="alert" className="text-sm font-medium text-red-600">{pwError}</p>
                 ) : null}
                 <Button
-                  className="h-11 w-full"
+                  className="liquid-btn liquid-btn-primary h-11 w-full"
                   disabled={pwBusy || !!inlineError || !currentPassword || !newPassword || !confirmPassword}
                   onClick={changePassword}
                 >

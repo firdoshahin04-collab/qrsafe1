@@ -47,6 +47,7 @@ import { timeAgo } from './ui'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { PageTransition, ScrollProgress, FloatingOrbs } from '@/components/shared/app-fx'
 import { AutoFx } from '@/components/shared/auto-fx'
+import { Toaster } from '@/components/ui/sonner'
 
 /** One-tap sections shown as a sticky pill rail under the top bar on mobile
  *  (so the sidebar sheet is never required for the common destinations). */
@@ -311,6 +312,9 @@ export function DashboardShell({
 
   return (
     <div className="flex min-h-screen bg-transparent">
+      {/* The marketing shell's sonner toaster is unmounted in app views —
+          mount one here so dashboard feedback is never silently swallowed. */}
+      <Toaster position="bottom-right" closeButton />
       <ScrollProgress />
       {/* Desktop sidebar */}
       <aside
@@ -405,7 +409,7 @@ export function DashboardShell({
               }}
               placeholder="Search identities, items, cases..."
               aria-label="Search the dashboard"
-              className="h-11 rounded-full pl-9"
+              className="liquid-chip h-11 rounded-full pl-9"
             />
           </div>
 
@@ -488,7 +492,7 @@ export function DashboardShell({
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-card py-1 pl-1 pr-2.5 transition-colors hover:bg-accent"
+                  className="liquid-chip flex min-h-11 items-center gap-2 rounded-full py-1 pl-1 pr-2.5 transition-colors"
                   aria-label="Account menu"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
@@ -538,10 +542,10 @@ export function DashboardShell({
                 onClick={() => onNavigate(pill.id)}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors',
+                  'flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors',
                   isActive
                     ? 'border-brand bg-brand text-white shadow-[0_8px_20px_-8px_rgba(18,184,166,0.6)]'
-                    : 'border-line bg-card text-ink-soft hover:border-brand/40 hover:text-ink',
+                    : 'liquid-chip text-ink-soft hover:text-ink',
                 )}
               >
                 <Icon className="size-3.5" aria-hidden />

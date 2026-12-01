@@ -27,6 +27,11 @@ const CARD_SELECTOR = [
   '.fx-tile',
 ].join(', ')
 
+/** Subtrees already animated by framer-motion (Reveal/Stagger/PerspectiveGrid)
+ *  carry data-fxa-scope="off" - AutoFx must NOT touch them or two competing
+ *  transform systems fight mid-scroll and visually stretch/distort cards. */
+const FXA_SCOPE_OFF = '[data-fxa-scope="off"]'
+
 const SKIP_HOST_SELECTOR = [
   '[role="dialog"]',
   '[role="alertdialog"]',
@@ -53,6 +58,7 @@ function reducedMotionPreferred(): boolean {
 function isCardLike(el: HTMLElement): boolean {
   if (SKIP_TAG.has(el.tagName)) return false
   if (el.closest(SKIP_HOST_SELECTOR)) return false
+  if (el.closest(FXA_SCOPE_OFF)) return false
   if (el.hasAttribute('data-fxa')) return false
   const cls = el.className
   if (typeof cls !== 'string' || !cls) return false
@@ -80,7 +86,10 @@ export function AutoFx({ scopeSelector = 'main' }: { scopeSelector?: string }) {
           }
         }
       },
-      { rootMargin: '0px 0px -6% 0px', threshold: 0.08 },
+      // Trigger well BEFORE the card is visible: the 0.34s entrance then
+      // finishes before the card reaches the centre of the screen, so fast
+      // scrollers never catch half-animated / half-sized cards.
+      { rootMargin: '0px 0px 14% 0px', threshold: 0.02 },
     )
 
     let variantIndex = 0
@@ -104,7 +113,7 @@ export function AutoFx({ scopeSelector = 'main' }: { scopeSelector?: string }) {
             }
           }
         }
-        const delay = Math.min(siblingIndex * 70, 420)
+        const delay = Math.min(siblingIndex * 40, 160)
         el.setAttribute('data-fxa', '')
         el.setAttribute('data-fxa-variant', VARIANT_CYCLE[variantIndex % VARIANT_CYCLE.length])
         el.style.setProperty('--fxa-delay', `${delay}ms`)
@@ -130,7 +139,7 @@ export function AutoFx({ scopeSelector = 'main' }: { scopeSelector?: string }) {
       pending.add(el)
       if (!flushScheduled) {
         flushScheduled = true
-        window.setTimeout(flush, 90)
+        window.setTimeout(flush, 60)
       }
     }
 

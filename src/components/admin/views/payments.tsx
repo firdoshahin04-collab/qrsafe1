@@ -5,7 +5,7 @@ import { IndianRupee, Loader2, Undo2, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
 import { MetricCard } from '@/components/shared/metric-card'
-import { Reveal, RevealSide } from '@/components/shared/reveal'
+import { Reveal, RevealSide, Stagger, StaggerItem } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -157,7 +157,7 @@ export default function PaymentsView() {
       </div>
 
       <RevealSide direction="left" delay={0.08} distance={48}>
-      <div className="flex items-center gap-2">
+      <div className="glass-chip flex w-fit items-center gap-2 rounded-xl p-2 sm:p-2.5">
         <Select value={payment} onValueChange={(v) => { setPayment(v); setPage(1) }}>
           <SelectTrigger className="h-10 w-44" aria-label="Filter ledger by payment status">
             <SelectValue />
@@ -184,7 +184,7 @@ export default function PaymentsView() {
       ) : (
         <>
           <Reveal delay={0.12} y={18}>
-          <div className="hidden overflow-hidden rounded-xl border border-line bg-card md:block">
+          <div className="liquid-glass hidden overflow-hidden rounded-xl md:block">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -243,9 +243,10 @@ export default function PaymentsView() {
           </Reveal>
 
           <Reveal delay={0.12} y={18}>
-          <div className="space-y-2.5 md:hidden">
+          <Stagger className="space-y-2.5 md:hidden">
             {data.orders.map((o) => (
-              <div key={o.id} className="rounded-xl border border-line bg-card p-4">
+              <StaggerItem key={o.id}>
+              <div className="glass-hover rounded-xl border border-line bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-mono text-sm font-medium text-ink">{o.ref}</p>
@@ -270,8 +271,9 @@ export default function PaymentsView() {
                   </Button>
                 ) : null}
               </div>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
           </Reveal>
 
           <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
@@ -312,10 +314,18 @@ export default function PaymentsView() {
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setAction(null)}>
+            <Button variant="outline" disabled={busy} className="liquid-btn liquid-btn-ghost" onClick={() => setAction(null)}>
               Cancel
             </Button>
-            <Button onClick={submit} disabled={busy} className={action?.kind === 'refund' ? 'bg-warn text-ink hover:bg-warn/90' : undefined}>
+            <Button
+              onClick={submit}
+              disabled={busy}
+              className={cn(
+                action?.kind === 'refund'
+                  ? 'bg-warn text-ink hover:bg-warn/90'
+                  : 'liquid-btn liquid-btn-primary'
+              )}
+            >
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
               {action?.kind === 'mark_paid' ? 'Confirm payment' : 'Confirm refund'}
             </Button>

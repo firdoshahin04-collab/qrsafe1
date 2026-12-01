@@ -100,8 +100,8 @@ export function PageHeader({
   const reduce = useReducedMotion()
   return (
     <motion.div
-      initial={reduce ? false : { opacity: 0, y: 18, rotateX: 10, filter: 'blur(4px)' }}
-      animate={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }}
+      initial={reduce ? false : { opacity: 0, y: 18, rotateX: 10 }}
+      animate={{ opacity: 1, y: 0, rotateX: 0 }}
       transition={{ duration: 0.55, ease: EASE_OUT }}
       style={{ transformPerspective: 900 }}
       className="relative mb-6 flex flex-wrap items-start justify-between gap-4"

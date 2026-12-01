@@ -59,6 +59,9 @@ export function useApi<T = unknown>(url: string | null): ApiState<T> {
   const [loading, setLoading] = useState(!!url)
   const [tick, setTick] = useState(0)
   const mounted = useRef(true)
+  // Sequence guard: rapid URL/filter changes must never let a STALE response
+  // overwrite fresher data (out-of-order resolution race).
+  const seq = useRef(0)
 
   useEffect(() => {
     mounted.current = true
@@ -69,19 +72,22 @@ export function useApi<T = unknown>(url: string | null): ApiState<T> {
 
   const doFetch = useCallback(async () => {
     if (!url) return
+    const mySeq = ++seq.current
     setLoading(true)
     setError(null)
     try {
       const res = await authedFetch(url, { method: 'GET' })
       const body = await res.json().catch(() => ({}))
+      if (seq.current !== mySeq || !mounted.current) return
       if (!res.ok || body.ok === false) {
         throw new Error(body.error || `Request failed (${res.status})`)
       }
-      if (mounted.current) setData(body.data as T)
+      setData(body.data as T)
     } catch (e) {
-      if (mounted.current) setError(e instanceof Error ? e.message : 'Request failed')
+      if (seq.current !== mySeq || !mounted.current) return
+      setError(e instanceof Error ? e.message : 'Request failed')
     } finally {
-      if (mounted.current) setLoading(false)
+      if (seq.current === mySeq && mounted.current) setLoading(false)
     }
   }, [url])
 

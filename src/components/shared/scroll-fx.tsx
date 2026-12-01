@@ -48,11 +48,17 @@ export function BackToTop() {
     <motion.button
       type="button"
       aria-label="Back to top"
+      aria-hidden={!visible}
+      tabIndex={visible ? 0 : -1}
       onClick={() => window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })}
       initial={false}
       animate={visible ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 16, scale: 0.8 }}
       transition={{ duration: 0.3, ease: EASE_OUT }}
-      className="glass-strong fixed bottom-[5.75rem] right-4 z-50 flex size-11 items-center justify-center rounded-full text-white neon-teal transition-colors hover:text-brand sm:right-6 lg:bottom-6"
+      className={cn(
+        // Sits ABOVE the QuickLauncher orb (same corner) instead of underneath it.
+        'glass-strong fixed bottom-[10rem] right-4 z-50 flex size-11 items-center justify-center rounded-full text-white neon-teal transition-colors hover:text-brand sm:right-6 lg:bottom-24',
+        !visible && 'pointer-events-none',
+      )}
     >
       <ArrowUp className="size-4.5" />
     </motion.button>
@@ -60,37 +66,45 @@ export function BackToTop() {
 }
 
 /* ------------------------------------------------------------------ */
-/* WordReveal — heading animates word by word as it scrolls in.       */
+/* WordReveal — heading animates word by word as it scrolls in.        */
+/* NOTE: gradient classes (text-aurora / text-gradient) MUST be passed */
+/* via wordClassName so they land on the animated word spans themselves. */
+/* Applying background-clip:text on the PARENT while the words are      */
+/* composited child spans makes the glyphs paint invisible.            */
 /* ------------------------------------------------------------------ */
 export function WordReveal({
   text,
   className,
+  wordClassName,
   delay = 0,
-  stagger = 0.045,
+  stagger = 0.028,
 }: {
   text: string
   className?: string
+  /** Applied to every animated word span (use for gradient text). */
+  wordClassName?: string
   delay?: number
   stagger?: number
 }) {
   const reduce = useReducedMotion()
   const words = text.split(' ')
-  if (reduce) return <span className={className}>{text}</span>
+  if (reduce) return <span className={cn(className, wordClassName)}>{text}</span>
   return (
     <motion.span
       className={className}
+      data-fxa-scope="off"
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: '-64px' }}
+      viewport={{ once: true, margin: '-48px' }}
       transition={{ staggerChildren: stagger, delayChildren: delay }}
     >
       {words.map((w, i) => (
         <span key={`${w}-${i}`} className="inline-block overflow-hidden pb-[0.12em] align-bottom">
           <motion.span
-            className="inline-block will-change-transform"
+            className={cn('inline-block', wordClassName)}
             variants={{
-              hidden: { opacity: 0, y: '0.85em', rotate: 3 },
-              show: { opacity: 1, y: 0, rotate: 0, transition: { duration: 0.55, ease: EASE_OUT } },
+              hidden: { opacity: 0, y: '0.85em', rotate: 2 },
+              show: { opacity: 1, y: 0, rotate: 0, transition: { duration: 0.4, ease: EASE_OUT } },
             }}
           >
             {w}
@@ -109,7 +123,7 @@ export function WordReveal({
 export function ScrollScale({
   children,
   className,
-  from = 0.88,
+  from = 0.95,
 }: {
   children: ReactNode
   className?: string
@@ -122,10 +136,11 @@ export function ScrollScale({
     offset: ['start end', 'center center'],
   })
   const scale = useTransform(scrollYProgress, [0, 1], [from, 1])
-  const y = useTransform(scrollYProgress, [0, 1], [46, 0])
-  const opacity = useTransform(scrollYProgress, [0, 0.45], [0.25, 1])
-  const springScale = useSpring(scale, { stiffness: 110, damping: 24, mass: 0.5 })
-  const springY = useSpring(y, { stiffness: 110, damping: 24, mass: 0.5 })
+  const y = useTransform(scrollYProgress, [0, 1], [24, 0])
+  const opacity = useTransform(scrollYProgress, [0, 0.3], [0.6, 1])
+  // Snappy springs: fast scrollers must NEVER catch panels half-sized.
+  const springScale = useSpring(scale, { stiffness: 420, damping: 36, mass: 0.3 })
+  const springY = useSpring(y, { stiffness: 420, damping: 36, mass: 0.3 })
 
   return (
     <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
@@ -185,10 +200,11 @@ export function SlideIn({
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, x: from === 'left' ? -56 : 56 }}
+      data-fxa-scope="off"
+      initial={reduce ? false : { opacity: 0, x: from === 'left' ? -48 : 48 }}
       whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true, margin: '-64px' }}
-      transition={{ duration: 0.75, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+      viewport={{ once: true, margin: '-48px' }}
+      transition={{ duration: 0.5, delay: reduce ? 0 : delay, ease: EASE_OUT }}
     >
       {children}
     </motion.div>
@@ -201,7 +217,7 @@ export function SlideIn({
 export function Stagger({
   children,
   className,
-  gap = 0.07,
+  gap = 0.045,
 }: {
   children: ReactNode
   className?: string
@@ -211,9 +227,10 @@ export function Stagger({
   return (
     <motion.div
       className={className}
+      data-fxa-scope="off"
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: '-64px' }}
+      viewport={{ once: true, margin: '-48px' }}
       variants={{
         hidden: {},
         show: { transition: { staggerChildren: reduce ? 0 : gap } },
@@ -227,7 +244,7 @@ export function Stagger({
 export function StaggerItem({
   children,
   className,
-  y = 26,
+  y = 22,
 }: {
   children: ReactNode
   className?: string
@@ -237,13 +254,14 @@ export function StaggerItem({
   return (
     <motion.div
       className={className}
+      data-fxa-scope="off"
       variants={{
-        hidden: reduce ? {} : { opacity: 0, y, scale: 0.97 },
+        hidden: reduce ? {} : { opacity: 0, y, scale: 0.98 },
         show: {
           opacity: 1,
           y: 0,
           scale: 1,
-          transition: { duration: 0.6, ease: EASE_OUT },
+          transition: { duration: 0.45, ease: EASE_OUT },
         },
       }}
     >
@@ -271,7 +289,7 @@ export function ParallaxX({
     offset: ['start end', 'end start'],
   })
   const raw = useTransform(scrollYProgress, [0, 1], [speed, -speed])
-  const x = useSpring(raw, { stiffness: 90, damping: 26, mass: 0.5 })
+  const x = useSpring(raw, { stiffness: 200, damping: 28, mass: 0.4 })
 
   return (
     <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>

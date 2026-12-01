@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const d = parsed.data
 
   // Children's privacy: guardian consent is recorded explicitly (Section 8.7).
-  let consent = null
+  let consent: Awaited<ReturnType<typeof db.consentRecord.create>> | null = null
   if (d.ageGroup === 'CHILD') {
     consent = await db.consentRecord.create({
       data: { userId: user.id, scope: 'CHILD_PROFILE', target: d.name, granted: true, detail: 'Guardian authorises child profile with restricted publication' },

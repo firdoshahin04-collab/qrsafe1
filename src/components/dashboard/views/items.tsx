@@ -104,7 +104,7 @@ export default function ItemsView({ initialAction }: { nav?: DashboardNav; initi
   return (
     <div>
       <PageHeader title="Items" description="Your registered belongings - lifecycle, warranty and maintenance in one place.">
-        <Button className="h-11" onClick={() => setAddOpen(true)}>
+        <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setAddOpen(true)}>
           <Plus className="size-4" aria-hidden /> Add item
         </Button>
       </PageHeader>
@@ -154,7 +154,7 @@ export default function ItemsView({ initialAction }: { nav?: DashboardNav; initi
             title="No items registered"
             description="Register an item to track its warranty, maintenance and lost-state - even without a QR."
             action={
-              <Button className="h-11" onClick={() => setAddOpen(true)}>
+              <Button className="liquid-btn liquid-btn-primary h-11" onClick={() => setAddOpen(true)}>
                 <Plus className="size-4" aria-hidden /> Add your first item
               </Button>
             }
@@ -472,10 +472,10 @@ function ItemFormDialog({
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)} disabled={busy}>
+          <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={() => onOpenChange(false)} disabled={busy}>
             Cancel
           </Button>
-          <Button className="h-11" onClick={submit} disabled={busy}>
+          <Button className="liquid-btn liquid-btn-primary h-11" onClick={submit} disabled={busy}>
             {busy ? 'Saving...' : editing ? 'Save changes' : 'Add item'}
           </Button>
         </DialogFooter>

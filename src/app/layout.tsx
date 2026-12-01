@@ -40,6 +40,14 @@ export default function RootLayout({
         <Script id="fx-theme-boot" strategy="beforeInteractive">
           {`try{if((localStorage.getItem('qrsafe-theme')||'').indexOf('night')>-1)document.documentElement.classList.add('fx-mode')}catch(e){}`}
         </Script>
+        {/* Device auto-detection BEFORE first paint: the site recognises
+            phone / tablet / PC immediately and mirrors it to
+            <html data-device="..."> so every view can serve the right layout
+            and effect budget from the very first frame (Amazon/Flipkart-style
+            compact product grids on phones, full 3D on desktop). */}
+        <Script id="fx-device-boot" strategy="beforeInteractive">
+          {`try{(function(){var ua=navigator.userAgent||'';var w=window.innerWidth||1024;var coarse=window.matchMedia&&window.matchMedia('(pointer: coarse)').matches;var m=/Android|iPhone|iPod|Opera Mini|IEMobile|Mobile/i.test(ua);var t=/iPad|Tablet|PlayBook|Silk/i.test(ua)||(/Android/i.test(ua)&&!/Mobile/i.test(ua));var kind=(w<768||(coarse&&m))?'mobile':(w<1024||(coarse&&t))?'tablet':'desktop';document.documentElement.dataset.device=kind;})();}catch(e){}`}
+        </Script>
         {children}
         <Toaster />
       </body>

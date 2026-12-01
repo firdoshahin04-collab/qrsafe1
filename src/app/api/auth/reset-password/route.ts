@@ -1,15 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { z } from 'zod'
-import bcrypt from 'bcryptjs'
-import { db } from '@/lib/db'
-import { ok, fail, parseBody, guard, securityEvent } from '@/lib/api'
-import { createCustomerSession, CUSTOMER_COOKIE } from '@/lib/auth'
+import { NextRequest } from 'next/server'
+import { ok, fail, guard, securityEvent } from '@/lib/api'
 
-const schema = z.object({
-  email: z.string().trim().toLowerCase().email('Enter a valid email'),
-  password: z.string().min(8, 'Password must be at least 8 characters').max(72),
-})
-
+/**
+ * SECURITY: the previous implementation accepted {email, password} with NO
+ * verification, which let anyone take over any account knowing just the email
+ * address. Until a real token-based reset flow (email/OTP delivery) ships,
+ * this endpoint refuses to change passwords and points users to support.
+ */
 export async function POST(req: NextRequest) {
   const limited = guard('reset-password', 5, 10 * 60 * 1000, req)
   if (limited) {
@@ -17,42 +14,10 @@ export async function POST(req: NextRequest) {
     return limited
   }
 
-  const parsed = await parseBody(req, schema)
-  if (parsed.error) return parsed.error
-  const { email, password } = parsed.data
+  await securityEvent('PASSWORD_RESET_DISABLED', 'MEDIUM', 'Reset attempt on tokenless flow')
 
-  const user = await db.user.findUnique({ where: { email } })
-  if (!user) {
-    // Do not reveal whether the account exists.
-    return fail('No account found with this email. Check the email or create a new account.', 404)
-  }
-  if (user.status !== 'ACTIVE') {
-    return fail('This account is suspended. Please contact support.', 403)
-  }
-
-  const sameAsOld = await bcrypt.compare(password, user.passwordHash)
-  if (sameAsOld) {
-    return fail('Choose a password different from your current one.', 400)
-  }
-
-  const passwordHash = await bcrypt.hash(password, 12)
-
-  await db.$transaction([
-    db.user.update({
-      where: { id: user.id },
-      data: { passwordHash },
-    }),
-    // Invalidate all existing sessions for security.
-    db.session.deleteMany({ where: { userId: user.id } }),
-  ])
-
-  await securityEvent('PASSWORD_RESET', 'LOW', `Password reset completed`, email, req)
-
-  const { token, cookie } = await createCustomerSession(user.id, req)
-  const res = ok({
-    user: { id: user.id, email: user.email, name: user.name, phone: user.phone, language: user.language },
-    sessionToken: token,
-  })
-  res.cookies.set(CUSTOMER_COOKIE, token, cookie)
-  return res as NextResponse
+  return fail(
+    'Password reset by email alone is disabled for your security. Email support@qrsafe.in from your registered address and our team will verify and help you regain access.',
+    501,
+  )
 }

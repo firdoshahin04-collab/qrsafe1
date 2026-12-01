@@ -31,10 +31,11 @@ export function Reveal({
   return (
     <motion.div
       className={className}
+      data-fxa-scope="off"
       initial={reduce ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-72px' }}
-      transition={{ duration: 0.6, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+      viewport={{ once: true, margin: '-56px' }}
+      transition={{ duration: 0.45, delay: reduce ? 0 : delay, ease: EASE_OUT }}
     >
       {children}
     </motion.div>
@@ -42,15 +43,17 @@ export function Reveal({
 }
 
 /**
- * Cinematic 3D scroll reveal: the block rises out of a tilted plane with
- * depth blur and a slight scale-up, like a card being dealt onto a table.
+ * Cinematic 3D scroll reveal: the block rises out of a tilted plane with a
+ * slight scale-up, like a card being dealt onto a table. NOTE: no blur
+ * filters - animating filter on scroll forces expensive repaints and made
+ * the page look smeared while scrolling.
  */
 export function Reveal3D({
   children,
   className,
   delay = 0,
-  amount = 26, // starting rotateX in degrees
-  lift = 60, // starting translateY in px
+  amount = 18, // starting rotateX in degrees
+  lift = 44, // starting translateY in px
 }: {
   children: ReactNode
   className?: string
@@ -60,13 +63,13 @@ export function Reveal3D({
 }) {
   const reduce = useReducedMotion()
   return (
-    <div className={className} style={{ perspective: 1400 }}>
+    <div className={className} style={{ perspective: 1400 }} data-fxa-scope="off">
       <motion.div
-        initial={reduce ? false : { opacity: 0, rotateX: amount, y: lift, scale: 0.94, filter: 'blur(6px)' }}
-        whileInView={{ opacity: 1, rotateX: 0, y: 0, scale: 1, filter: 'blur(0px)' }}
-        viewport={{ once: true, margin: '-80px' }}
-        transition={{ duration: 0.85, delay: reduce ? 0 : delay, ease: EASE_OUT }}
-        style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity, filter' }}
+        initial={reduce ? false : { opacity: 0, rotateX: amount, y: lift, scale: 0.96 }}
+        whileInView={{ opacity: 1, rotateX: 0, y: 0, scale: 1 }}
+        viewport={{ once: true, margin: '-64px' }}
+        transition={{ duration: 0.55, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+        style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
       >
         {children}
       </motion.div>
@@ -83,7 +86,7 @@ export function RevealSide({
   className,
   direction = 'left',
   delay = 0,
-  distance = 72,
+  distance = 56,
 }: {
   children: ReactNode
   className?: string
@@ -94,12 +97,12 @@ export function RevealSide({
   const reduce = useReducedMotion()
   const x = direction === 'left' ? -distance : distance
   return (
-    <div className={className} style={reduce ? undefined : { perspective: 1200 }}>
+    <div className={className} style={reduce ? undefined : { perspective: 1200 }} data-fxa-scope="off">
       <motion.div
-        initial={reduce ? false : { opacity: 0, x, rotateY: direction === 'left' ? 14 : -14, scale: 0.96 }}
+        initial={reduce ? false : { opacity: 0, x, rotateY: direction === 'left' ? 10 : -10, scale: 0.97 }}
         whileInView={{ opacity: 1, x: 0, rotateY: 0, scale: 1 }}
-        viewport={{ once: true, margin: '-64px' }}
-        transition={{ duration: 0.75, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+        viewport={{ once: true, margin: '-56px' }}
+        transition={{ duration: 0.5, delay: reduce ? 0 : delay, ease: EASE_OUT }}
         style={reduce ? undefined : { transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
       >
         {children}
@@ -116,7 +119,7 @@ export function Flip3D({
   children,
   className,
   delay = 0,
-  from = 55,
+  from = 34,
 }: {
   children: ReactNode
   className?: string
@@ -125,12 +128,12 @@ export function Flip3D({
 }) {
   const reduce = useReducedMotion()
   return (
-    <div className={className} style={{ perspective: 1400 }}>
+    <div className={className} style={{ perspective: 1400 }} data-fxa-scope="off">
       <motion.div
-        initial={reduce ? false : { opacity: 0, rotateY: from, scale: 0.9, filter: 'blur(4px)' }}
-        whileInView={{ opacity: 1, rotateY: 0, scale: 1, filter: 'blur(0px)' }}
-        viewport={{ once: true, margin: '-70px' }}
-        transition={{ duration: 0.8, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+        initial={reduce ? false : { opacity: 0, rotateY: from, scale: 0.94 }}
+        whileInView={{ opacity: 1, rotateY: 0, scale: 1 }}
+        viewport={{ once: true, margin: '-56px' }}
+        transition={{ duration: 0.55, delay: reduce ? 0 : delay, ease: EASE_OUT }}
         style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
       >
         {children}
@@ -147,7 +150,7 @@ export function Flip3D({
 export function Stagger({
   children,
   className,
-  step = 0.07,
+  step = 0.045,
   firstDelay = 0,
 }: {
   children: ReactNode
@@ -159,9 +162,10 @@ export function Stagger({
   return (
     <motion.div
       className={className}
+      data-fxa-scope="off"
       initial={reduce ? false : 'hidden'}
       whileInView="show"
-      viewport={{ once: true, margin: '-56px' }}
+      viewport={{ once: true, margin: '-48px' }}
       variants={{
         hidden: {},
         show: { transition: { staggerChildren: reduce ? 0 : step, delayChildren: reduce ? 0 : firstDelay } },
@@ -173,13 +177,12 @@ export function Stagger({
 }
 
 const staggerItemVariants = {
-  hidden: { opacity: 0, y: 26, scale: 0.97, filter: 'blur(3px)' },
+  hidden: { opacity: 0, y: 22, scale: 0.98 },
   show: {
     opacity: 1,
     y: 0,
     scale: 1,
-    filter: 'blur(0px)',
-    transition: { duration: 0.55, ease: EASE_OUT },
+    transition: { duration: 0.4, ease: EASE_OUT },
   },
 }
 
@@ -191,7 +194,7 @@ export function StaggerItem({
   className?: string
 }) {
   return (
-    <motion.div className={className} variants={staggerItemVariants} style={{ willChange: 'transform, opacity' }}>
+    <motion.div className={className} data-fxa-scope="off" variants={staggerItemVariants} style={{ willChange: 'transform, opacity' }}>
       {children}
     </motion.div>
   )
@@ -218,13 +221,16 @@ export function Tilt3D({
   const gx = useMotionValue(50)
   const gy = useMotionValue(50)
   const glareOpacity = useMotionValue(0)
-  const spring = { stiffness: 260, damping: 22, mass: 0.6 }
+  const spring = { stiffness: 300, damping: 26, mass: 0.5 }
   const srx = useSpring(rx, spring)
   const sry = useSpring(ry, spring)
   const glareBg = useMotionTemplate`radial-gradient(28rem 28rem at ${gx}% ${gy}%, rgba(255,255,255,0.4), transparent 55%)`
 
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduce) return
+    // Touch devices: dragging a finger is how users SCROLL - tilting cards
+    // during the gesture distorted product cards into stretched rectangles.
+    if (e.pointerType !== 'mouse') return
     const rect = e.currentTarget.getBoundingClientRect()
     const px = (e.clientX - rect.left) / rect.width
     const py = (e.clientY - rect.top) / rect.height
@@ -283,7 +289,7 @@ export function Parallax({
     offset: ['start end', 'end start'],
   })
   const raw = useTransform(scrollYProgress, [0, 1], [speed, -speed])
-  const y = useSpring(raw, { stiffness: 90, damping: 26, mass: 0.5 })
+  const y = useSpring(raw, { stiffness: 200, damping: 28, mass: 0.4 })
 
   return (
     <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
@@ -295,9 +301,10 @@ export function Parallax({
 /**
  * Reusable decorative aurora blobs for section backgrounds. Purely
  * presentational, aria-hidden, and static under reduced motion.
+ * PERF: static gradients. Animating large blur-3xl circles forced huge
+ * composited repaints every frame; the glow look is identical un-animated.
  */
 export function AuroraBlobs({ variant = 'teal' }: { variant?: 'teal' | 'violet' | 'coral' }) {
-  const reduce = useReducedMotion()
   const palettes = {
     teal: ['bg-brand/15', 'bg-cyan/15', 'bg-mint/60'],
     violet: ['bg-violet/15', 'bg-cyan/15', 'bg-coral/10'],
@@ -305,32 +312,11 @@ export function AuroraBlobs({ variant = 'teal' }: { variant?: 'teal' | 'violet' 
   } as const
   const [a, b, c] = palettes[variant]
 
-  if (reduce) {
-    return (
-      <div className="pointer-events-none absolute inset-0 overflow-hidden max-sm:hidden" aria-hidden="true">
-        <div className={`absolute -left-24 top-4 h-72 w-72 rounded-full blur-3xl ${a}`} />
-        <div className={`absolute -right-20 bottom-10 h-80 w-80 rounded-full blur-3xl ${b}`} />
-      </div>
-    )
-  }
-
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden max-sm:hidden" aria-hidden="true">
-      <motion.div
-        className={`absolute -left-24 top-4 h-72 w-72 rounded-full blur-3xl ${a}`}
-        animate={{ x: [0, 34, -12, 0], y: [0, -20, 10, 0], scale: [1, 1.14, 0.95, 1] }}
-        transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <motion.div
-        className={`absolute -right-20 bottom-10 h-80 w-80 rounded-full blur-3xl ${b}`}
-        animate={{ x: [0, -30, 16, 0], y: [0, 18, -14, 0], scale: [1, 0.92, 1.1, 1] }}
-        transition={{ duration: 21, repeat: Infinity, ease: 'easeInOut', delay: 2.5 }}
-      />
-      <motion.div
-        className={`absolute left-1/3 top-1/2 h-56 w-56 rounded-full blur-3xl ${c}`}
-        animate={{ x: [0, 22, -18, 0], y: [0, -14, 12, 0] }}
-        transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut', delay: 5 }}
-      />
+      <div className={`absolute -left-24 top-4 h-72 w-72 rounded-full blur-3xl ${a}`} />
+      <div className={`absolute -right-20 bottom-10 h-80 w-80 rounded-full blur-3xl ${b}`} />
+      <div className={`absolute left-1/3 top-1/2 h-56 w-56 rounded-full blur-3xl ${c}`} />
     </div>
   )
 }

@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const [scans, signups, orders, cases] = await Promise.all([
     db.scanEvent.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true } }),
     db.user.findMany({ where: { createdAt: { gte: since } }, select: { createdAt: true } }),
-    db.order.findMany({ select: { total: true, paymentStatus: true, createdAt: true } }),
+    db.order.findMany({ select: { total: true, paymentStatus: true, status: true, createdAt: true } }),
     db.recoveryCase.findMany({ where: { createdAt: { gte: since } }, select: { status: true } }),
   ])
 

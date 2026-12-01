@@ -110,8 +110,8 @@ export function MetricCard({
   return (
     <motion.div
       className="h-full"
-      initial={{ opacity: 0, y: 26, rotateX: 14, scale: 0.94, filter: 'blur(4px)' }}
-      whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1, filter: 'blur(0px)' }}
+      initial={{ opacity: 0, y: 26, rotateX: 14, scale: 0.94 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
       viewport={{ once: true, margin: '-48px' }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       style={{ transformPerspective: 1000, willChange: 'transform, opacity' }}

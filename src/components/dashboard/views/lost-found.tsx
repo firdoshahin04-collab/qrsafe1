@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Chip, CASE_STATUS_LABEL, CASE_STATUS_TONE, ErrorPanel, ListSkeleton, PageHeader, fmtDate, showErr, timeAgo } from '../ui'
 import { Reveal3D, Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Counter } from '@/components/shared/scroll-3d'
 import type { DashboardNav } from '../types'
 import { ArrowRight, MapPin, PackageSearch, Undo2 } from 'lucide-react'
 
@@ -66,7 +67,7 @@ export default function LostFoundView({ nav }: { nav: DashboardNav }) {
   return (
     <div>
       <PageHeader title="Lost & found" description="Everything in motion: lost items, finder reports and open recovery cases.">
-        <Button variant="outline" className="h-11" onClick={refresh}>
+        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={refresh}>
           Refresh
         </Button>
       </PageHeader>
@@ -75,10 +76,10 @@ export default function LostFoundView({ nav }: { nav: DashboardNav }) {
         <ErrorPanel message={error} onRetry={refresh} />
       ) : (
         <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <MetricCard label="Lost items" value={counts?.lost ?? 0} loading={loading} tone="warn" icon={<PackageSearch className="size-4" aria-hidden />} />
-          <MetricCard label="Open cases" value={counts?.openCases ?? 0} loading={loading} tone="brand" icon={<ArrowRight className="size-4" aria-hidden />} />
-          <MetricCard label="Recovered" value={counts?.recovered ?? 0} loading={loading} tone="good" icon={<Undo2 className="size-4" aria-hidden />} />
-          <MetricCard label="New reports" value={counts?.newReports ?? 0} loading={loading} tone="default" />
+          <MetricCard label="Lost items" value={<Counter value={counts?.lost ?? 0} />} loading={loading} tone="warn" icon={<PackageSearch className="size-4" aria-hidden />} />
+          <MetricCard label="Open cases" value={<Counter value={counts?.openCases ?? 0} />} loading={loading} tone="brand" icon={<ArrowRight className="size-4" aria-hidden />} />
+          <MetricCard label="Recovered" value={<Counter value={counts?.recovered ?? 0} />} loading={loading} tone="good" icon={<Undo2 className="size-4" aria-hidden />} />
+          <MetricCard label="New reports" value={<Counter value={counts?.newReports ?? 0} />} loading={loading} tone="default" />
         </div>
       )}
 
@@ -113,7 +114,7 @@ export default function LostFoundView({ nav }: { nav: DashboardNav }) {
                           </div>
                           <Button
                             variant="outline"
-                            className="ml-auto h-11 gap-2 text-xs"
+                            className="liquid-btn liquid-btn-ghost ml-auto h-11 gap-2 text-xs"
                             disabled={busyId === item.id}
                             onClick={() => markRecovered(item.id, item.name)}
                           >
@@ -176,7 +177,7 @@ export default function LostFoundView({ nav }: { nav: DashboardNav }) {
                             </div>
                             <div className="mt-2 flex items-center justify-end gap-2 border-t border-line pt-2">
                               {r.case ? (
-                                <Button variant="outline" className="h-11 text-xs" onClick={() => nav.openCase(r.case!.id)}>
+                                <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11 text-xs" onClick={() => nav.openCase(r.case!.id)}>
                                   Open case {r.case.ref} <ArrowRight className="size-3.5" aria-hidden />
                                 </Button>
                               ) : (

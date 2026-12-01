@@ -3,15 +3,15 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
 import { useApi } from '@/lib/use-api'
-import { Reveal, RevealSide, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
-import { MetricCard } from '@/components/shared/metric-card'
+import { Reveal, RevealSide, Stagger, StaggerItem, Tilt3D, EASE_OUT } from '@/components/shared/reveal'
+import { Counter } from '@/components/shared/scroll-3d'
 import { EmptyState } from '@/components/shared/empty-state'
 import { StatusBadge } from '@/components/shared/status-badge'
-import { FloatingOrbs } from '@/components/shared/app-fx'
-import { EASE_OUT } from '@/components/shared/reveal'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Chip, ErrorPanel, ListSkeleton, PURPOSE_META, SectionTitle, CASE_STATUS_TONE, CASE_STATUS_LABEL, timeAgo, greeting } from '../ui'
+import { cn } from '@/lib/utils'
 import type { DashboardNav } from '../types'
 import {
   ArrowUpRight,
@@ -55,6 +55,14 @@ const QUICK_ACTIONS = [
   { key: 'add-emergency', label: 'Emergency profile', hint: 'For kids, elders, medical needs', Icon: Siren, action: 'createEmergencyProfile' },
 ] as const
 
+/** Liquid-glass stat tiles: tone drives the icon chip + hover glow. */
+const STAT_TONES: Record<string, string> = {
+  default: 'bg-secondary text-ink',
+  brand: 'bg-accent text-accent-foreground',
+  warn: 'bg-orange-50 text-orange-700',
+  good: 'bg-emerald-50 text-emerald-700',
+}
+
 export default function OverviewView({ nav }: { nav: DashboardNav }) {
   const user = useAppStore((s) => s.user)
   const reduce = useReducedMotion()
@@ -69,35 +77,62 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
   }
   const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U'
 
+  const statTiles = [
+    {
+      key: 'total-qrs',
+      label: 'Total QRs',
+      value: stats?.totalQrs ?? 0,
+      icon: <QrCode className="size-4" aria-hidden />,
+      tone: 'brand',
+      hint: `${stats?.pausedQrs ?? 0} paused, ${stats?.revokedQrs ?? 0} revoked`,
+      onClick: () => nav.go('qrs'),
+    },
+    {
+      key: 'active-qrs',
+      label: 'Active',
+      value: stats?.activeQrs ?? 0,
+      icon: <ScanLine className="size-4" aria-hidden />,
+      tone: 'good',
+      hint: 'Ready to be scanned',
+      onClick: () => nav.go('qrs'),
+    },
+    {
+      key: 'lost-items',
+      label: 'Lost items',
+      value: stats?.lostItems ?? 0,
+      icon: <PackageSearch className="size-4" aria-hidden />,
+      tone: stats && stats.lostItems > 0 ? 'warn' : 'default',
+      hint: `${stats?.items ?? 0} items registered`,
+      onClick: () => nav.go('lost-found'),
+    },
+    {
+      key: 'found-reports',
+      label: 'Found reports',
+      value: stats?.foundReports ?? 0,
+      icon: <Bell className="size-4" aria-hidden />,
+      tone: stats && stats.foundReports > 0 ? 'brand' : 'default',
+      hint: `${stats?.recovered ?? 0} recovered all-time`,
+      onClick: () => nav.go('lost-found'),
+    },
+  ] as const
+
   return (
     <div className="space-y-8">
-      {/* Cinematic 3D welcome banner */}
+      {/* Liquid-glass welcome banner (specular sheen + drifting highlight) */}
       <motion.div
-        initial={reduce ? false : { opacity: 0, y: 22, rotateX: 10, filter: 'blur(5px)' }}
-        animate={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }}
+        initial={reduce ? false : { opacity: 0, y: 22, rotateX: 10 }}
+        animate={{ opacity: 1, y: 0, rotateX: 0 }}
         transition={{ duration: 0.65, ease: EASE_OUT }}
         style={{ transformPerspective: 1100 }}
-        className="fx-aurora relative overflow-hidden rounded-3xl border border-line bg-card p-6 sm:p-8"
+        className="liquid-glass rounded-3xl p-6 sm:p-8"
       >
-        <FloatingOrbs count={6} className="opacity-60" />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-brand/15 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-10 size-56 rounded-full bg-violet/12 blur-3xl"
-        />
         <div className="relative flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
-          <motion.span
-            animate={reduce ? undefined : { rotateY: [0, 14, 0, -14, 0] }}
-            transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ transformPerspective: 600 }}
+          <span
             className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-cyan font-display text-2xl font-bold text-white neon-teal"
             aria-hidden="true"
           >
             {initial}
-          </motion.span>
+          </span>
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               {greeting()}, {user?.name?.split(' ')[0] ?? 'there'}
@@ -107,7 +142,7 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
             </p>
           </div>
           <Button
-            className="h-11 w-full gap-2 bg-gradient-to-r from-brand to-cyan text-[#04121a] shadow-[0_10px_26px_-10px_rgba(20,217,194,0.7)] transition-transform hover:-translate-y-0.5 sm:w-auto"
+            className="liquid-btn liquid-btn-primary h-11 w-full gap-2 sm:w-auto"
             onClick={nav.createQr}
           >
             <QrCode className="size-4" aria-hidden />
@@ -119,44 +154,39 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <MetricCard
-            label="Total QRs"
-            value={stats?.totalQrs ?? 0}
-            loading={loading}
-            icon={<QrCode className="size-4" aria-hidden />}
-            tone="brand"
-            hint={`${stats?.pausedQrs ?? 0} paused, ${stats?.revokedQrs ?? 0} revoked`}
-            onClick={() => nav.go('qrs')}
-          />
-          <MetricCard
-            label="Active"
-            value={stats?.activeQrs ?? 0}
-            loading={loading}
-            icon={<ScanLine className="size-4" aria-hidden />}
-            tone="good"
-            hint="Ready to be scanned"
-            onClick={() => nav.go('qrs')}
-          />
-          <MetricCard
-            label="Lost items"
-            value={stats?.lostItems ?? 0}
-            loading={loading}
-            icon={<PackageSearch className="size-4" aria-hidden />}
-            tone={stats && stats.lostItems > 0 ? 'warn' : 'default'}
-            hint={`${stats?.items ?? 0} items registered`}
-            onClick={() => nav.go('lost-found')}
-          />
-          <MetricCard
-            label="Found reports"
-            value={stats?.foundReports ?? 0}
-            loading={loading}
-            icon={<Bell className="size-4" aria-hidden />}
-            tone={stats && stats.foundReports > 0 ? 'brand' : 'default'}
-            hint={`${stats?.recovered ?? 0} recovered all-time`}
-            onClick={() => nav.go('lost-found')}
-          />
-        </div>
+        <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {statTiles.map((t) => (
+            <StaggerItem key={t.key} className="h-full">
+              <Tilt3D max={6} className="h-full">
+                <button
+                  type="button"
+                  onClick={t.onClick}
+                  className="liquid-glass group flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left transition-shadow"
+                >
+                  <div className="relative flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium uppercase tracking-wide text-ink-soft">{t.label}</span>
+                    <span
+                      className={cn(
+                        'flex h-8 w-8 items-center justify-center rounded-lg transition-transform duration-500 group-hover:scale-110 group-hover:rotate-[8deg]',
+                        STAT_TONES[t.tone],
+                      )}
+                    >
+                      {t.icon}
+                    </span>
+                  </div>
+                  {loading ? (
+                    <Skeleton className="relative mt-2 h-8 w-16" />
+                  ) : (
+                    <p className="relative mt-2 text-2xl font-semibold tabular-nums text-ink">
+                      <Counter value={t.value} />
+                    </p>
+                  )}
+                  <p className="relative mt-1 text-xs text-ink-soft">{t.hint}</p>
+                </button>
+              </Tilt3D>
+            </StaggerItem>
+          ))}
+        </Stagger>
       )}
 
       {/* Quick actions — 3D glass launchpad tiles */}
@@ -170,7 +200,7 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
                   <button
                     type="button"
                     onClick={() => actions[action]()}
-                    className="fx-tile card-lift group flex h-full min-h-20 w-full items-center gap-3 rounded-xl border border-line bg-card p-4 text-left"
+                    className="fx-tile liquid-chip card-lift group flex h-full min-h-20 w-full items-center gap-3 rounded-xl p-4 text-left"
                   >
                     <span className="fx-tile-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">
                       <Icon className="size-5" aria-hidden />
@@ -291,7 +321,7 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
                         key={c.id}
                         type="button"
                         onClick={() => nav.openCase(c.id)}
-                        className="card-lift flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3.5 py-2 text-left"
+                        className="liquid-chip card-lift flex min-h-11 items-center gap-2 rounded-full px-3.5 py-2 text-left"
                       >
                         <Chip tone={CASE_STATUS_TONE[c.status] ?? 'neutral'}>{CASE_STATUS_LABEL[c.status] ?? c.status}</Chip>
                         <span className="max-w-[180px] truncate text-sm font-medium text-ink">{c.qr.name}</span>
@@ -313,11 +343,11 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
             <SectionTitle>Status breakdown</SectionTitle>
             <div id="status-breakdown" className="flex flex-wrap items-center gap-3">
               <StatusBadge status="ACTIVE" />
-              <span className="text-sm text-ink-soft">{stats.activeQrs}</span>
+              <span className="text-sm font-medium tabular-nums text-ink"><Counter value={stats.activeQrs} /></span>
               <StatusBadge status="PAUSED" />
-              <span className="text-sm text-ink-soft">{stats.pausedQrs}</span>
+              <span className="text-sm font-medium tabular-nums text-ink"><Counter value={stats.pausedQrs} /></span>
               <StatusBadge status="REVOKED" />
-              <span className="text-sm text-ink-soft">{stats.revokedQrs}</span>
+              <span className="text-sm font-medium tabular-nums text-ink"><Counter value={stats.revokedQrs} /></span>
               <span className="ml-auto text-xs text-ink-soft">
                 {stats.emergencyProfiles} emergency profiles · {stats.familyMembers} family members
               </span>

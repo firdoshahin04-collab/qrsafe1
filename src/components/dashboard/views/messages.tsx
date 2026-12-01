@@ -30,7 +30,7 @@ export default function MessagesView({ nav }: { nav: DashboardNav }) {
   return (
     <div>
       <PageHeader title="Messages" description="Conversations with finders, grouped by case. Owner replies are private to you.">
-        <Button variant="outline" className="h-11" onClick={refresh}>
+        <Button variant="outline" className="liquid-btn liquid-btn-ghost h-11" onClick={refresh}>
           Refresh
         </Button>
       </PageHeader>
@@ -51,7 +51,7 @@ export default function MessagesView({ nav }: { nav: DashboardNav }) {
         </Reveal>
       ) : (
         <Reveal3D>
-          <Card className="relative overflow-hidden">
+          <Card className="liquid-glass relative overflow-hidden">
             <FloatingOrbs count={4} className="opacity-50" />
             <CardHeader>
               <CardTitle className="text-base">{cases.length} conversation{cases.length === 1 ? '' : 's'}</CardTitle>

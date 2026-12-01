@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
 import {
   Backpack,
   Baby,
@@ -22,7 +21,7 @@ import {
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
 import { MetricCard } from '@/components/shared/metric-card'
-import { Reveal, RevealSide } from '@/components/shared/reveal'
+import { Reveal, RevealSide, Stagger, StaggerItem } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -118,7 +117,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 export default function InventoryView() {
   const { admin } = useAdminSession()
   const canManage = admin.permissions.includes('products.manage')
-  const reduce = useReducedMotion()
 
   const productsApi = useApi<{ products: AdminProduct[] }>('/api/admin/products')
   const inventoryApi = useApi<InventoryData>('/api/admin/inventory')
@@ -277,22 +275,11 @@ export default function InventoryView() {
         <LoadError message={loadError} onRetry={refreshAll} />
       ) : (
         <>
-          {/* Metric cards */}
-          <motion.div
-            className="grid grid-cols-2 gap-3 md:grid-cols-5"
-            initial={reduce ? false : 'hidden'}
-            animate="show"
-            variants={{ hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : 0.05 } } }}
-          >
+          {/* Metric cards — Stagger from the FX toolkit marks the grid as an
+              FX scope so cards never get double-animated by the auto engine. */}
+          <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-5" step={0.05}>
             {cards.map((c) => (
-              <motion.div
-                key={c.label}
-                variants={{
-                  hidden: reduce ? { opacity: 1 } : { opacity: 0, y: 10 },
-                  show: { opacity: 1, y: 0 },
-                }}
-                transition={{ duration: 0.4, ease: 'easeOut' }}
-              >
+              <StaggerItem key={c.label}>
                 <MetricCard
                   label={c.label}
                   value={c.value}
@@ -300,9 +287,9 @@ export default function InventoryView() {
                   tone={c.tone}
                   hint={c.hint}
                 />
-              </motion.div>
+              </StaggerItem>
             ))}
-          </motion.div>
+          </Stagger>
 
           {/* Stock tabs */}
           <RevealSide direction="left" delay={0.08} distance={44}>
@@ -346,7 +333,7 @@ export default function InventoryView() {
           ) : (
             <>
               <Reveal delay={0.12} y={18}>
-              <div className="overflow-hidden rounded-xl border border-line bg-card">
+              <div className="liquid-glass overflow-hidden rounded-xl">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -527,10 +514,10 @@ export default function InventoryView() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={restocking} onClick={() => setRestockTarget(null)}>
+            <Button variant="outline" disabled={restocking} className="liquid-btn liquid-btn-ghost" onClick={() => setRestockTarget(null)}>
               Cancel
             </Button>
-            <Button onClick={submitRestock} disabled={restocking}>
+            <Button className="liquid-btn liquid-btn-primary" onClick={submitRestock} disabled={restocking}>
               {restocking ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
               Add {restockQty || 0} units
             </Button>

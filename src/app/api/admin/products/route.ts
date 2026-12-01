@@ -197,7 +197,12 @@ export async function PATCH(req: NextRequest) {
   }
   await audit({ actor: admin, action: 'PRODUCT_UPDATED', target: updated.name, detail })
   return ok({
-    product: { ...updated, features: JSON.parse(updated.features || '[]'), detailsSchema: parseDetailFields(updated.detailsSchema) },
+    product: {
+      ...updated,
+      features: JSON.parse(updated.features || '[]'),
+      detailsSchema: parseDetailFields(updated.detailsSchema),
+      images: parseProductImages(updated.images),
+    },
   })
 }
 

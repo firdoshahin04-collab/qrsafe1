@@ -100,9 +100,7 @@ export default function SignupBanner() {
                   </p>
                   <h2 className="font-display mt-4 text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
                     <WordReveal text="Create your" />{' '}
-                    <span className="text-aurora">
-                      <WordReveal text="free account" delay={0.14} />
-                    </span>{' '}
+                    <WordReveal text="free account" delay={0.14} wordClassName="text-aurora" />{' '}
                     <WordReveal text="today" delay={0.28} />
                   </h2>
                   <Stagger className="mt-4" gap={0.08}>
