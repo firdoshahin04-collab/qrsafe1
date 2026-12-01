@@ -47,6 +47,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { PageHeader, PURPOSE_META, Chip, Field, ListSkeleton, ErrorPanel, showErr, timeAgo } from '../ui'
 import { OpenPreviewButton } from './preview-dialog'
+import { Stagger, StaggerItem } from '@/components/shared/reveal'
 import type { DashboardNav } from '../types'
 import {
   ArrowLeft,
@@ -371,113 +372,115 @@ export default function QrsView({
             </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {qrs.map((qr) => {
               const meta = PURPOSE_META[qr.purpose]
               const Icon = PURPOSE_ICON[qr.purpose] ?? meta?.Icon ?? PackageSearch
               return (
-                <Card key={qr.id} className="card-lift overflow-hidden">
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-2">
-                      <Checkbox
-                        checked={selected.has(qr.id)}
-                        onCheckedChange={() => toggleSelect(qr.id)}
-                        aria-label={`Select ${qr.name}`}
-                        className="mt-1"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                            <Icon className="size-4" aria-hidden />
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => nav.openQr(qr.id)}
-                            className="truncate text-left text-sm font-semibold text-ink hover:text-brand hover:underline"
-                          >
-                            {qr.name}
-                          </button>
-                        </div>
-                        <p className="mt-1.5 font-mono text-xs text-ink-soft">{qr.ref}</p>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          <StatusBadge status={qr.status} />
-                          <Chip>{qr.category}</Chip>
-                          {meta ? <Chip tone="brand">{meta.label}</Chip> : null}
-                        </div>
-                        <div className="mt-2 space-y-0.5 text-xs text-ink-soft">
-                          {qr.collection ? <p>Collection: {qr.collection.name}</p> : null}
-                          {qr.item ? <p>Item: {qr.item.name}</p> : null}
-                          <p>Last scan: {timeAgo(qr.lastScanAt)}</p>
-                        </div>
-                      </div>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-11 w-11 shrink-0"
-                            aria-label={`Actions for ${qr.name}`}
-                            disabled={busyId === qr.id}
-                          >
-                            <MoreVertical className="size-4" aria-hidden />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-60 rounded-xl">
-                          <DropdownMenuItem onClick={() => nav.openQr(qr.id)}>Open detail</DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => void downloadQr(qr, 'png')}>
-                            <Download className="size-4" aria-hidden /> Download PNG
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => void downloadQr(qr, 'svg')}>
-                            <Download className="size-4" aria-hidden /> Download SVG
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => setStatusAction(qr, qr.status === 'ACTIVE' ? 'pause' : 'activate')}
-                            disabled={qr.status === 'REVOKED'}
-                          >
-                            {qr.status === 'ACTIVE' ? (
-                              <>
-                                <PauseCircle className="size-4" aria-hidden /> Pause
-                              </>
-                            ) : (
-                              <>
-                                <PlayCircle className="size-4" aria-hidden /> Activate
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => setRevokeTarget(qr)}
-                            disabled={qr.status === 'REVOKED'}
-                            variant="destructive"
-                          >
-                            <XCircle className="size-4" aria-hidden /> Revoke permanently
-                          </DropdownMenuItem>
-                          {qr.item ? (
-                            <DropdownMenuItem
-                              onClick={() => markItemState(qr, qr.item?.state === 'LOST' ? 'RECOVERED' : 'LOST')}
+                <StaggerItem key={qr.id} className="h-full">
+                  <Card className="card-lift overflow-hidden">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-2">
+                        <Checkbox
+                          checked={selected.has(qr.id)}
+                          onCheckedChange={() => toggleSelect(qr.id)}
+                          aria-label={`Select ${qr.name}`}
+                          className="mt-1"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                              <Icon className="size-4" aria-hidden />
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => nav.openQr(qr.id)}
+                              className="truncate text-left text-sm font-semibold text-ink hover:text-brand hover:underline"
                             >
-                              {qr.item.state === 'LOST' ? (
+                              {qr.name}
+                            </button>
+                          </div>
+                          <p className="mt-1.5 font-mono text-xs text-ink-soft">{qr.ref}</p>
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            <StatusBadge status={qr.status} />
+                            <Chip>{qr.category}</Chip>
+                            {meta ? <Chip tone="brand">{meta.label}</Chip> : null}
+                          </div>
+                          <div className="mt-2 space-y-0.5 text-xs text-ink-soft">
+                            {qr.collection ? <p>Collection: {qr.collection.name}</p> : null}
+                            {qr.item ? <p>Item: {qr.item.name}</p> : null}
+                            <p>Last scan: {timeAgo(qr.lastScanAt)}</p>
+                          </div>
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-11 w-11 shrink-0"
+                              aria-label={`Actions for ${qr.name}`}
+                              disabled={busyId === qr.id}
+                            >
+                              <MoreVertical className="size-4" aria-hidden />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-60 rounded-xl">
+                            <DropdownMenuItem onClick={() => nav.openQr(qr.id)}>Open detail</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void downloadQr(qr, 'png')}>
+                              <Download className="size-4" aria-hidden /> Download PNG
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => void downloadQr(qr, 'svg')}>
+                              <Download className="size-4" aria-hidden /> Download SVG
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => setStatusAction(qr, qr.status === 'ACTIVE' ? 'pause' : 'activate')}
+                              disabled={qr.status === 'REVOKED'}
+                            >
+                              {qr.status === 'ACTIVE' ? (
                                 <>
-                                  <Undo2 className="size-4" aria-hidden /> Mark recovered
+                                  <PauseCircle className="size-4" aria-hidden /> Pause
                                 </>
                               ) : (
                                 <>
-                                  <PackageSearch className="size-4" aria-hidden /> Mark lost
+                                  <PlayCircle className="size-4" aria-hidden /> Activate
                                 </>
                               )}
                             </DropdownMenuItem>
-                          ) : null}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                    <div className="mt-3 border-t border-line pt-3">
-                      <OpenPreviewButton qrId={qr.id} qrName={qr.name} className="h-11 w-full text-xs" />
-                    </div>
-                  </CardContent>
-                </Card>
+                            <DropdownMenuItem
+                              onClick={() => setRevokeTarget(qr)}
+                              disabled={qr.status === 'REVOKED'}
+                              variant="destructive"
+                            >
+                              <XCircle className="size-4" aria-hidden /> Revoke permanently
+                            </DropdownMenuItem>
+                            {qr.item ? (
+                              <DropdownMenuItem
+                                onClick={() => markItemState(qr, qr.item?.state === 'LOST' ? 'RECOVERED' : 'LOST')}
+                              >
+                                {qr.item.state === 'LOST' ? (
+                                  <>
+                                    <Undo2 className="size-4" aria-hidden /> Mark recovered
+                                  </>
+                                ) : (
+                                  <>
+                                    <PackageSearch className="size-4" aria-hidden /> Mark lost
+                                  </>
+                                )}
+                              </DropdownMenuItem>
+                            ) : null}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                      <div className="mt-3 border-t border-line pt-3">
+                        <OpenPreviewButton qrId={qr.id} qrName={qr.name} className="h-11 w-full text-xs" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </StaggerItem>
               )
             })}
-          </div>
+          </Stagger>
         </>
       )}
 

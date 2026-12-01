@@ -38,6 +38,7 @@ import {
   showErr,
 } from '../ui'
 import type { DashboardNav } from '../types'
+import { Reveal, Stagger, StaggerItem } from '@/components/shared/reveal'
 import { CalendarClock, Package, Pencil, Plus, ScrollText, Wrench } from 'lucide-react'
 
 interface ItemRow {
@@ -108,20 +109,22 @@ export default function ItemsView({ initialAction }: { nav?: DashboardNav; initi
 
       {/* Maintenance reminders */}
       {dueSoon.length > 0 ? (
-        <section aria-labelledby="maintenance-reminders" className="mb-6 rounded-xl border border-orange-200 bg-orange-50 p-4">
-          <h2 id="maintenance-reminders" className="mb-2 flex items-center gap-2 text-sm font-semibold text-orange-800">
-            <Wrench className="size-4" aria-hidden /> Maintenance due soon
-          </h2>
-          <ul className="space-y-1.5">
-            {dueSoon.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-2 text-sm text-orange-800">
-                <span className="font-medium">{i.name}</span>
-                <span>due {fmtDate(i.maintenanceDue)}</span>
-                {i.maintenanceNote ? <span className="text-xs text-orange-700">({i.maintenanceNote})</span> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Reveal>
+          <section aria-labelledby="maintenance-reminders" className="mb-6 rounded-xl border border-orange-200 bg-orange-50 p-4">
+            <h2 id="maintenance-reminders" className="mb-2 flex items-center gap-2 text-sm font-semibold text-orange-800">
+              <Wrench className="size-4" aria-hidden /> Maintenance due soon
+            </h2>
+            <ul className="space-y-1.5">
+              {dueSoon.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center gap-2 text-sm text-orange-800">
+                  <span className="font-medium">{i.name}</span>
+                  <span>due {fmtDate(i.maintenanceDue)}</span>
+                  {i.maintenanceNote ? <span className="text-xs text-orange-700">({i.maintenanceNote})</span> : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </Reveal>
       ) : null}
 
       {error ? (
@@ -140,99 +143,101 @@ export default function ItemsView({ initialAction }: { nav?: DashboardNav; initi
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Stagger className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => {
             const warrantyDays = daysUntil(item.warrantyExpiry)
             return (
-              <Card key={item.id} className="card-lift">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="truncate text-sm font-semibold text-ink">{item.name}</h3>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        <Chip tone={ITEM_STATE_TONE[item.state] ?? 'neutral'}>
-                          {ITEM_STATE_LABEL[item.state] ?? item.state}
-                        </Chip>
-                        <Chip>{item.category}</Chip>
-                        {warrantyDays !== null && warrantyDays >= 0 && warrantyDays < 90 ? (
-                          <Chip tone="warn">Warranty expires in {warrantyDays}d</Chip>
-                        ) : null}
-                        {warrantyDays !== null && warrantyDays < 0 ? <Chip tone="danger">Warranty expired</Chip> : null}
-                      </div>
-                    </div>
-                    <Select value={item.state} onValueChange={(v) => changeState(item, v)}>
-                      <SelectTrigger
-                        aria-label={`Change state of ${item.name}`}
-                        className="h-11 w-[130px] shrink-0 text-xs"
-                        disabled={busyId === item.id}
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STATES.map((s) => (
-                          <SelectItem key={s} value={s}>
-                            {ITEM_STATE_LABEL[s] ?? s}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <dl className="mt-3 space-y-1 text-xs text-ink-soft">
-                    {item.serialNumber ? (
-                      <div className="flex justify-between gap-2"><dt>Serial</dt><dd className="font-mono">{item.serialNumber}</dd></div>
-                    ) : null}
-                    {item.model ? <div className="flex justify-between gap-2"><dt>Model</dt><dd>{item.model}</dd></div> : null}
-                    {item.color ? <div className="flex justify-between gap-2"><dt>Color</dt><dd>{item.color}</dd></div> : null}
-                    {item.purchaseDate ? (
-                      <div className="flex justify-between gap-2"><dt>Purchased</dt><dd>{fmtDate(item.purchaseDate)}</dd></div>
-                    ) : null}
-                    {item.maintenanceDue ? (
-                      <div className="flex justify-between gap-2">
-                        <dt>Maintenance due</dt>
-                        <dd className="flex items-center gap-1">
-                          <CalendarClock className="size-3" aria-hidden /> {fmtDate(item.maintenanceDue)}
-                        </dd>
-                      </div>
-                    ) : null}
-                  </dl>
-
-                  {item.qr ? (
-                    <div className="mt-3 flex items-center gap-2 rounded-lg bg-accent px-3 py-2">
-                      <Package className="size-4 shrink-0 text-accent-foreground" aria-hidden />
+              <StaggerItem key={item.id} className="h-full">
+                <Card className="card-lift">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-accent-foreground">QR: {item.qr.name}</p>
-                        <p className="font-mono text-[11px] text-accent-foreground/70">{item.qr.ref}</p>
+                        <h3 className="truncate text-sm font-semibold text-ink">{item.name}</h3>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <Chip tone={ITEM_STATE_TONE[item.state] ?? 'neutral'}>
+                            {ITEM_STATE_LABEL[item.state] ?? item.state}
+                          </Chip>
+                          <Chip>{item.category}</Chip>
+                          {warrantyDays !== null && warrantyDays >= 0 && warrantyDays < 90 ? (
+                            <Chip tone="warn">Warranty expires in {warrantyDays}d</Chip>
+                          ) : null}
+                          {warrantyDays !== null && warrantyDays < 0 ? <Chip tone="danger">Warranty expired</Chip> : null}
+                        </div>
                       </div>
-                      <StatusBadge status={item.qr.status} className="ml-auto shrink-0 scale-90" />
+                      <Select value={item.state} onValueChange={(v) => changeState(item, v)}>
+                        <SelectTrigger
+                          aria-label={`Change state of ${item.name}`}
+                          className="h-11 w-[130px] shrink-0 text-xs"
+                          disabled={busyId === item.id}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {STATES.map((s) => (
+                            <SelectItem key={s} value={s}>
+                              {ITEM_STATE_LABEL[s] ?? s}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
-                  ) : (
-                    <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-2 text-xs text-ink-soft">
-                      No QR linked yet - create one from the QR identities page.
-                    </p>
-                  )}
 
-                  {item.transfers.length > 0 ? (
-                    <Button
-                      variant="ghost"
-                      className="mt-2 h-11 w-full justify-start gap-2 text-xs text-ink-soft"
-                      onClick={() => setTransferTarget(item)}
-                    >
-                      <ScrollText className="size-3.5" aria-hidden />
-                      {item.transfers.length} transfer record{item.transfers.length > 1 ? 's' : ''}
-                    </Button>
-                  ) : null}
+                    <dl className="mt-3 space-y-1 text-xs text-ink-soft">
+                      {item.serialNumber ? (
+                        <div className="flex justify-between gap-2"><dt>Serial</dt><dd className="font-mono">{item.serialNumber}</dd></div>
+                      ) : null}
+                      {item.model ? <div className="flex justify-between gap-2"><dt>Model</dt><dd>{item.model}</dd></div> : null}
+                      {item.color ? <div className="flex justify-between gap-2"><dt>Color</dt><dd>{item.color}</dd></div> : null}
+                      {item.purchaseDate ? (
+                        <div className="flex justify-between gap-2"><dt>Purchased</dt><dd>{fmtDate(item.purchaseDate)}</dd></div>
+                      ) : null}
+                      {item.maintenanceDue ? (
+                        <div className="flex justify-between gap-2">
+                          <dt>Maintenance due</dt>
+                          <dd className="flex items-center gap-1">
+                            <CalendarClock className="size-3" aria-hidden /> {fmtDate(item.maintenanceDue)}
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
 
-                  <div className="mt-2 flex justify-end border-t border-line pt-2">
-                    <Button variant="ghost" className="h-11 gap-2 text-sm" onClick={() => setEditTarget(item)}>
-                      <Pencil className="size-4" aria-hidden /> Edit
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                    {item.qr ? (
+                      <div className="mt-3 flex items-center gap-2 rounded-lg bg-accent px-3 py-2">
+                        <Package className="size-4 shrink-0 text-accent-foreground" aria-hidden />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-accent-foreground">QR: {item.qr.name}</p>
+                          <p className="font-mono text-[11px] text-accent-foreground/70">{item.qr.ref}</p>
+                        </div>
+                        <StatusBadge status={item.qr.status} className="ml-auto shrink-0 scale-90" />
+                      </div>
+                    ) : (
+                      <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-2 text-xs text-ink-soft">
+                        No QR linked yet - create one from the QR identities page.
+                      </p>
+                    )}
+
+                    {item.transfers.length > 0 ? (
+                      <Button
+                        variant="ghost"
+                        className="mt-2 h-11 w-full justify-start gap-2 text-xs text-ink-soft"
+                        onClick={() => setTransferTarget(item)}
+                      >
+                        <ScrollText className="size-3.5" aria-hidden />
+                        {item.transfers.length} transfer record{item.transfers.length > 1 ? 's' : ''}
+                      </Button>
+                    ) : null}
+
+                    <div className="mt-2 flex justify-end border-t border-line pt-2">
+                      <Button variant="ghost" className="h-11 gap-2 text-sm" onClick={() => setEditTarget(item)}>
+                        <Pencil className="size-4" aria-hidden /> Edit
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </StaggerItem>
             )
           })}
-        </div>
+        </Stagger>
       )}
 
       <ItemFormDialog

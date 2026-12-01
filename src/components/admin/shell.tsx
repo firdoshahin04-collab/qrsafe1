@@ -28,6 +28,7 @@ import { apiDelete, clearSessionToken } from '@/lib/use-api'
 import { PERMISSIONS } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import { AdminSession, useAdminSession } from './context'
+import { PageTransition, ScrollProgress } from '@/components/shared/app-fx'
 import OverviewView from './views/overview'
 import CustomersView from './views/customers'
 import QrsView from './views/qrs'
@@ -176,9 +177,9 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
                       }}
                       aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors',
+                        'flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-all duration-300 hover:translate-x-1',
                         isActive
-                          ? 'bg-night-surface text-white font-medium'
+                          ? 'bg-night-surface text-white font-medium shadow-[0_10px_26px_-14px_rgba(20,217,194,0.6)]'
                           : 'text-white/55 hover:bg-white/5 hover:text-white'
                       )}
                     >
@@ -223,9 +224,10 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
   )
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen bg-transparent">
+      <ScrollProgress />
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col bg-night lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-white/10 bg-night/90 backdrop-blur-xl lg:flex">
         <div className="flex items-center gap-2.5 px-4 py-4">
           <BrandMark className="h-7 w-7 text-white" />
           <div>
@@ -292,7 +294,9 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
         ) : null}
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto w-full max-w-6xl">{renderView()}</div>
+          <div className="mx-auto w-full max-w-6xl">
+            <PageTransition viewKey={active}>{renderView()}</PageTransition>
+          </div>
         </main>
       </div>
     </div>

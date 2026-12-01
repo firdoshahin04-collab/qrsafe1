@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, History, Search, ShieldCheck, ShieldX, X } from 'lucide-react'
 import { EmptyState } from '@/components/shared/empty-state'
+import { Reveal, RevealSide } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import {
@@ -93,6 +94,7 @@ export default function AuditLogsView() {
       />
 
       {data ? (
+        <Reveal delay={0.05} y={12}>
         <div
           className={cn(
             'flex items-center gap-2.5 rounded-xl border px-4 py-3 text-[13px]',
@@ -111,8 +113,10 @@ export default function AuditLogsView() {
             {data.chain.checked} entries.
           </span>
         </div>
+        </Reveal>
       ) : null}
 
+      <RevealSide direction="left" delay={0.1} distance={48}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
@@ -147,6 +151,7 @@ export default function AuditLogsView() {
           </SelectContent>
         </Select>
       </div>
+      </RevealSide>
 
       {loading && !data ? (
         <TableSkeleton rows={8} cols={6} />
@@ -160,6 +165,7 @@ export default function AuditLogsView() {
         />
       ) : (
         <>
+          <Reveal delay={0.15} y={18}>
           <div className="overflow-hidden rounded-xl border border-line bg-card">
             <Table>
               <TableHeader>
@@ -218,6 +224,7 @@ export default function AuditLogsView() {
               </TableBody>
             </Table>
           </div>
+          </Reveal>
           <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
         </>
       )}

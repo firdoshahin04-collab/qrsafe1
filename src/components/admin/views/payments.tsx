@@ -5,6 +5,7 @@ import { IndianRupee, Loader2, Undo2, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
 import { MetricCard } from '@/components/shared/metric-card'
+import { Reveal, RevealSide } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -155,6 +156,7 @@ export default function PaymentsView() {
         />
       </div>
 
+      <RevealSide direction="left" delay={0.08} distance={48}>
       <div className="flex items-center gap-2">
         <Select value={payment} onValueChange={(v) => { setPayment(v); setPage(1) }}>
           <SelectTrigger className="h-10 w-44" aria-label="Filter ledger by payment status">
@@ -168,6 +170,7 @@ export default function PaymentsView() {
           </SelectContent>
         </Select>
       </div>
+      </RevealSide>
 
       {loading && !data ? (
         <TableSkeleton rows={6} cols={6} />
@@ -180,6 +183,7 @@ export default function PaymentsView() {
         />
       ) : (
         <>
+          <Reveal delay={0.12} y={18}>
           <div className="hidden overflow-hidden rounded-xl border border-line bg-card md:block">
             <Table>
               <TableHeader>
@@ -236,7 +240,9 @@ export default function PaymentsView() {
               </TableBody>
             </Table>
           </div>
+          </Reveal>
 
+          <Reveal delay={0.12} y={18}>
           <div className="space-y-2.5 md:hidden">
             {data.orders.map((o) => (
               <div key={o.id} className="rounded-xl border border-line bg-card p-4">
@@ -266,6 +272,7 @@ export default function PaymentsView() {
               </div>
             ))}
           </div>
+          </Reveal>
 
           <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
         </>

@@ -35,6 +35,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Chip, ErrorPanel, Field, ListSkeleton, PageHeader, safeJsonParse, showErr } from '../ui'
+import { Stagger, StaggerItem } from '@/components/shared/reveal'
 import type { DashboardNav } from '../types'
 import { Accessibility, BadgeCheck, CircleAlert, Pencil, Trash2, UserRoundPlus, UsersRound } from 'lucide-react'
 
@@ -108,85 +109,87 @@ export default function FamilyView({ initialAction }: { nav?: DashboardNav; init
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Stagger className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {members.map((m) => {
             const perms = safeJsonParse<Record<string, boolean>>(m.permissions, {})
             return (
-              <Card key={m.id} className="card-lift">
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-base font-semibold text-white">
-                      {m.name.charAt(0).toUpperCase()}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="truncate text-sm font-semibold text-ink">{m.name}</h3>
-                        {m.ageGroup === 'ELDER' ? (
-                          <Badge variant="outline" className="shrink-0 border-cyan-200 bg-cyan-50 text-[11px] text-cyan-700">
-                            <Accessibility className="mr-1 size-3" aria-hidden /> Large-text emergency page
-                          </Badge>
-                        ) : null}
+              <StaggerItem key={m.id} className="h-full">
+                <Card className="card-lift">
+                  <CardContent className="p-4">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-base font-semibold text-white">
+                        {m.name.charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="truncate text-sm font-semibold text-ink">{m.name}</h3>
+                          {m.ageGroup === 'ELDER' ? (
+                            <Badge variant="outline" className="shrink-0 border-cyan-200 bg-cyan-50 text-[11px] text-cyan-700">
+                              <Accessibility className="mr-1 size-3" aria-hidden /> Large-text emergency page
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 text-xs text-ink-soft">
+                          {m.relation}
+                          {m.age !== null ? ` · ${m.age} yrs` : ''}
+                        </p>
                       </div>
-                      <p className="mt-0.5 text-xs text-ink-soft">
-                        {m.relation}
-                        {m.age !== null ? ` · ${m.age} yrs` : ''}
-                      </p>
                     </div>
-                  </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${AGE_GROUP_TONE[m.ageGroup]}`}
-                    >
-                      {m.ageGroup}
-                    </span>
-                    {m.contactVerified ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                        <BadgeCheck className="size-3" aria-hidden /> Verified
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700">
-                        <CircleAlert className="size-3" aria-hidden /> Pending verification
-                      </span>
-                    )}
-                    {PERMISSION_FIELDS.filter((p) => perms[p.key]).map((p) => (
-                      <Chip key={p.key} tone="neutral">
-                        {p.label}
-                      </Chip>
-                    ))}
-                  </div>
-
-                  {m.phone ? <p className="mt-2 font-mono text-xs text-ink-soft">{m.phone}</p> : null}
-
-                  <div className="mt-3 flex items-center justify-end gap-1 border-t border-line pt-2">
-                    {!m.contactVerified ? (
-                      <Button
-                        variant="outline"
-                        className="h-11 text-xs"
-                        disabled={busyId === m.id}
-                        onClick={() => markVerified(m)}
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${AGE_GROUP_TONE[m.ageGroup]}`}
                       >
-                        Confirm contact
+                        {m.ageGroup}
+                      </span>
+                      {m.contactVerified ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                          <BadgeCheck className="size-3" aria-hidden /> Verified
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700">
+                          <CircleAlert className="size-3" aria-hidden /> Pending verification
+                        </span>
+                      )}
+                      {PERMISSION_FIELDS.filter((p) => perms[p.key]).map((p) => (
+                        <Chip key={p.key} tone="neutral">
+                          {p.label}
+                        </Chip>
+                      ))}
+                    </div>
+
+                    {m.phone ? <p className="mt-2 font-mono text-xs text-ink-soft">{m.phone}</p> : null}
+
+                    <div className="mt-3 flex items-center justify-end gap-1 border-t border-line pt-2">
+                      {!m.contactVerified ? (
+                        <Button
+                          variant="outline"
+                          className="h-11 text-xs"
+                          disabled={busyId === m.id}
+                          onClick={() => markVerified(m)}
+                        >
+                          Confirm contact
+                        </Button>
+                      ) : null}
+                      <Button variant="ghost" className="h-11 gap-2 text-sm" onClick={() => setEditTarget(m)}>
+                        <Pencil className="size-4" aria-hidden /> Edit
                       </Button>
-                    ) : null}
-                    <Button variant="ghost" className="h-11 gap-2 text-sm" onClick={() => setEditTarget(m)}>
-                      <Pencil className="size-4" aria-hidden /> Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-11 w-11 text-red-600"
-                      aria-label={`Remove ${m.name}`}
-                      onClick={() => setRemoveTarget(m)}
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-11 w-11 text-red-600"
+                        aria-label={`Remove ${m.name}`}
+                        onClick={() => setRemoveTarget(m)}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </StaggerItem>
             )
           })}
-        </div>
+        </Stagger>
       )}
 
       <MemberFormDialog

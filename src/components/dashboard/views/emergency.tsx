@@ -38,6 +38,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Chip, ErrorPanel, Field, ListSkeleton, PageHeader, showErr } from '../ui'
 import { QrPreviewDialog } from './preview-dialog'
+import { Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
 import type { DashboardNav } from '../types'
 import {
   Accessibility,
@@ -123,7 +124,7 @@ export default function EmergencyView({ initialAction }: { nav?: DashboardNav; i
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <Stagger className="grid gap-4 md:grid-cols-2">
           {profiles.map((p) => {
             const meta = RELATION_META[p.relation] ?? RELATION_META.ADULT
             const contacts = (() => {
@@ -134,73 +135,77 @@ export default function EmergencyView({ initialAction }: { nav?: DashboardNav; i
               }
             })()
             return (
-              <Card key={p.id} className="card-lift">
-                <CardContent className="p-4">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                      <meta.Icon className="size-5" aria-hidden />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-semibold text-ink">
-                        {p.preferredName || p.personName}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-ink-soft">{meta.label}</p>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {p.relation === 'CHILD' ? (
-                          <Chip tone={p.guardianApproved ? 'good' : 'warn'}>
-                            <ShieldCheck className="size-3" aria-hidden />
-                            {p.guardianApproved ? 'Guardian approved' : 'Guardian approval missing'}
-                          </Chip>
-                        ) : null}
-                        {p.medicalAlertOn ? <Chip tone="danger">Medical alert public</Chip> : null}
-                        <Chip tone="neutral">
-                          <Phone className="size-3" aria-hidden /> {contacts.length} contact{contacts.length === 1 ? '' : 's'}
-                        </Chip>
-                        <Chip tone="brand">{p.language === 'hi' ? 'Hindi page' : 'English page'}</Chip>
+              <StaggerItem key={p.id} className="h-full">
+                <Tilt3D max={5} className="h-full">
+                  <Card className="card-lift">
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                          <meta.Icon className="size-5" aria-hidden />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-sm font-semibold text-ink">
+                            {p.preferredName || p.personName}
+                          </h3>
+                          <p className="mt-0.5 text-xs text-ink-soft">{meta.label}</p>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {p.relation === 'CHILD' ? (
+                              <Chip tone={p.guardianApproved ? 'good' : 'warn'}>
+                                <ShieldCheck className="size-3" aria-hidden />
+                                {p.guardianApproved ? 'Guardian approved' : 'Guardian approval missing'}
+                              </Chip>
+                            ) : null}
+                            {p.medicalAlertOn ? <Chip tone="danger">Medical alert public</Chip> : null}
+                            <Chip tone="neutral">
+                              <Phone className="size-3" aria-hidden /> {contacts.length} contact{contacts.length === 1 ? '' : 's'}
+                            </Chip>
+                            <Chip tone="brand">{p.language === 'hi' ? 'Hindi page' : 'English page'}</Chip>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
 
-                  {p.instructions ? (
-                    <p className="mt-3 line-clamp-2 rounded-lg bg-muted px-3 py-2 text-xs text-ink-soft">{p.instructions}</p>
-                  ) : null}
+                      {p.instructions ? (
+                        <p className="mt-3 line-clamp-2 rounded-lg bg-muted px-3 py-2 text-xs text-ink-soft">{p.instructions}</p>
+                      ) : null}
 
-                  {p.qr ? (
-                    <div className="mt-3 flex items-center gap-2 rounded-lg border border-line px-3 py-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-ink">QR: {p.qr.name}</p>
-                        <p className="font-mono text-[11px] text-ink-soft">{p.qr.ref}</p>
+                      {p.qr ? (
+                        <div className="mt-3 flex items-center gap-2 rounded-lg border border-line px-3 py-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium text-ink">QR: {p.qr.name}</p>
+                            <p className="font-mono text-[11px] text-ink-soft">{p.qr.ref}</p>
+                          </div>
+                          <StatusBadge status={p.qr.status} className="ml-auto scale-90" />
+                        </div>
+                      ) : (
+                        <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-2 text-xs text-ink-soft">
+                          Not linked to a QR yet - link one to make this card scannable.
+                        </p>
+                      )}
+
+                      <div className="mt-3 flex flex-wrap justify-end gap-1 border-t border-line pt-2">
+                        <Button variant="outline" className="h-11 text-xs" onClick={() => openPreview(p)}>
+                          Preview scan page
+                        </Button>
+                        <Button variant="ghost" className="h-11 gap-2 text-sm" onClick={() => setEditTarget(p)}>
+                          <Pencil className="size-4" aria-hidden /> Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-11 w-11 text-red-600"
+                          aria-label={`Delete emergency profile for ${p.personName}`}
+                          onClick={() => setDeleteTarget(p)}
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                        </Button>
                       </div>
-                      <StatusBadge status={p.qr.status} className="ml-auto scale-90" />
-                    </div>
-                  ) : (
-                    <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-2 text-xs text-ink-soft">
-                      Not linked to a QR yet - link one to make this card scannable.
-                    </p>
-                  )}
-
-                  <div className="mt-3 flex flex-wrap justify-end gap-1 border-t border-line pt-2">
-                    <Button variant="outline" className="h-11 text-xs" onClick={() => openPreview(p)}>
-                      Preview scan page
-                    </Button>
-                    <Button variant="ghost" className="h-11 gap-2 text-sm" onClick={() => setEditTarget(p)}>
-                      <Pencil className="size-4" aria-hidden /> Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-11 w-11 text-red-600"
-                      aria-label={`Delete emergency profile for ${p.personName}`}
-                      onClick={() => setDeleteTarget(p)}
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                    </CardContent>
+                  </Card>
+                </Tilt3D>
+              </StaggerItem>
             )
           })}
-        </div>
+        </Stagger>
       )}
 
       <ProfileFormDialog

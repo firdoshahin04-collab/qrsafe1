@@ -26,6 +26,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { BrandMark } from '@/components/shared/brand-mark'
+import { Reveal, Reveal3D, RevealSide } from '@/components/shared/reveal'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import { apiPost, apiSend, storeSessionToken } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
 
@@ -131,57 +133,68 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-[1.1fr_1fr]">
       {/* Brand / security panel */}
       <div className="surface-night relative hidden flex-col justify-between overflow-hidden p-10 lg:flex">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.14]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(18,184,166,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(18,184,166,0.55) 1px, transparent 1px)',
-            backgroundSize: '56px 56px',
-            maskImage: 'radial-gradient(ellipse 70% 60% at 40% 30%, black 30%, transparent 100%)',
-          }}
-        />
-        <div className="relative">
-          <span className="inline-flex items-center gap-2.5">
-            <BrandMark className="h-8 w-8 text-white" />
-            <span className="font-display text-xl font-semibold tracking-tight text-white">
-              QR<span className="text-brand">Safe</span>
+        <Reveal className="pointer-events-none absolute inset-0" delay={0.1} y={0}>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.14]"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(18,184,166,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(18,184,166,0.55) 1px, transparent 1px)',
+              backgroundSize: '56px 56px',
+              maskImage: 'radial-gradient(ellipse 70% 60% at 40% 30%, black 30%, transparent 100%)',
+            }}
+          />
+        </Reveal>
+        <FloatingOrbs count={6} />
+        <RevealSide direction="left" delay={0.05} distance={40}>
+          <div className="relative">
+            <span className="inline-flex items-center gap-2.5">
+              <BrandMark className="h-8 w-8 text-white" />
+              <span className="font-display text-xl font-semibold tracking-tight text-white">
+                QR<span className="text-brand">Safe</span>
+              </span>
             </span>
-          </span>
-          <p className="mt-1.5 text-xs uppercase tracking-[0.28em] text-white/40">Administration</p>
-        </div>
+            <p className="mt-1.5 text-xs uppercase tracking-[0.28em] text-white/40">Administration</p>
+          </div>
+        </RevealSide>
 
-        <div className="relative max-w-md">
-          <h2 className="font-display text-3xl font-semibold leading-snug text-white">
-            The control room for every identity on the platform.
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-white/60">
-            Restricted access. All actions are logged and audited with a tamper-evident hash chain.
+        <Reveal3D delay={0.2} lift={44} amount={10}>
+          <div className="relative max-w-md">
+            <h2 className="font-display text-3xl font-semibold leading-snug text-white">
+              The control room for every identity on the platform.
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-white/60">
+              Restricted access. All actions are logged and audited with a tamper-evident hash chain.
+            </p>
+            <ul className="mt-8 space-y-3 text-sm text-white/70">
+              <li className="flex items-start gap-3">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                Least-privilege roles enforced on every API call.
+              </li>
+              <li className="flex items-start gap-3">
+                <Fingerprint className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                Two-factor verification for privileged accounts.
+              </li>
+              <li className="flex items-start gap-3">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                Customer private data is never exposed here.
+              </li>
+            </ul>
+          </div>
+        </Reveal3D>
+
+        <Reveal delay={0.45} y={10}>
+          <p className="relative text-xs text-white/35">
+            QRSafe internal system. Unauthorised use is prohibited.
           </p>
-          <ul className="mt-8 space-y-3 text-sm text-white/70">
-            <li className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
-              Least-privilege roles enforced on every API call.
-            </li>
-            <li className="flex items-start gap-3">
-              <Fingerprint className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
-              Two-factor verification for privileged accounts.
-            </li>
-            <li className="flex items-start gap-3">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
-              Customer private data is never exposed here.
-            </li>
-          </ul>
-        </div>
-
-        <p className="relative text-xs text-white/35">
-          QRSafe internal system. Unauthorised use is prohibited.
-        </p>
+        </Reveal>
       </div>
 
       {/* Form panel */}
       <div className="flex items-center justify-center bg-background px-4 py-10 sm:px-8">
-        <div className="w-full max-w-sm">
+        <Reveal3D lift={80} amount={20} delay={0.15}>
+          <div className="relative w-full max-w-sm">
+            <FloatingOrbs count={6} />
           <div className="mb-7 flex flex-col items-start gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-xs font-medium text-ink-soft">
               <Lock className="h-3.5 w-3.5 text-brand" aria-hidden />
@@ -299,6 +312,7 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
             No registration. Staff accounts are provisioned by the Super Admin only.
           </p>
         </div>
+        </Reveal3D>
       </div>
 
       {/* Forgot password dialog */}

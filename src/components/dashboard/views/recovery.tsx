@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Chip, CASE_STATUS_LABEL, CASE_STATUS_TONE, ErrorPanel, ListSkeleton, PageHeader, timeAgo } from '../ui'
+import { Reveal3D } from '@/components/shared/reveal'
 import type { DashboardNav } from '../types'
 import { ArrowRight } from 'lucide-react'
 
@@ -79,10 +80,11 @@ export default function RecoveryView({ nav }: { nav: DashboardNav }) {
           description="When a finder reports one of your QR identities, the case appears here and tracks until recovery."
         />
       ) : !error ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{cases.length} case{cases.length === 1 ? '' : 's'}</CardTitle>
-          </CardHeader>
+        <Reveal3D>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{cases.length} case{cases.length === 1 ? '' : 's'}</CardTitle>
+            </CardHeader>
           <CardContent>
             <ul className="divide-y divide-line">
               {cases.map((c) => (
@@ -107,6 +109,7 @@ export default function RecoveryView({ nav }: { nav: DashboardNav }) {
             </ul>
           </CardContent>
         </Card>
+        </Reveal3D>
       ) : null}
     </div>
   )

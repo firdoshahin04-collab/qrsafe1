@@ -45,6 +45,7 @@ import {
 import type { ActiveView, NavSection } from './types'
 import { timeAgo } from './ui'
 import { scrollToId } from '@/components/shared/scroll-to'
+import { PageTransition, ScrollProgress } from '@/components/shared/app-fx'
 
 /** One-tap sections shown as a sticky pill rail under the top bar on mobile
  *  (so the sidebar sheet is never required for the common destinations). */
@@ -181,10 +182,10 @@ function NavList({
                     aria-current={isActive ? 'page' : undefined}
                     title={collapsed ? entry.label : undefined}
                     className={cn(
-                      'group relative flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
+                      'group relative flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-all duration-300 hover:translate-x-1',
                       collapsed && 'justify-center px-0',
                       isActive
-                        ? 'bg-accent text-accent-foreground'
+                        ? 'bg-accent text-accent-foreground shadow-[0_10px_28px_-14px_rgba(20,217,194,0.65)]'
                         : 'text-ink-soft hover:bg-muted hover:text-ink',
                     )}
                   >
@@ -308,11 +309,12 @@ export function DashboardShell({
   )
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen bg-transparent">
+      <ScrollProgress />
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-card transition-[width] duration-200 lg:flex',
+          'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-card/85 backdrop-blur-xl transition-[width] duration-200 lg:flex',
           collapsed ? 'w-[76px]' : 'w-64',
         )}
       >
@@ -549,7 +551,9 @@ export function DashboardShell({
 
         {/* Content */}
         <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
+          <div className="mx-auto w-full max-w-6xl">
+            <PageTransition viewKey={active}>{children}</PageTransition>
+          </div>
         </main>
       </div>
     </div>

@@ -1,0 +1,1023 @@
+     1→'use client'
+     2→
+     3→import { useEffect, useMemo, useState } from 'react'
+     4→import { toast } from 'sonner'
+     5→import { apiPatch, apiPost, useApi, authDownload } from '@/lib/use-api'
+     6→import { getPurpose, permissionRows, baseFieldValue, type PermissionRow } from '@/lib/purposes'
+     7→import { StatusBadge } from '@/components/shared/status-badge'
+     8→import { Button } from '@/components/ui/button'
+     9→import { Input } from '@/components/ui/input'
+    10→import { Textarea } from '@/components/ui/textarea'
+    11→import { Checkbox } from '@/components/ui/checkbox'
+    12→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+    13→import { Switch } from '@/components/ui/switch'
+    14→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    15→import {
+    16→  AlertDialog,
+    17→  AlertDialogAction,
+    18→  AlertDialogCancel,
+    19→  AlertDialogContent,
+    20→  AlertDialogDescription,
+    21→  AlertDialogFooter,
+    22→  AlertDialogHeader,
+    23→  AlertDialogTitle,
+    24→} from '@/components/ui/alert-dialog'
+    25→import {
+    26→  Chip,
+    27→  CONTACT_ACTION_LABEL,
+    28→  ErrorPanel,
+    29→  Field,
+    30→  ListSkeleton,
+    31→  PURPOSE_META,
+    32→  SectionTitle,
+    33→  VIS_FIELD_LABEL,
+    34→  fmtDateTime,
+    35→  safeJsonParse,
+    36→  showErr,
+    37→  timeAgo,
+    38→} from '../ui'
+    39→import { OpenPreviewButton } from './preview-dialog'
+    40→import type { DashboardNav } from '../types'
+    41→import {
+    42→  ArrowLeft,
+    43→  Ban,
+    44→  BadgeCheck,
+    45→  Check,
+    46→  Download,
+    47→  Eye,
+    48→  EyeOff,
+    49→  HeartPulse,
+    50→  History,
+    51→  Info,
+    52→  MapPin,
+    53→  PauseCircle,
+    54→  Phone,
+    55→  PlayCircle,
+    56→  Plus,
+    57→  ScanLine,
+    58→  ShieldCheck,
+    59→  Sparkles,
+    60→  Trash2,
+    61→} from 'lucide-react'
+    62→
+    63→interface QrFull {
+    64→  id: string
+    65→  ref: string
+    66→  purpose: string
+    67→  name: string
+    68→  category: string
+    69→  status: string
+    70→  theme: string
+    71→  accent: string
+    72→  language: string
+    73→  publicName: string | null
+    74→  publicInstructions: string | null
+    75→  description: string | null
+    76→  photo: string | null
+    77→  privateNotes: string | null
+    78→  privateMeta: string | null
+    79→  publicMeta: string | null
+    80→  fieldVisibility: string | null
+    81→  contactActions: string | null
+    82→  medicalAlert: string | null
+    83→  medicalAlertOn: boolean
+    84→  lastScanAt: string | null
+    85→  createdAt: string
+    86→  collectionId: string | null
+    87→}
+    88→
+    89→interface DetailPayload {
+    90→  qr: QrFull
+    91→  history: Array<{ id: string; fromStatus: string | null; toStatus: string; reason: string | null; actor: string; createdAt: string }>
+    92→  versions: Array<{ id: string; version: number; snapshot: string; note: string | null; createdAt: string }>
+    93→  scans: Array<{ id: string; result: string; createdAt: string }>
+    94→  item: { id: string; name: string; state: string } | null
+    95→  emergency: { id: string; personName: string } | null
+    96→}
+    97→
+    98→const SECTION_ICON: Record<string, typeof Info> = {
+    99→  identity: BadgeCheck,
+   100→  details: Info,
+   101→  contact: Phone,
+   102→  situation: MapPin,
+   103→  medical: HeartPulse,
+   104→  extra: Sparkles,
+   105→}
+   106→
+   107→export default function QrDetailView({ qrId, nav }: { qrId: string; nav: DashboardNav }) {
+   108→  const { data, error, loading, refresh } = useApi<DetailPayload>(`/api/qrs/${qrId}`)
+   109→  const [revokeOpen, setRevokeOpen] = useState(false)
+   110→  const [busy, setBusy] = useState(false)
+   111→
+   112→  if (loading) {
+   113→    return (
+   114→      <div className="space-y-4">
+   115→        <Button variant="ghost" className="h-11 gap-2 pl-2" onClick={() => nav.go('qrs')}>
+   116→          <ArrowLeft className="size-4" aria-hidden /> All identities
+   117→        </Button>
+   118→        <ListSkeleton rows={4} />
+   119→      </div>
+   120→    )
+   121→  }
+   122→  if (error || !data) {
+   123→    return (
+   124→      <div className="space-y-4">
+   125→        <Button variant="ghost" className="h-11 gap-2 pl-2" onClick={() => nav.go('qrs')}>
+   126→          <ArrowLeft className="size-4" aria-hidden /> All identities
+   127→        </Button>
+   128→        <ErrorPanel message={error ?? 'Identity not found'} onRetry={refresh} />
+   129→      </div>
+   130→    )
+   131→  }
+   132→
+   133→  const qr = data.qr
+   134→  const meta = PURPOSE_META[qr.purpose]
+   135→
+   136→  const doStatus = async (action: 'activate' | 'pause' | 'revoke') => {
+   137→    setBusy(true)
+   138→    try {
+   139→      await apiPost(`/api/qrs/${qr.id}/status`, { action })
+   140→      toast.success(action === 'activate' ? 'Identity active' : action === 'pause' ? 'Identity paused' : 'Identity revoked')
+   141→      setRevokeOpen(false)
+   142→      refresh()
+   143→    } catch (e) {
+   144→      showErr(e)
+   145→    } finally {
+   146→      setBusy(false)
+   147→    }
+   148→  }
+   149→
+   150→  return (
+   151→    <div className="space-y-5">
+   152→      <Button variant="ghost" className="h-11 gap-2 pl-2" onClick={() => nav.go('qrs')}>
+   153→        <ArrowLeft className="size-4" aria-hidden /> All identities
+   154→      </Button>
+   155→
+   156→      <div className="flex flex-wrap items-center gap-3">
+   157→        <div>
+   158→          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{qr.name}</h1>
+   159→          <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+   160→            <span className="font-mono">{qr.ref}</span>
+   161→            <StatusBadge status={qr.status} />
+   162→            <Chip>{qr.category}</Chip>
+   163→            {meta ? <Chip tone="brand">{meta.label}</Chip> : null}
+   164→            {data.item ? <Chip tone="info">Linked item: {data.item.name}</Chip> : null}
+   165→          </p>
+   166→        </div>
+   167→        <div className="ml-auto flex flex-wrap gap-2">
+   168→          <OpenPreviewButton qrId={qr.id} qrName={qr.name} />
+   169→        </div>
+   170→      </div>
+   171→
+   172→      <Tabs defaultValue="overview">
+   173→        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-xl bg-muted p-1">
+   174→          <TabsTrigger value="overview" className="min-h-11">Overview</TabsTrigger>
+   175→          <TabsTrigger value="identity" className="min-h-11">Identity</TabsTrigger>
+   176→          <TabsTrigger value="public" className="min-h-11">Public profile</TabsTrigger>
+   177→          <TabsTrigger value="privacy" className="min-h-11">Privacy</TabsTrigger>
+   178→          <TabsTrigger value="security" className="min-h-11">Security</TabsTrigger>
+   179→          <TabsTrigger value="scans" className="min-h-11">Scans</TabsTrigger>
+   180→          <TabsTrigger value="history" className="min-h-11">History</TabsTrigger>
+   181→          <TabsTrigger value="download" className="min-h-11">Download</TabsTrigger>
+   182→        </TabsList>
+   183→
+   184→        {/* OVERVIEW */}
+   185→        <TabsContent value="overview" className="mt-4 space-y-4">
+   186→          <div className="grid gap-4 md:grid-cols-2">
+   187→            <Card>
+   188→              <CardHeader>
+   189→                <CardTitle className="text-base">At a glance</CardTitle>
+   190→              </CardHeader>
+   191→              <CardContent className="space-y-2 text-sm">
+   192→                <p className="flex justify-between"><span className="text-ink-soft">Status</span> <StatusBadge status={qr.status} /></p>
+   193→                <p className="flex justify-between"><span className="text-ink-soft">Created</span> <span>{fmtDateTime(qr.createdAt)}</span></p>
+   194→                <p className="flex justify-between"><span className="text-ink-soft">Last scanned</span> <span>{timeAgo(qr.lastScanAt)}</span></p>
+   195→                <p className="flex justify-between"><span className="text-ink-soft">Language</span> <span>{qr.language === 'hi' ? 'Hindi' : 'English'}</span></p>
+   196→                {qr.description ? (
+   197→                  <p className="border-t border-line pt-2 text-ink-soft">{qr.description}</p>
+   198→                ) : null}
+   199→              </CardContent>
+   200→            </Card>
+   201→            <Card>
+   202→              <CardHeader>
+   203→                <CardTitle className="text-base">Recent scans</CardTitle>
+   204→              </CardHeader>
+   205→              <CardContent>
+   206→                {data.scans.length === 0 ? (
+   207→                  <p className="flex items-center gap-2 text-sm text-ink-soft">
+   208→                    <ScanLine className="size-4" aria-hidden /> No scans recorded yet.
+   209→                  </p>
+   210→                ) : (
+   211→                  <ol className="space-y-2">
+   212→                    {data.scans.slice(0, 5).map((s) => (
+   213→                      <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
+   214→                        <Chip tone={s.result === 'APPROVED' ? 'good' : s.result === 'REVOKED' ? 'danger' : 'warn'}>
+   215→                          {s.result}
+   216→                        </Chip>
+   217→                        <span className="text-xs text-ink-soft">{fmtDateTime(s.createdAt)}</span>
+   218→                      </li>
+   219→                    ))}
+   220→                  </ol>
+   221→                )}
+   222→              </CardContent>
+   223→            </Card>
+   224→          </div>
+   225→        </TabsContent>
+   226→
+   227→        {/* IDENTITY */}
+   228→        <TabsContent value="identity" className="mt-4">
+   229→          <IdentityTab qr={qr} onSaved={refresh} />
+   230→        </TabsContent>
+   231→
+   232→        {/* PUBLIC PROFILE */}
+   233→        <TabsContent value="public" className="mt-4">
+   234→          <PublicProfileTab qr={qr} onSaved={refresh} />
+   235→        </TabsContent>
+   236→
+   237→        {/* PRIVACY */}
+   238→        <TabsContent value="privacy" className="mt-4">
+   239→          <PrivacyTab qr={qr} onSaved={refresh} />
+   240→        </TabsContent>
+   241→
+   242→        {/* SECURITY */}
+   243→        <TabsContent value="security" className="mt-4 space-y-4">
+   244→          <Card>
+   245→            <CardHeader>
+   246→              <CardTitle className="text-base">Lifecycle controls</CardTitle>
+   247→            </CardHeader>
+   248→            <CardContent className="flex flex-wrap gap-2">
+   249→              <Button
+   250→                className="h-11"
+   251→                disabled={busy || qr.status === 'ACTIVE' || qr.status === 'REVOKED'}
+   252→                onClick={() => doStatus('activate')}
+   253→              >
+   254→                <PlayCircle className="size-4" aria-hidden /> Activate
+   255→              </Button>
+   256→              <Button
+   257→                variant="outline"
+   258→                className="h-11"
+   259→                disabled={busy || qr.status !== 'ACTIVE'}
+   260→                onClick={() => doStatus('pause')}
+   261→              >
+   262→                <PauseCircle className="size-4" aria-hidden /> Pause
+   263→              </Button>
+   264→              <Button
+   265→                variant="destructive"
+   266→                className="h-11"
+   267→                disabled={busy || qr.status === 'REVOKED'}
+   268→                onClick={() => setRevokeOpen(true)}
+   269→              >
+   270→                <Ban className="size-4" aria-hidden /> Revoke permanently
+   271→              </Button>
+   272→            </CardContent>
+   273→          </Card>
+   274→          <Card>
+   275→            <CardHeader>
+   276→              <CardTitle className="text-base">Status history</CardTitle>
+   277→            </CardHeader>
+   278→            <CardContent>
+   279→              {data.history.length === 0 ? (
+   280→                <p className="text-sm text-ink-soft">No status changes recorded.</p>
+   281→              ) : (
+   282→                <ol className="space-y-3 border-l border-line pl-4">
+   283→                  {data.history.map((h) => (
+   284→                    <li key={h.id} className="relative text-sm">
+   285→                      <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-brand bg-background" />
+   286→                      <p className="font-medium text-ink">
+   287→                        {h.fromStatus ? `${h.fromStatus} -> ${h.toStatus}` : h.toStatus}
+   288→                      </p>
+   289→                      <p className="text-xs text-ink-soft">
+   290→                        {h.reason ?? 'No reason given'} · by {h.actor} · {fmtDateTime(h.createdAt)}
+   291→                      </p>
+   292→                    </li>
+   293→                  ))}
+   294→                </ol>
+   295→              )}
+   296→            </CardContent>
+   297→          </Card>
+   298→        </TabsContent>
+   299→
+   300→        {/* SCANS */}
+   301→        <TabsContent value="scans" className="mt-4">
+   302→          <Card>
+   303→            <CardHeader>
+   304→              <CardTitle className="text-base">Scan log</CardTitle>
+   305→            </CardHeader>
+   306→            <CardContent>
+   307→              {data.scans.length === 0 ? (
+   308→                <p className="text-sm text-ink-soft">Nobody has scanned this identity yet.</p>
+   309→              ) : (
+   310→                <ol className="space-y-3 border-l border-line pl-4">
+   311→                  {data.scans.map((s) => (
+   312→                    <li key={s.id} className="relative flex flex-wrap items-center gap-2 text-sm">
+   313→                      <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-brand bg-background" />
+   314→                      <Chip tone={s.result === 'APPROVED' ? 'good' : s.result === 'REVOKED' ? 'danger' : 'warn'}>
+   315→                        {s.result}
+   316→                      </Chip>
+   317→                      <span className="text-xs text-ink-soft">{fmtDateTime(s.createdAt)}</span>
+   318→                    </li>
+   319→                  ))}
+   320→                </ol>
+   321→              )}
+   322→            </CardContent>
+   323→          </Card>
+   324→        </TabsContent>
+   325→
+   326→        {/* HISTORY / VERSIONS */}
+   327→        <TabsContent value="history" className="mt-4">
+   328→          <VersionsTab qrId={qr.id} versions={data.versions} onRestored={refresh} />
+   329→        </TabsContent>
+   330→
+   331→        {/* DOWNLOAD */}
+   332→        <TabsContent value="download" className="mt-4">
+   333→          <Card>
+   334→            <CardHeader>
+   335→              <CardTitle className="text-base">Download your code</CardTitle>
+   336→            </CardHeader>
+   337→            <CardContent className="space-y-3">
+   338→              <p className="text-sm text-ink-soft">
+   339→                Print it, stick it on the item, or embed it anywhere. The code never changes - only what it reveals does.
+   340→              </p>
+   341→              <div className="flex flex-wrap gap-2">
+   342→                <Button
+   343→                  className="h-11"
+   344→                  onClick={() =>
+   345→                    void authDownload(`/api/qrs/${qr.id}/download?format=png`, `qrsafe-${qr.ref}.png`)
+   346→                      .then(() => toast.success('PNG downloaded'))
+   347→                      .catch(showErr)
+   348→                  }
+   349→                >
+   350→                  <Download className="size-4" aria-hidden /> PNG (print quality)
+   351→                </Button>
+   352→                <Button
+   353→                  variant="outline"
+   354→                  className="h-11"
+   355→                  onClick={() =>
+   356→                    void authDownload(`/api/qrs/${qr.id}/download?format=svg`, `qrsafe-${qr.ref}.svg`)
+   357→                      .then(() => toast.success('SVG downloaded'))
+   358→                      .catch(showErr)
+   359→                  }
+   360→                >
+   361→                  <Download className="size-4" aria-hidden /> SVG (vector)
+   362→                </Button>
+   363→              </div>
+   364→            </CardContent>
+   365→          </Card>
+   366→        </TabsContent>
+   367→      </Tabs>
+   368→
+   369→      {/* Revoke confirmation */}
+   370→      <AlertDialog open={revokeOpen} onOpenChange={setRevokeOpen}>
+   371→        <AlertDialogContent className="rounded-2xl">
+   372→          <AlertDialogHeader>
+   373→            <AlertDialogTitle>Revoke "{qr.name}"?</AlertDialogTitle>
+   374→            <AlertDialogDescription asChild>
+   375→              <div className="space-y-2 text-sm">
+   376→                <p>
+   377→                  Revoking <strong>permanently disables this QR</strong>. Old codes never work again and the
+   378→                  public page will only show a revoked notice.
+   379→                </p>
+   380→                <p>This cannot be undone.</p>
+   381→              </div>
+   382→            </AlertDialogDescription>
+   383→          </AlertDialogHeader>
+   384→          <AlertDialogFooter>
+   385→            <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
+   386→            <AlertDialogAction
+   387→              className="h-11 bg-red-600 text-white hover:bg-red-700"
+   388→              onClick={(e) => {
+   389→                e.preventDefault()
+   390→                doStatus('revoke')
+   391→              }}
+   392→            >
+   393→              Revoke permanently
+   394→            </AlertDialogAction>
+   395→          </AlertDialogFooter>
+   396→        </AlertDialogContent>
+   397→      </AlertDialog>
+   398→    </div>
+   399→  )
+   400→}
+   401→
+   402→/* ------------------------------------------------------------------ */
+   403→/* Identity tab                                                        */
+   404→/* ------------------------------------------------------------------ */
+   405→
+   406→function IdentityTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
+   407→  const [name, setName] = useState(qr.name)
+   408→  const [category, setCategory] = useState(qr.category)
+   409→  const [description, setDescription] = useState(qr.description ?? '')
+   410→  const [privateNotes, setPrivateNotes] = useState(qr.privateNotes ?? '')
+   411→  const [metaRows, setMetaRows] = useState<Array<{ key: string; value: string }>>(() => {
+   412→    const m = safeJsonParse<Record<string, string>>(qr.privateMeta, {})
+   413→    return Object.entries(m).map(([key, value]) => ({ key, value: String(value) }))
+   414→  })
+   415→  const [busy, setBusy] = useState(false)
+   416→
+   417→  const save = async () => {
+   418→    const meta: Record<string, string> = {}
+   419→    for (const row of metaRows) {
+   420→      if (row.key.trim()) meta[row.key.trim()] = row.value
+   421→    }
+   422→    setBusy(true)
+   423→    try {
+   424→      await apiPatch(`/api/qrs/${qr.id}`, {
+   425→        name: name.trim(),
+   426→        category: category.trim(),
+   427→        description: description.trim(),
+   428→        privateNotes: privateNotes.trim(),
+   429→        privateMeta: JSON.stringify(meta),
+   430→        note: 'Identity details edited',
+   431→      })
+   432→      toast.success('Identity updated')
+   433→      onSaved()
+   434→    } catch (e) {
+   435→      showErr(e)
+   436→    } finally {
+   437→      setBusy(false)
+   438→    }
+   439→  }
+   440→
+   441→  return (
+   442→    <Card>
+   443→      <CardHeader>
+   444→        <CardTitle className="text-base">Private identity details</CardTitle>
+   445→      </CardHeader>
+   446→      <CardContent className="space-y-4">
+   447→        <div className="grid gap-4 sm:grid-cols-2">
+   448→          <Field label="Name">
+   449→            <Input value={name} onChange={(e) => setName(e.target.value)} className="h-11" maxLength={80} />
+   450→          </Field>
+   451→          <Field label="Category">
+   452→            <Input value={category} onChange={(e) => setCategory(e.target.value)} className="h-11" maxLength={40} />
+   453→          </Field>
+   454→        </div>
+   455→        <Field label="Description" hint="Private context for you and support staff.">
+   456→          <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={500} />
+   457→        </Field>
+   458→        <Field label="Private notes">
+   459→          <Textarea value={privateNotes} onChange={(e) => setPrivateNotes(e.target.value)} rows={3} maxLength={1000} />
+   460→        </Field>
+   461→
+   462→        <div>
+   463→          <SectionTitle>Custom metadata (private)</SectionTitle>
+   464→          <div className="space-y-2">
+   465→            {metaRows.map((row, i) => (
+   466→              <div key={i} className="flex gap-2">
+   467→                <Input
+   468→                  value={row.key}
+   469→                  onChange={(e) => setMetaRows((rows) => rows.map((r, j) => (j === i ? { ...r, key: e.target.value } : r)))}
+   470→                  placeholder="Key (e.g. IMEI)"
+   471→                  className="h-11 w-1/3"
+   472→                  maxLength={40}
+   473→                  aria-label={`Metadata key ${i + 1}`}
+   474→                />
+   475→                <Input
+   476→                  value={row.value}
+   477→                  onChange={(e) => setMetaRows((rows) => rows.map((r, j) => (j === i ? { ...r, value: e.target.value } : r)))}
+   478→                  placeholder="Value"
+   479→                  className="h-11 flex-1"
+   480→                  maxLength={200}
+   481→                  aria-label={`Metadata value ${i + 1}`}
+   482→                />
+   483→                <Button
+   484→                  variant="ghost"
+   485→                  size="icon"
+   486→                  className="h-11 w-11 shrink-0 text-red-600"
+   487→                  aria-label={`Remove metadata row ${i + 1}`}
+   488→                  onClick={() => setMetaRows((rows) => rows.filter((_, j) => j !== i))}
+   489→                >
+   490→                  <Trash2 className="size-4" aria-hidden />
+   491→                </Button>
+   492→              </div>
+   493→            ))}
+   494→            <Button
+   495→              variant="outline"
+   496→              className="h-11"
+   497→              onClick={() => setMetaRows((rows) => [...rows, { key: '', value: '' }])}
+   498→            >
+   499→              <Plus className="size-4" aria-hidden /> Add key-value pair
+   500→            </Button>
+   501→          </div>
+   502→        </div>
+   503→
+   504→        <div className="flex justify-end">
+   505→          <Button className="h-11" onClick={save} disabled={busy}>
+   506→            {busy ? 'Saving...' : 'Save changes'}
+   507→          </Button>
+   508→        </div>
+   509→      </CardContent>
+   510→    </Card>
+   511→  )
+   512→}
+   513→
+   514→/* ------------------------------------------------------------------ */
+   515→/* Public profile tab                                                  */
+   516→/* ------------------------------------------------------------------ */
+   517→
+   518→function PublicProfileTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
+   519→  const [publicName, setPublicName] = useState(qr.publicName ?? '')
+   520→  const [publicInstructions, setPublicInstructions] = useState(qr.publicInstructions ?? '')
+   521→  const purpose = getPurpose(qr.purpose)
+   522→  const [metaValues, setMetaValues] = useState<Record<string, string>>(() =>
+   523→    safeJsonParse<Record<string, string>>(qr.publicMeta, {}),
+   524→  )
+   525→  const [busy, setBusy] = useState(false)
+   526→
+   527→  const save = async () => {
+   528→    setBusy(true)
+   529→    try {
+   530→      await apiPatch(`/api/qrs/${qr.id}`, {
+   531→        publicName: publicName.trim(),
+   532→        publicInstructions: publicInstructions.trim(),
+   533→        publicMeta: JSON.stringify(metaValues),
+   534→        note: 'Public profile edited',
+   535→      })
+   536→      toast.success('Public profile saved')
+   537→      onSaved()
+   538→    } catch (e) {
+   539→      showErr(e)
+   540→    } finally {
+   541→      setBusy(false)
+   542→    }
+   543→  }
+   544→
+   545→  return (
+   546→    <Card>
+   547→      <CardHeader>
+   548→        <CardTitle className="text-base">What the scanner sees first</CardTitle>
+   549→      </CardHeader>
+   550→      <CardContent className="space-y-4">
+   551→        <Field label="Public display name" hint="Leave empty to show nothing - the category chip still appears.">
+   552→          <Input value={publicName} onChange={(e) => setPublicName(e.target.value)} className="h-11" maxLength={60} />
+   553→        </Field>
+   554→        <Field label="Public instructions">
+   555→          <Textarea
+   556→            value={publicInstructions}
+   557→            onChange={(e) => setPublicInstructions(e.target.value)}
+   558→            rows={3}
+   559→            maxLength={300}
+   560→            placeholder="e.g. Please tap 'I found this' - the owner gets notified instantly."
+   561→          />
+   562→        </Field>
+   563→
+   564→        {purpose ? (
+   565→          <div className="space-y-3">
+   566→            <SectionTitle>Detail fields ({purpose.label})</SectionTitle>
+   567→            <p className="text-xs text-ink-soft">
+   568→              These values appear on the scan page in neat sections. Visibility of every field is controlled in the
+   569→              Privacy tab.
+   570→            </p>
+   571→            <div className="grid gap-3 sm:grid-cols-2">
+   572→              {purpose.fields.map((f) => (
+   573→                <Field key={f.key} label={f.label} hint={f.hint}>
+   574→                  {f.kind === 'textarea' ? (
+   575→                    <Textarea
+   576→                      value={metaValues[f.key] ?? ''}
+   577→                      onChange={(e) => setMetaValues((m) => ({ ...m, [f.key]: e.target.value }))}
+   578→                      rows={2}
+   579→                      maxLength={f.maxLength ?? 400}
+   580→                      placeholder={f.placeholder}
+   581→                    />
+   582→                  ) : (
+   583→                    <Input
+   584→                      value={metaValues[f.key] ?? ''}
+   585→                      onChange={(e) => setMetaValues((m) => ({ ...m, [f.key]: e.target.value }))}
+   586→                      className="h-11"
+   587→                      maxLength={f.maxLength ?? 120}
+   588→                      placeholder={f.placeholder}
+   589→                      inputMode={f.kind === 'tel' ? 'tel' : undefined}
+   590→                    />
+   591→                  )}
+   592→                </Field>
+   593→              ))}
+   594→            </div>
+   595→          </div>
+   596→        ) : null}
+   597→
+   598→        <div className="flex justify-end">
+   599→          <Button className="h-11" onClick={save} disabled={busy}>
+   600→            {busy ? 'Saving...' : 'Save public profile'}
+   601→          </Button>
+   602→        </div>
+   603→      </CardContent>
+   604→    </Card>
+   605→  )
+   606→}
+   607→
+   608→/* ------------------------------------------------------------------ */
+   609→/* Privacy tab                                                         */
+   610→/* ------------------------------------------------------------------ */
+   611→
+   612→function PrivacyTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
+   613→  const purpose = getPurpose(qr.purpose)
+   614→  const rows: PermissionRow[] = useMemo(() => (purpose ? permissionRows(purpose) : []), [purpose])
+   615→
+   616→  const metaValues = useMemo(() => safeJsonParse<Record<string, string>>(qr.publicMeta, {}), [qr.publicMeta])
+   617→
+   618→  const valueFor = (row: PermissionRow): string | null => {
+   619→    if (row.isBase) {
+   620→      const v = baseFieldValue(
+   621→        {
+   622→          publicName: qr.publicName,
+   623→          description: qr.description,
+   624→          publicInstructions: qr.publicInstructions,
+   625→          photo: qr.photo ?? null,
+   626→          medicalAlert: qr.medicalAlert,
+   627→          category: qr.category,
+   628→        },
+   629→        row.key,
+   630→      )
+   631→      if (row.key === 'photo') return v ? '(photo added)' : null
+   632→      return v && v.trim() ? v : null
+   633→    }
+   634→    const v = metaValues[row.key]
+   635→    return v && v.trim() ? v : null
+   636→  }
+   637→
+   638→  const initialVis = useMemo(() => {
+   639→    const vis = safeJsonParse<Record<string, boolean>>(qr.fieldVisibility, {})
+   640→    return { language: true, category: true, ...vis }
+   641→  }, [qr.fieldVisibility])
+   642→
+   643→  const [vis, setVis] = useState<Record<string, boolean>>(initialVis)
+   644→  const [actions, setActions] = useState<Record<string, boolean>>(() => ({
+   645→    secureMessage: true,
+   646→    foundReport: true,
+   647→    revealPhone: false,
+   648→    showContacts: true,
+   649→    ...safeJsonParse<Record<string, boolean>>(qr.contactActions, {}),
+   650→  }))
+   651→  const [medicalAlert, setMedicalAlert] = useState(qr.medicalAlert ?? '')
+   652→  const [medicalAlertOn, setMedicalAlertOn] = useState(qr.medicalAlertOn)
+   653→  const [consent, setConsent] = useState(qr.medicalAlertOn)
+   654→  const [busy, setBusy] = useState(false)
+   655→
+   656→  useEffect(() => {
+   657→    setVis(initialVis)
+   658→  }, [initialVis])
+   659→
+   660→  const visibleCount = rows.filter((r) => vis[r.key] === true && valueFor(r)).length
+   661→  const filledCount = rows.filter((r) => valueFor(r)).length
+   662→
+   663→  const applyPreset = (preset: 'minimal' | 'balanced' | 'open' | 'emergency') => {
+   664→    if (!purpose) return
+   665→    const next: Record<string, boolean> = {}
+   666→    for (const r of rows) {
+   667→      const filled = !!valueFor(r)
+   668→      if (r.isBase) {
+   669→        next[r.key] =
+   670→          preset === 'minimal' ? r.key === 'publicName' || r.key === 'category'
+   671→          : preset === 'open' ? filled
+   672→          : preset === 'emergency' ? ['publicName', 'category', 'instructions', 'medicalAlert'].includes(r.key) && filled
+   673→          : ['publicName', 'category', 'instructions'].includes(r.key) && filled
+   674→      } else {
+   675→        if (preset === 'minimal') next[r.key] = false
+   676→        else if (preset === 'open') next[r.key] = filled
+   677→        else if (preset === 'emergency') next[r.key] = filled && !r.sensitive
+   678→        else next[r.key] = filled && !r.sensitive && ['identity', 'contact', 'situation'].includes(r.section)
+   679→      }
+   680→    }
+   681→    if (preset === 'minimal' || preset === 'balanced') next.category = true
+   682→    setVis(next)
+   683→    if (preset === 'emergency') setActions((a) => ({ ...a, showContacts: true }))
+   684→  }
+   685→
+   686→  const setSection = (sectionKey: string, on: boolean) => {
+   687→    const keys = rows.filter((r) => r.section === sectionKey && valueFor(r)).map((r) => r.key)
+   688→    setVis((v) => {
+   689→      const next = { ...v }
+   690→      for (const k of keys) next[k] = on
+   691→      return next
+   692→    })
+   693→  }
+   694→
+   695→  const save = async () => {
+   696→    if (medicalAlertOn && !consent) {
+   697→      toast.error('Please tick the explicit consent box to publish a medical alert')
+   698→      return
+   699→    }
+   700→    setBusy(true)
+   701→    try {
+   702→      await apiPatch(`/api/qrs/${qr.id}`, {
+   703→        fieldVisibility: JSON.stringify(vis),
+   704→        contactActions: JSON.stringify(actions),
+   705→        medicalAlert: medicalAlert.trim(),
+   706→        medicalAlertOn,
+   707→        note: 'Scanner permissions updated',
+   708→      })
+   709→      toast.success('Scanner permissions saved')
+   710→      onSaved()
+   711→    } catch (e) {
+   712→      showErr(e)
+   713→    } finally {
+   714→      setBusy(false)
+   715→    }
+   716→  }
+   717→
+   718→  const PRESET_CARDS: Array<{ id: 'minimal' | 'balanced' | 'open' | 'emergency'; label: string; desc: string }> = [
+   719→    { id: 'minimal', label: 'Maximum privacy', desc: 'Only the headline + category. Everything else hidden.' },
+   720→    { id: 'balanced', label: 'Balanced', desc: 'Identity, contact and situation fields you filled. Sensitive facts stay hidden.' },
+   721→    { id: 'open', label: 'Fully open', desc: 'Everything you filled is visible. Great for visiting cards and pet tags.' },
+   722→    { id: 'emergency', label: 'Emergency essentials', desc: 'Identity, contacts, instructions and approved medical alert.' },
+   723→  ]
+   724→
+   725→  const ACTION_ROWS: Array<{ key: string; label: string; desc?: string; risk?: boolean }> = [
+   726→    { key: 'secureMessage', label: 'Secure messaging', desc: 'Finders can message you inside QRSafe - your number stays private.' },
+   727→    { key: 'foundReport', label: 'Found reports', desc: 'Finders can file a structured found report with photo and location.' },
+   728→    { key: 'showContacts', label: 'Show emergency contact list', desc: 'Displays the tap-to-call contact cards on the scan page.' },
+   729→    { key: 'revealPhone', label: 'Reveal phone numbers fully', desc: 'Otherwise numbers stay partially masked (xxxxxx123).', risk: true },
+   730→  ]
+   731→
+   732→  const sectionKeys = purpose ? purpose.sections.map((s) => s.key) : []
+   733→
+   734→  return (
+   735→    <div className="space-y-4">
+   736→      {/* Summary strip */}
+   737→      <Card className="border-accent/40 bg-accent/5">
+   738→        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+   739→          <div className="flex items-center gap-3">
+   740→            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+   741→              <ShieldCheck className="size-5" aria-hidden />
+   742→            </span>
+   743→            <div>
+   744→              <p className="text-sm font-semibold text-ink">
+   745→                {visibleCount} of {filledCount} filled fields visible to scanners
+   746→              </p>
+   747→              <p className="text-xs text-ink-soft">
+   748→                Full control, exactly like card controls in your banking app - flip any switch below.
+   749→              </p>
+   750→            </div>
+   751→          </div>
+   752→          <div className="flex flex-wrap gap-2">
+   753→            {PRESET_CARDS.map((p) => (
+   754→              <Button key={p.id} variant="outline" size="sm" className="h-9" onClick={() => applyPreset(p.id)}>
+   755→                {p.label}
+   756→                <span className="sr-only">, {p.desc}</span>
+   757→              </Button>
+   758→            ))}
+   759→          </div>
+   760→        </CardContent>
+   761→      </Card>
+   762→
+   763→      {/* Field groups */}
+   764→      {sectionKeys.map((sectionKey) => {
+   765→        const sec = purpose?.sections.find((s) => s.key === sectionKey)
+   766→        if (!sec) return null
+   767→        const secRows = rows.filter((r) => r.section === sectionKey)
+   768→        const filledRows = secRows.filter((r) => valueFor(r))
+   769→        if (filledRows.length === 0) return null
+   770→        const onCount = filledRows.filter((r) => vis[r.key] === true).length
+   771→        const SecIcon = SECTION_ICON[sectionKey] ?? Info
+   772→        return (
+   773→          <Card key={sectionKey}>
+   774→            <CardHeader className="pb-3">
+   775→              <div className="flex items-center justify-between gap-3">
+   776→                <div className="flex items-center gap-2.5">
+   777→                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/10 text-accent">
+   778→                    <SecIcon className="size-4" aria-hidden />
+   779→                  </span>
+   780→                  <div>
+   781→                    <CardTitle className="text-sm">{sec.label}</CardTitle>
+   782→                    <p className="text-xs text-ink-soft">
+   783→                      {onCount} of {filledRows.length} visible{sec.description ? ` - ${sec.description}` : ''}
+   784→                    </p>
+   785→                  </div>
+   786→                </div>
+   787→                <div className="flex items-center gap-2">
+   788→                  <Button variant="ghost" size="sm" className="h-9" onClick={() => setSection(sectionKey, true)} aria-label={`Show all ${sec.label} fields`}>
+   789→                    <Eye className="size-3.5" aria-hidden /> All
+   790→                  </Button>
+   791→                  <Button variant="ghost" size="sm" className="h-9" onClick={() => setSection(sectionKey, false)} aria-label={`Hide all ${sec.label} fields`}>
+   792→                    <EyeOff className="size-3.5" aria-hidden /> None
+   793→                  </Button>
+   794→                </div>
+   795→              </div>
+   796→            </CardHeader>
+   797→            <CardContent className="space-y-0.5">
+   798→              {filledRows.map((row) => {
+   799→                const value = valueFor(row)
+   800→                const shown = vis[row.key] === true
+   801→                return (
+   802→                  <div
+   803→                    key={row.key}
+   804→                    className={
+   805→                      'flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 ' + (shown ? 'bg-accent/5' : '')
+   806→                    }
+   807→                  >
+   808→                    <div className="min-w-0">
+   809→                      <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink">
+   810→                        {row.label}
+   811→                        {row.sensitive ? (
+   812→                          <span className="rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-red-600">
+   813→                            sensitive
+   814→                          </span>
+   815→                        ) : null}
+   816→                        {!value ? (
+   817→                          <span className="rounded-full border border-line bg-secondary px-1.5 py-0.5 text-[10px] text-ink-soft">
+   818→                            not filled
+   819→                          </span>
+   820→                        ) : null}
+   821→                      </p>
+   822→                      {value ? (
+   823→                        <p className={'mt-0.5 truncate text-xs ' + (shown ? 'text-ink-soft' : 'text-ink-soft/60')}>
+   824→                          {value.length > 90 ? value.slice(0, 90) + '...' : value}
+   825→                        </p>
+   826→                      ) : (
+   827→                        <p className="mt-0.5 text-xs text-ink-soft/60">
+   828→                          Fill this in the Public profile tab, then switch it on here.
+   829→                        </p>
+   830→                      )}
+   831→                    </div>
+   832→                    <Switch
+   833→                      checked={shown}
+   834→                      onCheckedChange={(v) => setVis((s) => ({ ...s, [row.key]: v }))}
+   835→                      aria-label={`${shown ? 'Hide' : 'Show'} ${row.label}`}
+   836→                    />
+   837→                  </div>
+   838→                )
+   839→              })}
+   840→            </CardContent>
+   841→          </Card>
+   842→        )
+   843→      })}
+   844→
+   845→      {/* Contact / finder actions */}
+   846→      <Card>
+   847→        <CardHeader className="pb-3">
+   848→          <CardTitle className="text-sm">Finder actions</CardTitle>
+   849→          <p className="text-xs text-ink-soft">What the person who scans is allowed to do.</p>
+   850→        </CardHeader>
+   851→        <CardContent className="space-y-0.5">
+   852→          {ACTION_ROWS.filter((a) => (qr.purpose === 'EMERGENCY' ? a.key !== 'foundReport' : a.key !== 'showContacts')).map((a) => (
+   853→            <div key={a.key} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5">
+   854→              <div className="min-w-0">
+   855→                <p className="text-sm font-medium text-ink">{a.label}</p>
+   856→                {a.desc ? (
+   857→                  <p className={'mt-0.5 text-xs ' + (a.risk ? 'text-amber-700' : 'text-ink-soft')}>{a.desc}</p>
+   858→                ) : null}
+   859→              </div>
+   860→              <Switch
+   861→                checked={actions[a.key] !== false}
+   862→                onCheckedChange={(v) => setActions((s) => ({ ...s, [a.key]: v }))}
+   863→                aria-label={`Toggle ${a.label}`}
+   864→              />
+   865→            </div>
+   866→          ))}
+   867→        </CardContent>
+   868→      </Card>
+   869→
+   870→      {/* Medical alert (emergency purpose only) */}
+   871→      {qr.purpose === 'EMERGENCY' ? (
+   872→        <Card>
+   873→          <CardHeader className="pb-3">
+   874→            <CardTitle className="text-sm">Medical alert banner</CardTitle>
+   875→          </CardHeader>
+   876→          <CardContent className="space-y-4">
+   877→            <Field label="Medical alert text" hint="e.g. Type 1 diabetic - insulin in front pocket.">
+   878→              <Input
+   879→                value={medicalAlert}
+   880→                onChange={(e) => setMedicalAlert(e.target.value)}
+   881→                className="h-11"
+   882→                maxLength={200}
+   883→              />
+   884→            </Field>
+   885→            <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+   886→              <p className="text-sm font-semibold text-red-700">
+   887→                This will be shown publicly during emergency scans.
+   888→              </p>
+   889→              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+   890→                <Switch
+   891→                  checked={medicalAlertOn}
+   892→                  onCheckedChange={(v) => {
+   893→                    if (v && !consent) {
+   894→                      toast.error('Tick the consent checkbox first')
+   895→                      return
+   896→                    }
+   897→                    setMedicalAlertOn(v)
+   898→                    if (!v) setConsent(false)
+   899→                  }}
+   900→                  aria-label="Publish medical alert"
+   901→                />
+   902→                Publish medical alert publicly
+   903→              </label>
+   904→              <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-2 text-sm text-ink">
+   905→                <Checkbox
+   906→                  checked={consent}
+   907→                  onCheckedChange={(v) => {
+   908→                    setConsent(v === true)
+   909→                    if (v !== true) setMedicalAlertOn(false)
+   910→                  }}
+   911→                  className="mt-1"
+   912→                  aria-label="Explicit consent to publish medical alert"
+   913→                />
+   914→                <span>
+   915→                  I explicitly consent to publishing this medical information to anyone who scans this code.
+   916→                </span>
+   917→              </label>
+   918→            </div>
+   919→          </CardContent>
+   920→        </Card>
+   921→      ) : null}
+   922→
+   923→      <div className="flex items-center justify-between gap-3">
+   924→        <p className="text-xs text-ink-soft">Changes apply instantly to every future scan - printed QRs never change.</p>
+   925→        <Button className="h-11" onClick={save} disabled={busy}>
+   926→          <Check className="size-4" aria-hidden /> {busy ? 'Saving...' : 'Save permissions'}
+   927→        </Button>
+   928→      </div>
+   929→    </div>
+   930→  )
+   931→}
+   932→
+   933→/* ------------------------------------------------------------------ */
+   934→/* Versions / restore                                                  */
+   935→/* ------------------------------------------------------------------ */
+   936→
+   937→function VersionsTab({
+   938→  qrId,
+   939→  versions,
+   940→  onRestored,
+   941→}: {
+   942→  qrId: string
+   943→  versions: DetailPayload['versions']
+   944→  onRestored: () => void
+   945→}) {
+   946→  const [busyId, setBusyId] = useState<string | null>(null)
+   947→
+   948→  if (versions.length === 0) {
+   949→    return (
+   950→      <Card>
+   951→        <CardHeader>
+   952→          <CardTitle className="flex items-center gap-2 text-base">
+   953→            <History className="size-4" aria-hidden /> Profile versions
+   954→          </CardTitle>
+   955→        </CardHeader>
+   956→        <CardContent>
+   957→          <p className="text-sm text-ink-soft">No edits recorded yet. Every profile change creates a restorable version.</p>
+   958→        </CardContent>
+   959→      </Card>
+   960→    )
+   961→  }
+   962→
+   963→  return (
+   964→    <Card>
+   965→      <CardHeader>
+   966→        <CardTitle className="flex items-center gap-2 text-base">
+   967→          <History className="size-4" aria-hidden /> Profile versions
+   968→        </CardTitle>
+   969→      </CardHeader>
+   970→      <CardContent>
+   971→        <ol className="space-y-3">
+   972→          {versions.map((v) => {
+   973→            const snap = safeJsonParse<Record<string, unknown>>(v.snapshot, {})
+   974→            return (
+   975→              <li key={v.id} className="rounded-xl border border-line p-3">
+   976→                <div className="flex flex-wrap items-center justify-between gap-2">
+   977→                  <div>
+   978→                    <p className="text-sm font-semibold text-ink">
+   979→                      Version {v.version} - {v.note ?? 'Profile updated'}
+   980→                    </p>
+   981→                    <p className="text-xs text-ink-soft">{fmtDateTime(v.createdAt)}</p>
+   982→                  </div>
+   983→                  <Button
+   984→                    variant="outline"
+   985→                    className="h-11"
+   986→                    disabled={busyId === v.id}
+   987→                    onClick={async () => {
+   988→                      setBusyId(v.id)
+   989→                      try {
+   990→                        await apiPatch(`/api/qrs/${qrId}`, {
+   991→                          ...(snap as Record<string, string | boolean | undefined>),
+   992→                          note: `Restored version ${v.version}`,
+   993→                        })
+   994→                        toast.success(`Restored version ${v.version}`)
+   995→                        onRestored()
+   996→                      } catch (e) {
+   997→                        showErr(e)
+   998→                      } finally {
+   999→                        setBusyId(null)
+  1000→                      }
+  1001→                    }}
+  1002→                  >
+  1003→                    Restore this version
+  1004→                  </Button>
+  1005→                </div>
+  1006→                <div className="mt-2 flex flex-wrap gap-1.5">
+  1007→                  {Object.entries(snap)
+  1008→                    .filter(([, val]) => val !== null && val !== '' && val !== undefined)
+  1009→                    .map(([k, val]) => (
+  1010→                      <Chip key={k} tone="neutral">
+  1011→                        {k}: {typeof val === 'boolean' ? (val ? 'on' : 'off') : String(val).slice(0, 24)}
+  1012→                      </Chip>
+  1013→                    ))}
+  1014→                </div>
+  1015→              </li>
+  1016→            )
+  1017→          })}
+  1018→        </ol>
+  1019→      </CardContent>
+  1020→    </Card>
+  1021→  )
+  1022→}
+  1023→

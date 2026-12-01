@@ -27,6 +27,7 @@ import {
 import { useAppStore } from '@/store/app-store'
 import { apiPost, useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
+import { Reveal3D, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
 
 /* ------------------------------------------------------------------ */
 /* Types (mirror of the scan API contract - only approved fields exist) */
@@ -493,11 +494,13 @@ function LanguageToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) =>
 function StateBody({ icon, title, description }: { icon: React.ReactNode; title: string; description?: string }) {
   return (
     <main className="flex flex-1 items-center justify-center px-6">
-      <div className="w-full max-w-sm rounded-3xl border border-line bg-white px-6 py-10 text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-secondary">{icon}</div>
-        <p className="font-display text-lg font-semibold leading-snug text-ink">{title}</p>
-        {description ? <p className="mt-2 text-sm leading-relaxed text-ink-soft">{description}</p> : null}
-      </div>
+      <Reveal3D className="w-full max-w-sm">
+        <div className="w-full max-w-sm rounded-3xl border border-line bg-white px-6 py-10 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-secondary">{icon}</div>
+          <p className="font-display text-lg font-semibold leading-snug text-ink">{title}</p>
+          {description ? <p className="mt-2 text-sm leading-relaxed text-ink-soft">{description}</p> : null}
+        </div>
+      </Reveal3D>
     </main>
   )
 }
@@ -542,79 +545,89 @@ function FinderBody({
       ) : mode === 'message_form' ? (
         <MessageForm t={t} token={token} accent={accent} onDone={() => setMode('message_done')} onCancel={() => setMode('idle')} />
       ) : (
-        <div className="space-y-5">
-          {/* Hero */}
-          <div className="pt-3">
-            <PurposeChip purposeLabel={profile.purposeLabel} accent={accent} />
-            <h1 className="font-display mt-2 text-[28px] font-semibold leading-tight tracking-tight text-ink">
-              {t.thanksTitle}
-            </h1>
-            <p className="mt-1.5 text-[15px] text-ink-soft">{t.thanksSub}</p>
-          </div>
+        <Reveal3D>
+          <div className="space-y-5">
+            {/* Hero */}
+            <Tilt3D max={5}>
+              <div className="pt-3">
+                <PurposeChip purposeLabel={profile.purposeLabel} accent={accent} />
+                <h1 className="font-display mt-2 text-[28px] font-semibold leading-tight tracking-tight text-ink">
+                  {t.thanksTitle}
+                </h1>
+                <p className="mt-1.5 text-[15px] text-ink-soft">{t.thanksSub}</p>
+              </div>
+            </Tilt3D>
 
-          {/* Approved fields only */}
-          {typeof f.photo === 'string' && f.photo ? (
-            <img
-              src={f.photo}
-              alt="Item photo shared by the owner"
-              className="max-h-72 w-full rounded-2xl border border-line object-cover"
-            />
-          ) : null}
-
-          {typeof f.publicName === 'string' && f.publicName ? (
-            <InfoRow label={t.displayName} value={f.publicName} />
-          ) : null}
-
-          {typeof f.category === 'string' && f.category ? (
-            <span className="inline-flex items-center rounded-full border border-line bg-secondary px-3.5 py-1.5 text-sm font-medium capitalize text-ink">
-              {f.category.replaceAll('_', ' ')}
-            </span>
-          ) : null}
-
-          {typeof f.description === 'string' && f.description ? (
-            <p className="break-words text-[15px] leading-relaxed text-ink">{f.description}</p>
-          ) : null}
-
-          {typeof f.medicalAlert === 'string' && f.medicalAlert ? (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[15px] text-amber-900">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden />
-              <span className="break-words">{f.medicalAlert}</span>
-            </div>
-          ) : null}
-
-          {typeof f.instructions === 'string' && f.instructions ? (
-            <section className="rounded-2xl border border-line bg-white p-4" aria-label={t.ownerInstructions}>
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.ownerInstructions}</p>
-              <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink">{f.instructions}</p>
-            </section>
-          ) : null}
-
-          {/* Owner-approved detail sections - systematic, grouped display */}
-          <SectionedFields customFields={profile.customFields} accent={accent} />
-
-          {/* Actions */}
-          <div className="space-y-2.5 pt-1">
-            {canReport ? (
-              <button
-                onClick={() => setMode('report_form')}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold text-white transition-opacity active:opacity-90"
-                style={{ backgroundColor: accent }}
-              >
-                <BadgeCheck className="h-5 w-5" aria-hidden /> {t.reportFound}
-              </button>
+            {/* Approved fields only */}
+            {typeof f.photo === 'string' && f.photo ? (
+              <img
+                src={f.photo}
+                alt="Item photo shared by the owner"
+                className="max-h-72 w-full rounded-2xl border border-line object-cover"
+              />
             ) : null}
-            {canMessage ? (
-              <button
-                onClick={() => setMode('message_form')}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white text-base font-semibold text-ink"
-              >
-                <MessageSquareLock className="h-5 w-5 text-ink-soft" aria-hidden /> {t.messageOwner}
-              </button>
-            ) : null}
-          </div>
 
-          <p className="pb-2 text-center text-[12px] leading-relaxed text-ink-soft">{t.privacyNote}</p>
-        </div>
+            {typeof f.publicName === 'string' && f.publicName ? (
+              <InfoRow label={t.displayName} value={f.publicName} />
+            ) : null}
+
+            {typeof f.category === 'string' && f.category ? (
+              <span className="inline-flex items-center rounded-full border border-line bg-secondary px-3.5 py-1.5 text-sm font-medium capitalize text-ink">
+                {f.category.replaceAll('_', ' ')}
+              </span>
+            ) : null}
+
+            {typeof f.description === 'string' && f.description ? (
+              <p className="break-words text-[15px] leading-relaxed text-ink">{f.description}</p>
+            ) : null}
+
+            {typeof f.medicalAlert === 'string' && f.medicalAlert ? (
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[15px] text-amber-900">
+                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden />
+                <span className="break-words">{f.medicalAlert}</span>
+              </div>
+            ) : null}
+
+            {typeof f.instructions === 'string' && f.instructions ? (
+              <section className="rounded-2xl border border-line bg-white p-4" aria-label={t.ownerInstructions}>
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.ownerInstructions}</p>
+                <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink">{f.instructions}</p>
+              </section>
+            ) : null}
+
+            {/* Owner-approved detail sections - systematic, grouped display */}
+            <SectionedFields customFields={profile.customFields} accent={accent} />
+
+            {/* Actions */}
+            <Stagger>
+              <div className="space-y-2.5 pt-1">
+                {canReport ? (
+                  <StaggerItem>
+                    <button
+                      onClick={() => setMode('report_form')}
+                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-base font-semibold text-white transition-opacity active:opacity-90"
+                      style={{ backgroundColor: accent }}
+                    >
+                      <BadgeCheck className="h-5 w-5" aria-hidden /> {t.reportFound}
+                    </button>
+                  </StaggerItem>
+                ) : null}
+                {canMessage ? (
+                  <StaggerItem>
+                    <button
+                      onClick={() => setMode('message_form')}
+                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white text-base font-semibold text-ink"
+                    >
+                      <MessageSquareLock className="h-5 w-5 text-ink-soft" aria-hidden /> {t.messageOwner}
+                    </button>
+                  </StaggerItem>
+                ) : null}
+              </div>
+            </Stagger>
+
+            <p className="pb-2 text-center text-[12px] leading-relaxed text-ink-soft">{t.privacyNote}</p>
+          </div>
+        </Reveal3D>
       )}
     </main>
   )
@@ -632,8 +645,10 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 function SuccessCard({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">{icon}</div>
-      <p className="mt-5 max-w-xs font-display text-lg font-semibold leading-snug text-ink">{text}</p>
+      <Reveal3D className="flex flex-col items-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">{icon}</div>
+        <p className="mt-5 max-w-xs font-display text-lg font-semibold leading-snug text-ink">{text}</p>
+      </Reveal3D>
     </div>
   )
 }
@@ -939,53 +954,55 @@ function EmergencyBody({
         <LanguageToggle lang={lang} onChange={onLangChange} />
       </div>
 
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-red-700">
-            {t.emergency}
-          </span>
-          <PurposeChip purposeLabel={profile.purposeLabel} accent={accent} />
-        </div>
-
-        <h1 className="break-words font-display text-4xl font-semibold leading-tight tracking-tight text-ink">
-          {emergency.personName || (typeof profile.fields.publicName === 'string' ? profile.fields.publicName : '')}
-        </h1>
-
-        {emergency.medicalAlert ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-[16px] text-amber-900"
-          >
-            <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-warn" aria-hidden />
-            <span className="break-words leading-relaxed">{emergency.medicalAlert}</span>
+      <Reveal3D>
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-red-700">
+              {t.emergency}
+            </span>
+            <PurposeChip purposeLabel={profile.purposeLabel} accent={accent} />
           </div>
-        ) : null}
 
-        {emergency.instructions ? (
-          <section className="rounded-2xl border border-line bg-white p-4" aria-label={t.ownerInstructions}>
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.ownerInstructions}</p>
-            <p className="mt-2 whitespace-pre-wrap break-words text-[17px] leading-relaxed text-ink">
-              {emergency.instructions}
-            </p>
-          </section>
-        ) : null}
+          <h1 className="break-words font-display text-4xl font-semibold leading-tight tracking-tight text-ink">
+            {emergency.personName || (typeof profile.fields.publicName === 'string' ? profile.fields.publicName : '')}
+          </h1>
 
-        {/* Approved detail sections - blood group, conditions the owner chose to share, etc. */}
-        <SectionedFields customFields={profile.customFields} accent={accent} />
+          {emergency.medicalAlert ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-[16px] text-amber-900"
+            >
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-warn" aria-hidden />
+              <span className="break-words leading-relaxed">{emergency.medicalAlert}</span>
+            </div>
+          ) : null}
 
-        {contacts.length > 0 ? (
-          <section aria-label="Guardian contacts" className="space-y-2.5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-              {lang === 'hi' ? 'गार्जियन संपर्क' : 'Guardian contacts'}
-            </p>
-            {contacts.map((c, i) => (
-              <ContactCard key={`${c.name}-${i}`} contact={c} t={t} accent={accent} />
-            ))}
-          </section>
-        ) : null}
+          {emergency.instructions ? (
+            <section className="rounded-2xl border border-line bg-white p-4" aria-label={t.ownerInstructions}>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.ownerInstructions}</p>
+              <p className="mt-2 whitespace-pre-wrap break-words text-[17px] leading-relaxed text-ink">
+                {emergency.instructions}
+              </p>
+            </section>
+          ) : null}
 
-        <p className="pb-2 text-center text-[12px] leading-relaxed text-ink-soft">{t.privacyNote}</p>
-      </div>
+          {/* Approved detail sections - blood group, conditions the owner chose to share, etc. */}
+          <SectionedFields customFields={profile.customFields} accent={accent} />
+
+          {contacts.length > 0 ? (
+            <section aria-label="Guardian contacts" className="space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                {lang === 'hi' ? 'गार्जियन संपर्क' : 'Guardian contacts'}
+              </p>
+              {contacts.map((c, i) => (
+                <ContactCard key={`${c.name}-${i}`} contact={c} t={t} accent={accent} />
+              ))}
+            </section>
+          ) : null}
+
+          <p className="pb-2 text-center text-[12px] leading-relaxed text-ink-soft">{t.privacyNote}</p>
+        </div>
+      </Reveal3D>
     </main>
   )
 }

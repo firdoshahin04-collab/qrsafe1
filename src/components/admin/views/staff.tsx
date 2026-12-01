@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
+import { Reveal } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -185,6 +186,7 @@ export default function StaffView() {
       ) : !data || data.staff.length === 0 ? (
         <EmptyState title="No staff accounts" description="Administrator accounts will appear here." />
       ) : (
+        <Reveal delay={0.1} y={18}>
         <div className="overflow-hidden rounded-xl border border-line bg-card">
           <Table>
             <TableHeader>
@@ -324,10 +326,12 @@ export default function StaffView() {
             </TableBody>
           </Table>
         </div>
+        </Reveal>
       )}
 
       {/* Permission matrix */}
       {data && data.rolePermissions ? (
+        <Reveal delay={0.18} y={18}>
         <Collapsible open={matrixOpen} onOpenChange={setMatrixOpen}>
           <div className="rounded-xl border border-line bg-card">
             <CollapsibleTrigger className="flex w-full items-center justify-between px-4 py-3.5">
@@ -357,6 +361,7 @@ export default function StaffView() {
             </CollapsibleContent>
           </div>
         </Collapsible>
+        </Reveal>
       ) : null}
 
       {/* Add staff dialog */}

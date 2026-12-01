@@ -35,124 +35,126 @@ export default function FinalCta() {
 
       <div className="relative mx-auto w-full max-w-5xl px-4 sm:px-6">
         <ScrollScale from={0.92}>
-          <Tilt3D max={4} className="rounded-[2rem]">
-            {/* Gradient glow border wrapping a deep-space glass panel */}
-            <div className="fx-border-glow rounded-[2rem] p-px shadow-[0_50px_120px_-45px_rgba(20,217,194,0.3)]">
-              <div className="dk relative overflow-hidden rounded-[31px] bg-[#0a1424] px-6 py-16 text-center shadow-[0_40px_80px_-48px_rgba(0,0,0,0.8)] sm:px-12 lg:py-20">
-                {/* Orbiting rings behind the headline (decorative) */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                  style={{ perspective: 1000 }}
-                >
-                  <Orbit3D size={560} rings={2} duration={24} className="opacity-35" />
-                </div>
-                {/* Inner top highlight */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent"
-                />
+          <Reveal3D lift={60}>
+            <Tilt3D max={4} className="rounded-[2rem]">
+              {/* Gradient glow border wrapping a deep-space glass panel */}
+              <div className="fx-border-glow rounded-[2rem] p-px shadow-[0_50px_120px_-45px_rgba(20,217,194,0.3)]">
+                <div className="dk relative overflow-hidden rounded-[31px] bg-[#0a1424] px-6 py-16 text-center shadow-[0_40px_80px_-48px_rgba(0,0,0,0.8)] sm:px-12 lg:py-20">
+                  {/* Orbiting rings behind the headline (decorative) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                    style={{ perspective: 1000 }}
+                  >
+                    <Orbit3D size={560} rings={2} duration={24} className="opacity-35" />
+                  </div>
+                  {/* Inner top highlight */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-brand/60 to-transparent"
+                  />
 
-                <div className="relative flex flex-col items-center">
-                  <Reveal3D>
-                    <div className="float-slow relative mx-auto w-fit -rotate-6">
-                      <div className="neon-teal rounded-2xl border border-white/15 bg-white/95 p-3.5 shadow-[0_28px_56px_-24px_rgba(0,0,0,0.75)]">
-                        <QrPattern seed="qrsafe-identity" className="h-24 w-24 rounded-lg" />
-                        <div className="mt-2 flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-brand" />
-                          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink">
-                            QRSafe
-                          </span>
+                  <div className="relative flex flex-col items-center">
+                    <Reveal3D>
+                      <div className="float-slow relative mx-auto w-fit -rotate-6">
+                        <div className="neon-teal rounded-2xl border border-white/15 bg-white/95 p-3.5 shadow-[0_28px_56px_-24px_rgba(0,0,0,0.75)]">
+                          <QrPattern seed="qrsafe-identity" className="h-24 w-24 rounded-lg" />
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-brand" />
+                            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink">
+                              QRSafe
+                            </span>
+                          </div>
                         </div>
+                        <div className="ping-ring absolute inset-0 rounded-2xl border-2 border-brand/40" />
                       </div>
-                      <div className="ping-ring absolute inset-0 rounded-2xl border-2 border-brand/40" />
-                    </div>
-                  </Reveal3D>
+                    </Reveal3D>
 
-                  <h2 className="font-display mt-10 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
-                    <WordReveal text="Make every connection" delay={0.05} />{' '}
-                    <motion.span
-                      initial={reduce ? false : { opacity: 0, y: 14 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: '-64px' }}
-                      transition={{ duration: 0.6, delay: reduce ? 0 : 0.35, ease: EASE_OUT }}
-                      className="text-glow-teal text-brand"
-                    >
-                      more meaningful.
-                    </motion.span>
-                  </h2>
-
-                  <Reveal delay={0.14}>
-                    <p className="mt-5 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
-                      Create your identity. Decide what you share. Stay in control.
-                    </p>
-                  </Reveal>
-
-                  <Reveal delay={0.2}>
-                    <motion.div
-                      whileHover={reduce ? undefined : { scale: 1.04, y: -2 }}
-                      whileTap={reduce ? undefined : { scale: 0.97 }}
-                      transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-                      className="mt-8"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => (user ? openDashboard('qrs') : openAuth('register'))}
-                        className="fx-btn-primary group min-w-[44px]"
+                    <h2 className="font-display mt-10 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-5xl">
+                      <WordReveal text="Make every connection" delay={0.05} />{' '}
+                      <motion.span
+                        initial={reduce ? false : { opacity: 0, y: 14 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, margin: '-64px' }}
+                        transition={{ duration: 0.6, delay: reduce ? 0 : 0.35, ease: EASE_OUT }}
+                        className="text-glow-teal text-brand"
                       >
-                        {user ? 'Create a New QR Identity' : 'Create Your Free Identity'}
-                        <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
-                      </button>
-                    </motion.div>
-                    <p className="mt-4 text-xs text-white/45">
-                      Free to start - no card required.
-                    </p>
-                    <p className="mt-1.5 text-xs text-white/45">
-                      Join free. No hidden charges. Cancel anytime.
-                    </p>
-                  </Reveal>
+                        more meaningful.
+                      </motion.span>
+                    </h2>
 
-                  <Reveal delay={0.26}>
-                    <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-                      {TRUST_CHIPS.map(({ icon: Icon, label }) => (
-                        <span
-                          key={label}
-                          className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/75 backdrop-blur"
+                    <Reveal delay={0.14}>
+                      <p className="mt-5 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
+                        Create your identity. Decide what you share. Stay in control.
+                      </p>
+                    </Reveal>
+
+                    <Reveal delay={0.2}>
+                      <motion.div
+                        whileHover={reduce ? undefined : { scale: 1.04, y: -2 }}
+                        whileTap={reduce ? undefined : { scale: 0.97 }}
+                        transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+                        className="mt-8"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => (user ? openDashboard('qrs') : openAuth('register'))}
+                          className="fx-btn-primary group min-w-[44px]"
                         >
-                          <Icon className="size-3.5 text-cyan" aria-hidden="true" />
-                          {label}
-                        </span>
-                      ))}
-                    </div>
-                  </Reveal>
-                </div>
+                          {user ? 'Create a New QR Identity' : 'Create Your Free Identity'}
+                          <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                        </button>
+                      </motion.div>
+                      <p className="mt-4 text-xs text-white/45">
+                        Free to start - no card required.
+                      </p>
+                      <p className="mt-1.5 text-xs text-white/45">
+                        Join free. No hidden charges. Cancel anytime.
+                      </p>
+                    </Reveal>
 
-                {/* Floating glass chips drifting near the panel edges (decorative) */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-6 top-6 max-sm:hidden lg:left-10 lg:top-10"
-                >
-                  <Float3D y={10} rotate={2.2} duration={6}>
-                    <span className={FLOAT_CHIP_CLASS}>
-                      <QrCode className="size-3.5 text-brand" />
-                      Scan to reconnect
-                    </span>
-                  </Float3D>
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-6 right-6 max-sm:hidden lg:bottom-10 lg:right-10"
-                >
-                  <Float3D y={12} rotate={-2} duration={7.5} delay={0.8}>
-                    <span className={FLOAT_CHIP_CLASS}>
-                      <BellRing className="size-3.5 text-coral" />
-                      Real-time alerts
-                    </span>
-                  </Float3D>
+                    <Reveal delay={0.26}>
+                      <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                        {TRUST_CHIPS.map(({ icon: Icon, label }) => (
+                          <span
+                            key={label}
+                            className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/75 backdrop-blur"
+                          >
+                            <Icon className="size-3.5 text-cyan" aria-hidden="true" />
+                            {label}
+                          </span>
+                        ))}
+                      </div>
+                    </Reveal>
+                  </div>
+
+                  {/* Floating glass chips drifting near the panel edges (decorative) */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-6 top-6 max-sm:hidden lg:left-10 lg:top-10"
+                  >
+                    <Float3D y={10} rotate={2.2} duration={6}>
+                      <span className={FLOAT_CHIP_CLASS}>
+                        <QrCode className="size-3.5 text-brand" />
+                        Scan to reconnect
+                      </span>
+                    </Float3D>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-6 right-6 max-sm:hidden lg:bottom-10 lg:right-10"
+                  >
+                    <Float3D y={12} rotate={-2} duration={7.5} delay={0.8}>
+                      <span className={FLOAT_CHIP_CLASS}>
+                        <BellRing className="size-3.5 text-coral" />
+                        Real-time alerts
+                      </span>
+                    </Float3D>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Tilt3D>
+            </Tilt3D>
+          </Reveal3D>
         </ScrollScale>
       </div>
     </section>

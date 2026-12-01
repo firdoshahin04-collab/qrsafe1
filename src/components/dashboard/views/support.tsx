@@ -28,6 +28,7 @@ import {
   showErr,
   timeAgo,
 } from '../ui'
+import { RevealSide } from '@/components/shared/reveal'
 import { LifeBuoy, Plus, Send } from 'lucide-react'
 
 interface Ticket {
@@ -134,83 +135,87 @@ export default function SupportView() {
       ) : (
         <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
           {/* Ticket list */}
-          <Card className="h-fit">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Tickets</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-1 p-2">
-              {tickets.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setSelectedId(t.id)}
-                  className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors ${
-                    selectedId === t.id ? 'bg-accent text-accent-foreground' : 'hover:bg-muted'
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">{t.subject}</span>
-                  </span>
-                  <span className="mt-1 flex items-center gap-2">
-                    <Chip tone={TICKET_STATUS_TONE[t.status] ?? 'neutral'}>{t.status}</Chip>
-                    <span className="text-[11px] text-ink-soft">{timeAgo(t.updatedAt)}</span>
-                  </span>
-                </button>
-              ))}
-            </CardContent>
-          </Card>
+          <RevealSide direction="left">
+            <Card className="h-fit">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">Tickets</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1 p-2">
+                {tickets.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setSelectedId(t.id)}
+                    className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors ${
+                      selectedId === t.id ? 'bg-accent text-accent-foreground' : 'hover:bg-muted'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-sm font-medium">{t.subject}</span>
+                    </span>
+                    <span className="mt-1 flex items-center gap-2">
+                      <Chip tone={TICKET_STATUS_TONE[t.status] ?? 'neutral'}>{t.status}</Chip>
+                      <span className="text-[11px] text-ink-soft">{timeAgo(t.updatedAt)}</span>
+                    </span>
+                  </button>
+                ))}
+              </CardContent>
+            </Card>
+          </RevealSide>
 
           {/* Thread */}
           {selected ? (
-            <Card className="flex flex-col">
-              <CardHeader className="pb-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <CardTitle className="text-base">{selected.subject}</CardTitle>
-                  <Chip tone={TICKET_STATUS_TONE[selected.status] ?? 'neutral'}>{selected.status}</Chip>
-                  {selected.category ? <Chip tone="neutral">{selected.category}</Chip> : null}
-                  <span className="ml-auto font-mono text-xs text-ink-soft">{selected.ref}</span>
-                </div>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col">
-                <div className="max-h-[420px] flex-1 space-y-3 overflow-y-auto thin-scroll pr-1">
-                  {selected.messages.map((m) => (
-                    <ChatBubble
-                      key={m.id}
-                      side={m.senderType === 'CUSTOMER' ? 'owner' : 'other'}
-                      sender={m.senderType === 'CUSTOMER' ? undefined : m.senderName ?? 'Support'}
-                      content={m.content}
-                      createdAt={m.createdAt}
-                    />
-                  ))}
-                </div>
-                {selected.status === 'CLOSED' || selected.status === 'RESOLVED' ? (
-                  <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-center text-sm text-ink-soft">
-                    This ticket is {selected.status.toLowerCase()}. Open a new ticket if the issue returns.
-                  </p>
-                ) : (
-                  <div className="mt-4 flex gap-2 border-t border-line pt-4">
-                    <Input
-                      value={reply}
-                      onChange={(e) => setReply(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          sendReply()
-                        }
-                      }}
-                      placeholder="Write a reply..."
-                      aria-label="Ticket reply"
-                      className="h-11"
-                      maxLength={2000}
-                    />
-                    <Button className="h-11 shrink-0" onClick={sendReply} disabled={busy || !reply.trim()}>
-                      <Send className="size-4" aria-hidden /> Send
-                    </Button>
+            <RevealSide direction="right" delay={0.08}>
+              <Card className="flex flex-col">
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CardTitle className="text-base">{selected.subject}</CardTitle>
+                    <Chip tone={TICKET_STATUS_TONE[selected.status] ?? 'neutral'}>{selected.status}</Chip>
+                    {selected.category ? <Chip tone="neutral">{selected.category}</Chip> : null}
+                    <span className="ml-auto font-mono text-xs text-ink-soft">{selected.ref}</span>
                   </div>
-                )}
-                <p className="mt-2 text-xs text-ink-soft">Opened {fmtDateTime(selected.createdAt)}</p>
-              </CardContent>
-            </Card>
+                </CardHeader>
+                <CardContent className="flex flex-1 flex-col">
+                  <div className="max-h-[420px] flex-1 space-y-3 overflow-y-auto thin-scroll pr-1">
+                    {selected.messages.map((m) => (
+                      <ChatBubble
+                        key={m.id}
+                        side={m.senderType === 'CUSTOMER' ? 'owner' : 'other'}
+                        sender={m.senderType === 'CUSTOMER' ? undefined : m.senderName ?? 'Support'}
+                        content={m.content}
+                        createdAt={m.createdAt}
+                      />
+                    ))}
+                  </div>
+                  {selected.status === 'CLOSED' || selected.status === 'RESOLVED' ? (
+                    <p className="mt-4 rounded-lg bg-muted px-3 py-2 text-center text-sm text-ink-soft">
+                      This ticket is {selected.status.toLowerCase()}. Open a new ticket if the issue returns.
+                    </p>
+                  ) : (
+                    <div className="mt-4 flex gap-2 border-t border-line pt-4">
+                      <Input
+                        value={reply}
+                        onChange={(e) => setReply(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            sendReply()
+                          }
+                        }}
+                        placeholder="Write a reply..."
+                        aria-label="Ticket reply"
+                        className="h-11"
+                        maxLength={2000}
+                      />
+                      <Button className="h-11 shrink-0" onClick={sendReply} disabled={busy || !reply.trim()}>
+                        <Send className="size-4" aria-hidden /> Send
+                      </Button>
+                    </div>
+                  )}
+                  <p className="mt-2 text-xs text-ink-soft">Opened {fmtDateTime(selected.createdAt)}</p>
+                </CardContent>
+              </Card>
+            </RevealSide>
           ) : null}
         </div>
       )}

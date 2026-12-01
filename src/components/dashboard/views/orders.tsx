@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { apiPost, useApi } from '@/lib/use-api'
 import { EmptyState } from '@/components/shared/empty-state'
-import { EASE_OUT } from '@/components/shared/reveal'
+import { EASE_OUT, Reveal3D } from '@/components/shared/reveal'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -541,8 +541,9 @@ export default function OrdersView() {
           description="When you order physical QR cards from the storefront, they appear here with delivery and payment status."
         />
       ) : (
-        <div className="space-y-4">
-          {orders.map((o, i) => (
+        <Reveal3D>
+          <div className="space-y-4">
+            {orders.map((o, i) => (
             <motion.div
               key={o.id}
               initial={reduce ? false : { opacity: 0, y: 14 }}
@@ -596,7 +597,8 @@ export default function OrdersView() {
               </Card>
             </motion.div>
           ))}
-        </div>
+          </div>
+        </Reveal3D>
       )}
 
       {/* Track dialog */}

@@ -41,6 +41,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Chip, ErrorPanel, ListSkeleton, PageHeader, fmtDate, showErr } from '../ui'
+import { Reveal, Reveal3D, RevealSide } from '@/components/shared/reveal'
 import {
   Bar,
   BarChart,
@@ -234,179 +235,189 @@ export default function InsightsView() {
 
           {/* Charts */}
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Scans per month</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {(analytics.data?.monthly?.length ?? 0) === 0 ? (
-                  <p className="text-sm text-ink-soft">No data yet.</p>
-                ) : (
-                  <div className="h-56 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={analytics.data?.monthly ?? []} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                        <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
-                        <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
-                        <ChartTooltip
-                          cursor={{ fill: 'rgba(18,184,166,0.08)' }}
-                          contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', fontSize: 12 }}
-                        />
-                        <Bar dataKey="scans" name="Scans" fill="#12B8A6" radius={[6, 6, 0, 0]} maxBarSize={36} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Identities by category</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {categoryData.length === 0 ? (
-                  <p className="text-sm text-ink-soft">No identities yet.</p>
-                ) : (
-                  <div className="h-56 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={categoryData} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-                        <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
-                        <YAxis type="category" dataKey="name" width={92} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
-                        <ChartTooltip
-                          cursor={{ fill: 'rgba(69,203,232,0.10)' }}
-                          contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', fontSize: 12 }}
-                        />
-                        <Bar dataKey="value" name="QRs" fill="#45CBE8" radius={[0, 6, 6, 0]} maxBarSize={24} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            <Reveal3D delay={0.05}>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Scans per month</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {(analytics.data?.monthly?.length ?? 0) === 0 ? (
+                    <p className="text-sm text-ink-soft">No data yet.</p>
+                  ) : (
+                    <div className="h-56 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={analytics.data?.monthly ?? []} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                          <XAxis dataKey="month" tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+                          <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+                          <ChartTooltip
+                            cursor={{ fill: 'rgba(18,184,166,0.08)' }}
+                            contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', fontSize: 12 }}
+                          />
+                          <Bar dataKey="scans" name="Scans" fill="#12B8A6" radius={[6, 6, 0, 0]} maxBarSize={36} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </Reveal3D>
+            <Reveal3D delay={0.1}>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Identities by category</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {categoryData.length === 0 ? (
+                    <p className="text-sm text-ink-soft">No identities yet.</p>
+                  ) : (
+                    <div className="h-56 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={categoryData} layout="vertical" margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
+                          <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+                          <YAxis type="category" dataKey="name" width={92} tickLine={false} axisLine={false} fontSize={12} stroke="var(--muted-foreground)" />
+                          <ChartTooltip
+                            cursor={{ fill: 'rgba(69,203,232,0.10)' }}
+                            contentStyle={{ borderRadius: 12, border: '1px solid var(--border)', fontSize: 12 }}
+                          />
+                          <Bar dataKey="value" name="QRs" fill="#45CBE8" radius={[0, 6, 6, 0]} maxBarSize={24} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </Reveal3D>
           </div>
 
           {/* Developer tools */}
-          <section aria-labelledby="dev-tools">
-            <h2
-              id="dev-tools"
-              className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-soft"
-            >
-              Developer tools
-            </h2>
-            <Accordion type="single" collapsible className="rounded-xl border border-line bg-card px-4">
-              <AccordionItem value="api-keys" className="border-b border-line">
-                <AccordionTrigger className="min-h-11 text-sm font-semibold">
-                  <span className="flex items-center gap-2">
-                    <KeyRound className="size-4 text-brand" aria-hidden /> API keys ({keys.data?.keys?.length ?? 0})
-                  </span>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <ApiKeysSection keys={keys.data?.keys ?? []} onChanged={keys.refresh} />
-                </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="webhooks" className="border-b border-line">
-                <AccordionTrigger className="min-h-11 text-sm font-semibold">
-                  <span className="flex items-center gap-2">
-                    <Webhook className="size-4 text-brand" aria-hidden /> Webhooks ({webhooks.data?.hooks?.length ?? 0})
-                  </span>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <WebhooksSection hooks={webhooks.data?.hooks ?? []} onChanged={webhooks.refresh} />
-                </AccordionContent>
-              </AccordionItem>
-              <AccordionItem value="automation">
-                <AccordionTrigger className="min-h-11 text-sm font-semibold">
-                  <span className="flex items-center gap-2">
-                    <Puzzle className="size-4 text-brand" aria-hidden /> Automation rules ({automation.data?.rules?.length ?? 0})
-                  </span>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <AutomationSection rules={automation.data?.rules ?? []} onChanged={automation.refresh} />
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          </section>
+          <Reveal>
+            <section aria-labelledby="dev-tools">
+              <h2
+                id="dev-tools"
+                className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-soft"
+              >
+                Developer tools
+              </h2>
+              <Accordion type="single" collapsible className="rounded-xl border border-line bg-card px-4">
+                <AccordionItem value="api-keys" className="border-b border-line">
+                  <AccordionTrigger className="min-h-11 text-sm font-semibold">
+                    <span className="flex items-center gap-2">
+                      <KeyRound className="size-4 text-brand" aria-hidden /> API keys ({keys.data?.keys?.length ?? 0})
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <ApiKeysSection keys={keys.data?.keys ?? []} onChanged={keys.refresh} />
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="webhooks" className="border-b border-line">
+                  <AccordionTrigger className="min-h-11 text-sm font-semibold">
+                    <span className="flex items-center gap-2">
+                      <Webhook className="size-4 text-brand" aria-hidden /> Webhooks ({webhooks.data?.hooks?.length ?? 0})
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <WebhooksSection hooks={webhooks.data?.hooks ?? []} onChanged={webhooks.refresh} />
+                  </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="automation">
+                  <AccordionTrigger className="min-h-11 text-sm font-semibold">
+                    <span className="flex items-center gap-2">
+                      <Puzzle className="size-4 text-brand" aria-hidden /> Automation rules ({automation.data?.rules?.length ?? 0})
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <AutomationSection rules={automation.data?.rules ?? []} onChanged={automation.refresh} />
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </section>
+          </Reveal>
 
           {/* CSV import + calendar export */}
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <FileUp className="size-4" aria-hidden /> Import items from CSV
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm text-ink-soft">
-                  Columns: <span className="font-mono text-xs">name,category,serialNumber,internalRef,color,model</span>. Max 200 rows.
-                </p>
-                <Input
-                  ref={fileRef}
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0]
-                    if (f) handleCsv(f)
-                  }}
-                  aria-label="CSV file to import"
-                  className="h-11 file:mr-3 file:h-8 file:rounded-md file:border-0 file:bg-accent file:px-3 file:text-xs file:font-medium file:text-accent-foreground"
-                />
-                {csvError ? <p role="alert" className="text-sm text-red-600">{csvError}</p> : null}
-                {csvRows.length > 0 ? (
-                  <div className="rounded-lg border border-line">
-                    <div className="max-h-44 overflow-y-auto thin-scroll">
-                      <table className="w-full text-left text-xs">
-                        <thead className="sticky top-0 bg-muted">
-                          <tr>
-                            <th className="px-2 py-1.5 font-semibold">name</th>
-                            <th className="px-2 py-1.5 font-semibold">category</th>
-                            <th className="px-2 py-1.5 font-semibold">serial</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {csvRows.slice(0, 8).map((r, i) => (
-                            <tr key={i} className="border-t border-line">
-                              <td className="max-w-[120px] truncate px-2 py-1.5">{r.name}</td>
-                              <td className="px-2 py-1.5">{r.category}</td>
-                              <td className="px-2 py-1.5 font-mono">{r.serialNumber || '-'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <p className="border-t border-line px-2 py-1.5 text-xs text-ink-soft">
-                      {csvRows.length} row{csvRows.length === 1 ? '' : 's'} parsed
-                      {csvRows.length > 8 ? ' (showing first 8)' : ''}
-                    </p>
-                  </div>
-                ) : null}
-                {importResult ? (
-                  <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-                    Imported {importResult.imported}, skipped {importResult.skipped}.
+            <RevealSide direction="left">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <FileUp className="size-4" aria-hidden /> Import items from CSV
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-ink-soft">
+                    Columns: <span className="font-mono text-xs">name,category,serialNumber,internalRef,color,model</span>. Max 200 rows.
                   </p>
-                ) : null}
-                <Button className="h-11" disabled={csvRows.length === 0 || importBusy} onClick={runImport}>
-                  {importBusy ? 'Importing...' : `Import ${csvRows.length || ''} item${csvRows.length === 1 ? '' : 's'}`}
-                </Button>
-              </CardContent>
-            </Card>
+                  <Input
+                    ref={fileRef}
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (f) handleCsv(f)
+                    }}
+                    aria-label="CSV file to import"
+                    className="h-11 file:mr-3 file:h-8 file:rounded-md file:border-0 file:bg-accent file:px-3 file:text-xs file:font-medium file:text-accent-foreground"
+                  />
+                  {csvError ? <p role="alert" className="text-sm text-red-600">{csvError}</p> : null}
+                  {csvRows.length > 0 ? (
+                    <div className="rounded-lg border border-line">
+                      <div className="max-h-44 overflow-y-auto thin-scroll">
+                        <table className="w-full text-left text-xs">
+                          <thead className="sticky top-0 bg-muted">
+                            <tr>
+                              <th className="px-2 py-1.5 font-semibold">name</th>
+                              <th className="px-2 py-1.5 font-semibold">category</th>
+                              <th className="px-2 py-1.5 font-semibold">serial</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {csvRows.slice(0, 8).map((r, i) => (
+                              <tr key={i} className="border-t border-line">
+                                <td className="max-w-[120px] truncate px-2 py-1.5">{r.name}</td>
+                                <td className="px-2 py-1.5">{r.category}</td>
+                                <td className="px-2 py-1.5 font-mono">{r.serialNumber || '-'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <p className="border-t border-line px-2 py-1.5 text-xs text-ink-soft">
+                        {csvRows.length} row{csvRows.length === 1 ? '' : 's'} parsed
+                        {csvRows.length > 8 ? ' (showing first 8)' : ''}
+                      </p>
+                    </div>
+                  ) : null}
+                  {importResult ? (
+                    <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+                      Imported {importResult.imported}, skipped {importResult.skipped}.
+                    </p>
+                  ) : null}
+                  <Button className="h-11" disabled={csvRows.length === 0 || importBusy} onClick={runImport}>
+                    {importBusy ? 'Importing...' : `Import ${csvRows.length || ''} item${csvRows.length === 1 ? '' : 's'}`}
+                  </Button>
+                </CardContent>
+              </Card>
+            </RevealSide>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <CalendarPlus className="size-4" aria-hidden /> Calendar export
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm text-ink-soft">
-                  Exports every maintenance-due and warranty-expiry date as calendar events (.ics). Works with
-                  Google Calendar, Outlook and Apple Calendar.
-                </p>
-                <Button variant="outline" className="h-11" onClick={exportCalendar} disabled={loading}>
-                  Download .ics
-                </Button>
-              </CardContent>
-            </Card>
+            <RevealSide direction="right" delay={0.08}>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <CalendarPlus className="size-4" aria-hidden /> Calendar export
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-ink-soft">
+                    Exports every maintenance-due and warranty-expiry date as calendar events (.ics). Works with
+                    Google Calendar, Outlook and Apple Calendar.
+                  </p>
+                  <Button variant="outline" className="h-11" onClick={exportCalendar} disabled={loading}>
+                    Download .ics
+                  </Button>
+                </CardContent>
+              </Card>
+            </RevealSide>
           </div>
         </>
       )}

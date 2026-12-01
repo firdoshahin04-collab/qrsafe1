@@ -75,10 +75,14 @@ export function AdminPageHeader({
   actions?: ReactNode
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="relative flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="font-display text-xl font-semibold tracking-tight text-ink">{title}</h1>
         {description ? <p className="mt-0.5 text-sm text-ink-soft">{description}</p> : null}
+        <span
+          aria-hidden
+          className="mt-2 block h-[2px] w-14 rounded-full bg-gradient-to-r from-brand via-cyan to-violet opacity-70"
+        />
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>

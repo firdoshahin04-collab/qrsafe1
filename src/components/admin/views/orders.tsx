@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { IndianRupee, Loader2, Package, Search, Truck, Undo2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
+import { Reveal, RevealSide } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -236,6 +237,7 @@ export default function OrdersView() {
     <div className="space-y-5">
       <AdminPageHeader title="Orders" description="Fulfilment pipeline and payment coordination." />
 
+      <RevealSide direction="left" delay={0.08} distance={48}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
@@ -279,6 +281,7 @@ export default function OrdersView() {
           </SelectContent>
         </Select>
       </div>
+      </RevealSide>
 
       {loading && !data ? (
         <TableSkeleton rows={6} cols={6} />
@@ -292,6 +295,7 @@ export default function OrdersView() {
         />
       ) : (
         <>
+          <Reveal delay={0.12} y={18}>
           <div className="hidden overflow-hidden rounded-xl border border-line bg-card md:block">
             <Table>
               <TableHeader>
@@ -330,7 +334,9 @@ export default function OrdersView() {
               </TableBody>
             </Table>
           </div>
+          </Reveal>
 
+          <Reveal delay={0.12} y={18}>
           <div className="space-y-2.5 md:hidden">
             {data.orders.map((o) => (
               <button
@@ -353,6 +359,7 @@ export default function OrdersView() {
               </button>
             ))}
           </div>
+          </Reveal>
 
           <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
         </>

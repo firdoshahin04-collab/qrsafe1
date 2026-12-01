@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Ban, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
+import { Reveal, RevealSide } from '@/components/shared/reveal'
 import { QR_STATUS_LABELS, StatusBadge } from '@/components/shared/status-badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -97,6 +98,7 @@ export default function QrsView() {
         description="Operational references and status. Private profile content is never shown here."
       />
 
+      <RevealSide direction="left" delay={0.08} distance={48}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
@@ -156,6 +158,7 @@ export default function QrsView() {
           </SelectContent>
         </Select>
       </div>
+      </RevealSide>
 
       {loading && !data ? (
         <TableSkeleton rows={7} cols={6} />
@@ -168,6 +171,7 @@ export default function QrsView() {
         />
       ) : (
         <>
+          <Reveal delay={0.12} y={20}>
           <div className="hidden overflow-hidden rounded-xl border border-line bg-card md:block">
             <Table>
               <TableHeader>
@@ -221,7 +225,9 @@ export default function QrsView() {
               </TableBody>
             </Table>
           </div>
+          </Reveal>
 
+          <Reveal delay={0.12} y={20}>
           <div className="space-y-2.5 md:hidden">
             {data.qrs.map((qr) => (
               <div key={qr.id} className="rounded-xl border border-line bg-card p-4">
@@ -251,6 +257,7 @@ export default function QrsView() {
               </div>
             ))}
           </div>
+          </Reveal>
 
           <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
         </>

@@ -3,13 +3,36 @@
 import { useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { useAppStore, View } from '@/store/app-store'
+import { useThemeStore } from '@/store/theme-store'
 import { apiGet } from '@/lib/use-api'
+import { FxBackdrop } from '@/components/shared/app-fx'
 import MarketingSite from '@/components/marketing/marketing-site'
 
 // Heavy, rarely-visited views are code-split so the landing page stays lean.
 const CustomerDashboard = dynamic(() => import('@/components/dashboard/customer-dashboard'))
 const AdminApp = dynamic(() => import('@/components/admin/admin-app'))
 const ScanExperience = dynamic(() => import('@/components/scan/scan-experience'))
+
+/**
+ * Applies the persisted colour theme to <html> for the application views
+ * (dashboard / admin / scan). The marketing shell manages `fx-mode` itself;
+ * when one of those unmounts to show an app view, this bridge re-applies it
+ * so the whole product shares one theme.
+ */
+function useAppThemeBridge() {
+  const theme = useThemeStore((s) => s.theme)
+  const view = useAppStore((s) => s.view)
+  // Only app views are managed here. The marketing shell adds/strips
+  // `fx-mode` itself (child effects run before parent ones, so this hook
+  // must stay hands-off while marketing is mounted). Re-running on view
+  // change re-applies the class after marketing's unmount cleanup removed it.
+  useEffect(() => {
+    const isAppView = view === 'dashboard' || view === 'admin' || view === 'scan'
+    if (!isAppView) return
+    document.documentElement.classList.toggle('fx-mode', theme === 'night')
+    return () => document.documentElement.classList.remove('fx-mode')
+  }, [theme, view])
+}
 
 /**
  * QRSafe - single-route application shell.
@@ -19,6 +42,7 @@ const ScanExperience = dynamic(() => import('@/components/scan/scan-experience')
  *   /?view=dashboard       -> customer dashboard entry
  */
 export default function Page() {
+  useAppThemeBridge()
   const view = useAppStore((s) => s.view)
   const scanToken = useAppStore((s) => s.scanToken)
   const user = useAppStore((s) => s.user)
@@ -94,15 +118,15 @@ export default function Page() {
   }
 
   if (view === 'scan' && scanToken) {
-    return <ScanExperience token={scanToken} />
+    return <FxAppShell><ScanExperience token={scanToken} /></FxAppShell>
   }
 
   if (view === 'admin') {
-    return <AdminApp />
+    return <FxAppShell><AdminApp /></FxAppShell>
   }
 
   if (view === 'dashboard' && user) {
-    return <CustomerDashboard />
+    return <FxAppShell><CustomerDashboard /></FxAppShell>
   }
 
   if (view === 'auth' && !user) {
@@ -110,4 +134,17 @@ export default function Page() {
   }
 
   return <MarketingSite />
+}
+
+/**
+ * Fixed 3D backdrop painted behind the application shells so the glass
+ * surfaces in fx-mode have the deep-space canvas to blur against.
+ */
+function FxAppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative min-h-screen">
+      <FxBackdrop />
+      {children}
+    </div>
+  )
 }

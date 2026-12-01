@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ErrorPanel, ListSkeleton, PageHeader, SectionTitle, showErr, safeJsonParse } from '../ui'
+import { Reveal3D } from '@/components/shared/reveal'
 import { Accessibility, Languages, Moon, Sun, UserRoundCog } from 'lucide-react'
 
 interface SettingsPayload {
@@ -180,12 +181,13 @@ export default function SettingsView() {
       ) : (
         <>
           {/* Profile */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <UserRoundCog className="size-4" aria-hidden /> Profile
-              </CardTitle>
-            </CardHeader>
+          <Reveal3D>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <UserRoundCog className="size-4" aria-hidden /> Profile
+                </CardTitle>
+              </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -231,15 +233,17 @@ export default function SettingsView() {
               </div>
             </CardContent>
           </Card>
+          </Reveal3D>
 
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Accessibility */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Accessibility className="size-4" aria-hidden /> Accessibility
-                </CardTitle>
-              </CardHeader>
+            <Reveal3D delay={0.05}>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Accessibility className="size-4" aria-hidden /> Accessibility
+                  </CardTitle>
+                </CardHeader>
               <CardContent className="space-y-1">
                 {(
                   [
@@ -263,55 +267,60 @@ export default function SettingsView() {
                 ))}
               </CardContent>
             </Card>
+            </Reveal3D>
 
             {/* Appearance + notifications */}
             <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base">Appearance</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center gap-3">
-                    <Button
-                      variant={theme === 'light' ? 'default' : 'outline'}
-                      className="h-11 flex-1 gap-2"
-                      onClick={() => updateTheme('light')}
-                      aria-pressed={theme === 'light'}
-                    >
-                      <Sun className="size-4" aria-hidden /> Light
-                    </Button>
-                    <Button
-                      variant={theme === 'dark' ? 'default' : 'outline'}
-                      className="h-11 flex-1 gap-2"
-                      onClick={() => updateTheme('dark')}
-                      aria-pressed={theme === 'dark'}
-                    >
-                      <Moon className="size-4" aria-hidden /> Dark
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Languages className="size-4" aria-hidden /> Notification preferences
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-1">
-                  <SectionTitle className="mb-1">Channels & events</SectionTitle>
-                  {PREF_FIELDS.map((f) => (
-                    <div key={f.key} className="flex min-h-11 items-center justify-between gap-3 py-1.5">
-                      <span className="text-sm text-ink-soft">{f.label}</span>
-                      <Switch
-                        checked={!!prefs[f.key]}
-                        onCheckedChange={(v) => updatePref(f.key, v)}
-                        aria-label={f.label}
-                      />
+              <Reveal3D delay={0.1}>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base">Appearance</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center gap-3">
+                      <Button
+                        variant={theme === 'light' ? 'default' : 'outline'}
+                        className="h-11 flex-1 gap-2"
+                        onClick={() => updateTheme('light')}
+                        aria-pressed={theme === 'light'}
+                      >
+                        <Sun className="size-4" aria-hidden /> Light
+                      </Button>
+                      <Button
+                        variant={theme === 'dark' ? 'default' : 'outline'}
+                        className="h-11 flex-1 gap-2"
+                        onClick={() => updateTheme('dark')}
+                        aria-pressed={theme === 'dark'}
+                      >
+                        <Moon className="size-4" aria-hidden /> Dark
+                      </Button>
                     </div>
-                  ))}
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </Reveal3D>
+
+              <Reveal3D delay={0.15}>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      <Languages className="size-4" aria-hidden /> Notification preferences
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-1">
+                    <SectionTitle className="mb-1">Channels & events</SectionTitle>
+                    {PREF_FIELDS.map((f) => (
+                      <div key={f.key} className="flex min-h-11 items-center justify-between gap-3 py-1.5">
+                        <span className="text-sm text-ink-soft">{f.label}</span>
+                        <Switch
+                          checked={!!prefs[f.key]}
+                          onCheckedChange={(v) => updatePref(f.key, v)}
+                          aria-label={f.label}
+                        />
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              </Reveal3D>
             </div>
           </div>
         </>

@@ -1,0 +1,1217 @@
+     1→'use client'
+     2→
+     3→import { useEffect, useMemo, useState } from 'react'
+     4→import QRCode from 'qrcode'
+     5→import { toast } from 'sonner'
+     6→import { apiPatch, apiPost, useApi, authDownload } from '@/lib/use-api'
+     7→import { PURPOSES, getPurpose, VISIBILITY_PRESETS, type PurposeDef, type FieldDef } from '@/lib/purposes'
+     8→import { EmptyState } from '@/components/shared/empty-state'
+     9→import { StatusBadge } from '@/components/shared/status-badge'
+    10→import { Button } from '@/components/ui/button'
+    11→import { Input } from '@/components/ui/input'
+    12→import { Textarea } from '@/components/ui/textarea'
+    13→import { Checkbox } from '@/components/ui/checkbox'
+    14→import { Switch } from '@/components/ui/switch'
+    15→import { Card, CardContent } from '@/components/ui/card'
+    16→import {
+    17→  Dialog,
+    18→  DialogContent,
+    19→  DialogDescription,
+    20→  DialogFooter,
+    21→  DialogHeader,
+    22→  DialogTitle,
+    23→} from '@/components/ui/dialog'
+    24→import {
+    25→  Select,
+    26→  SelectContent,
+    27→  SelectItem,
+    28→  SelectTrigger,
+    29→  SelectValue,
+    30→} from '@/components/ui/select'
+    31→import {
+    32→  DropdownMenu,
+    33→  DropdownMenuContent,
+    34→  DropdownMenuItem,
+    35→  DropdownMenuSeparator,
+    36→  DropdownMenuTrigger,
+    37→} from '@/components/ui/dropdown-menu'
+    38→import {
+    39→  AlertDialog,
+    40→  AlertDialogAction,
+    41→  AlertDialogCancel,
+    42→  AlertDialogContent,
+    43→  AlertDialogDescription,
+    44→  AlertDialogFooter,
+    45→  AlertDialogHeader,
+    46→  AlertDialogTitle,
+    47→} from '@/components/ui/alert-dialog'
+    48→import { PageHeader, PURPOSE_META, Chip, Field, ListSkeleton, ErrorPanel, showErr, timeAgo } from '../ui'
+    49→import { OpenPreviewButton } from './preview-dialog'
+    50→import type { DashboardNav } from '../types'
+    51→import {
+    52→  ArrowLeft,
+    53→  ArrowRight,
+    54→  BadgeCheck,
+    55→  Car,
+    56→  CheckCircle2,
+    57→  Download,
+    58→  FolderInput,
+    59→  Info,
+    60→  Luggage,
+    61→  MapPin,
+    62→  MoreVertical,
+    63→  PackageSearch,
+    64→  PauseCircle,
+    65→  PawPrint,
+    66→  Phone,
+    67→  PlayCircle,
+    68→  Plus,
+    69→  RefreshCw,
+    70→  Search,
+    71→  ShieldCheck,
+    72→  Siren,
+    73→  Sparkles,
+    74→  Trash2,
+    75→  Undo2,
+    76→  UserRound,
+    77→  HeartPulse,
+    78→  XCircle,
+    79→} from 'lucide-react'
+    80→
+    81→interface QrRow {
+    82→  id: string
+    83→  ref: string
+    84→  purpose: string
+    85→  name: string
+    86→  category: string
+    87→  status: string
+    88→  theme: string
+    89→  accent: string
+    90→  publicName: string | null
+    91→  publicInstructions: string | null
+    92→  lastScanAt: string | null
+    93→  createdAt: string
+    94→  collectionId: string | null
+    95→  collection: { id: string; name: string } | null
+    96→  item: { id: string; state: string; name: string } | null
+    97→}
+    98→
+    99→interface QrsPayload {
+   100→  qrs: QrRow[]
+   101→}
+   102→interface CollectionsPayload {
+   103→  collections: Array<{ id: string; name: string; qrCount: number }>
+   104→}
+   105→
+   106→/** Purpose -> icon map (client side rendering). */
+   107→const PURPOSE_ICON: Record<string, typeof PackageSearch> = {
+   108→  LOST_ITEM: PackageSearch,
+   109→  LUGGAGE: Luggage,
+   110→  PET: PawPrint,
+   111→  VEHICLE: Car,
+   112→  EMERGENCY: Siren,
+   113→  PERSONAL: UserRound,
+   114→}
+   115→
+   116→const SECTION_ICON: Record<string, typeof Info> = {
+   117→  identity: BadgeCheck,
+   118→  details: Info,
+   119→  contact: Phone,
+   120→  situation: MapPin,
+   121→  medical: HeartPulse,
+   122→  extra: Sparkles,
+   123→}
+   124→
+   125→const THEME_OPTIONS = [
+   126→  { value: 'minimal', label: 'Minimal' },
+   127→  { value: 'professional', label: 'Professional' },
+   128→  { value: 'friendly', label: 'Friendly' },
+   129→  { value: 'emergency', label: 'Emergency' },
+   130→  { value: 'accessible', label: 'Accessible' },
+   131→  { value: 'high_contrast', label: 'High contrast' },
+   132→]
+   133→
+   134→const ACCENT_SWATCHES = ['#12B8A6', '#F59E0B', '#EF4444', '#8B5CF6', '#0EA5A0', '#3B82F6', '#E11D48', '#16A34A']
+   135→
+   136→export default function QrsView({
+   137→  nav,
+   138→  initialQuery = '',
+   139→  initialAction,
+   140→}: {
+   141→  nav: DashboardNav
+   142→  initialQuery?: string
+   143→  initialAction?: 'create'
+   144→}) {
+   145→  const [q, setQ] = useState(initialQuery)
+   146→  const [status, setStatus] = useState('all')
+   147→  const [purpose, setPurpose] = useState('all')
+   148→  const [sort, setSort] = useState('recent')
+   149→  const [selected, setSelected] = useState<Set<string>>(new Set())
+   150→  const [createOpen, setCreateOpen] = useState(initialAction === 'create')
+   151→  const [revokeTarget, setRevokeTarget] = useState<QrRow | null>(null)
+   152→  const [bulkMoveOpen, setBulkMoveOpen] = useState(false)
+   153→  const [bulkBusy, setBulkBusy] = useState(false)
+   154→  const [busyId, setBusyId] = useState<string | null>(null)
+   155→
+   156→  const url = useMemo(() => {
+   157→    const params = new URLSearchParams()
+   158→    if (q.trim()) params.set('q', q.trim())
+   159→    if (status !== 'all') params.set('status', status)
+   160→    if (purpose !== 'all') params.set('purpose', purpose)
+   161→    params.set('sort', sort)
+   162→    return `/api/qrs?${params.toString()}`
+   163→  }, [q, status, purpose, sort])
+   164→
+   165→  const { data, error, loading, refresh } = useApi<QrsPayload>(url)
+   166→  const collections = useApi<CollectionsPayload>('/api/collections')
+   167→  const qrs = data?.qrs ?? []
+   168→
+   169→  const toggleSelect = (id: string) => {
+   170→    setSelected((prev) => {
+   171→      const next = new Set(prev)
+   172→      if (next.has(id)) next.delete(id)
+   173→      else next.add(id)
+   174→      return next
+   175→    })
+   176→  }
+   177→
+   178→  const allSelected = qrs.length > 0 && qrs.every((r) => selected.has(r.id))
+   179→
+   180→  const downloadQr = async (qr: QrRow, format: 'png' | 'svg') => {
+   181→    try {
+   182→      await authDownload(`/api/qrs/${qr.id}/download?format=${format}`, `qrsafe-${qr.ref}.${format}`)
+   183→      toast.success(`${format.toUpperCase()} downloaded`)
+   184→    } catch (e) {
+   185→      showErr(e)
+   186→    }
+   187→  }
+   188→
+   189→  const setStatusAction = async (qr: QrRow, action: 'activate' | 'pause') => {
+   190→    setBusyId(qr.id)
+   191→    try {
+   192→      await apiPost(`/api/qrs/${qr.id}/status`, { action })
+   193→      toast.success(action === 'activate' ? `"${qr.name}" is active` : `"${qr.name}" paused`)
+   194→      refresh()
+   195→    } catch (e) {
+   196→      showErr(e)
+   197→    } finally {
+   198→      setBusyId(null)
+   199→    }
+   200→  }
+   201→
+   202→  const confirmRevoke = async () => {
+   203→    if (!revokeTarget) return
+   204→    setBusyId(revokeTarget.id)
+   205→    try {
+   206→      await apiPost(`/api/qrs/${revokeTarget.id}/status`, { action: 'revoke' })
+   207→      toast.success(`"${revokeTarget.name}" permanently revoked`)
+   208→      setRevokeTarget(null)
+   209→      refresh()
+   210→    } catch (e) {
+   211→      showErr(e)
+   212→    } finally {
+   213→      setBusyId(null)
+   214→    }
+   215→  }
+   216→
+   217→  const markItemState = async (qr: QrRow, state: 'LOST' | 'RECOVERED') => {
+   218→    if (!qr.item) return
+   219→    setBusyId(qr.id)
+   220→    try {
+   221→      await apiPatch('/api/items', { id: qr.item.id, state })
+   222→      toast.success(state === 'LOST' ? `"${qr.item.name}" marked lost` : `"${qr.item.name}" marked recovered`)
+   223→      refresh()
+   224→    } catch (e) {
+   225→      showErr(e)
+   226→    } finally {
+   227→      setBusyId(null)
+   228→    }
+   229→  }
+   230→
+   231→  const runBulk = async (action: 'pause' | 'activate') => {
+   232→    setBulkBusy(true)
+   233→    try {
+   234→      const res = await apiPost<{ processed: number; skipped: number }>('/api/bulk', {
+   235→        ids: Array.from(selected),
+   236→        action,
+   237→      })
+   238→      toast.success(`${res.processed} updated, ${res.skipped} skipped`)
+   239→      setSelected(new Set())
+   240→      refresh()
+   241→    } catch (e) {
+   242→      showErr(e)
+   243→    } finally {
+   244→      setBulkBusy(false)
+   245→    }
+   246→  }
+   247→
+   248→  const runBulkMove = async (collectionId: string) => {
+   249→    setBulkBusy(true)
+   250→    try {
+   251→      const res = await apiPost<{ processed: number; skipped: number }>('/api/bulk', {
+   252→        ids: Array.from(selected),
+   253→        action: 'move_collection',
+   254→        collectionId,
+   255→      })
+   256→      toast.success(`${res.processed} moved, ${res.skipped} skipped`)
+   257→      setBulkMoveOpen(false)
+   258→      setSelected(new Set())
+   259→      refresh()
+   260→    } catch (e) {
+   261→      showErr(e)
+   262→    } finally {
+   263→      setBulkBusy(false)
+   264→    }
+   265→  }
+   266→
+   267→  return (
+   268→    <div>
+   269→      <PageHeader title="QR identities" description="Every scannable identity you own, with full lifecycle control.">
+   270→        <Button className="h-11" onClick={() => setCreateOpen(true)}>
+   271→          <Plus className="size-4" aria-hidden /> Create QR
+   272→        </Button>
+   273→      </PageHeader>
+   274→
+   275→      {/* Filters */}
+   276→      <div className="mb-5 flex flex-wrap items-center gap-2">
+   277→        <div className="relative min-w-0 flex-1 sm:max-w-xs">
+   278→          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+   279→          <Input
+   280→            value={q}
+   281→            onChange={(e) => setQ(e.target.value)}
+   282→            placeholder="Search name, ref..."
+   283→            aria-label="Search QR identities"
+   284→            className="h-11 pl-9"
+   285→          />
+   286→        </div>
+   287→        <Select value={status} onValueChange={setStatus}>
+   288→          <SelectTrigger aria-label="Filter by status" className="h-11 w-[150px]">
+   289→            <SelectValue placeholder="Status" />
+   290→          </SelectTrigger>
+   291→          <SelectContent>
+   292→            <SelectItem value="all">All statuses</SelectItem>
+   293→            <SelectItem value="ACTIVE">Active</SelectItem>
+   294→            <SelectItem value="PAUSED">Paused</SelectItem>
+   295→            <SelectItem value="AWAITING_ACTIVATION">Awaiting activation</SelectItem>
+   296→            <SelectItem value="REVOKED">Revoked</SelectItem>
+   297→          </SelectContent>
+   298→        </Select>
+   299→        <Select value={purpose} onValueChange={setPurpose}>
+   300→          <SelectTrigger aria-label="Filter by purpose" className="h-11 w-[160px]">
+   301→            <SelectValue placeholder="Purpose" />
+   302→          </SelectTrigger>
+   303→          <SelectContent>
+   304→            <SelectItem value="all">All purposes</SelectItem>
+   305→            {PURPOSES.map((p) => (
+   306→              <SelectItem key={p.id} value={p.id}>
+   307→                {p.label}
+   308→              </SelectItem>
+   309→            ))}
+   310→          </SelectContent>
+   311→        </Select>
+   312→        <Select value={sort} onValueChange={setSort}>
+   313→          <SelectTrigger aria-label="Sort identities" className="h-11 w-[160px]">
+   314→            <SelectValue placeholder="Sort" />
+   315→          </SelectTrigger>
+   316→          <SelectContent>
+   317→            <SelectItem value="recent">Newest first</SelectItem>
+   318→            <SelectItem value="name">Name A-Z</SelectItem>
+   319→            <SelectItem value="status">Status</SelectItem>
+   320→          </SelectContent>
+   321→        </Select>
+   322→        <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Refresh list" onClick={refresh}>
+   323→          <RefreshCw className="size-4" aria-hidden />
+   324→        </Button>
+   325→      </div>
+   326→
+   327→      {error ? (
+   328→        <ErrorPanel message={error} onRetry={refresh} />
+   329→      ) : loading ? (
+   330→        <ListSkeleton rows={4} />
+   331→      ) : qrs.length === 0 ? (
+   332→        <EmptyState
+   333→          icon={<PackageSearch className="size-5" aria-hidden />}
+   334→          title={q || status !== 'all' || purpose !== 'all' ? 'No identities match these filters' : 'No QR identities yet'}
+   335→          description={
+   336→            q || status !== 'all' || purpose !== 'all'
+   337→              ? 'Try clearing the search or filters above.'
+   338→              : 'Create your first QR identity - pick your need, fill the detailed form, and get a scannable code in under two minutes.'
+   339→          }
+   340→          action={
+   341→            q || status !== 'all' || purpose !== 'all' ? (
+   342→              <Button
+   343→                variant="outline"
+   344→                className="h-11"
+   345→                onClick={() => {
+   346→                  setQ('')
+   347→                  setStatus('all')
+   348→                  setPurpose('all')
+   349→                }}
+   350→              >
+   351→                Clear filters
+   352→              </Button>
+   353→            ) : (
+   354→              <Button className="h-11" onClick={() => setCreateOpen(true)}>
+   355→                <Plus className="size-4" aria-hidden /> Create your first QR
+   356→              </Button>
+   357→            )
+   358→          }
+   359→        />
+   360→      ) : (
+   361→        <>
+   362→          {/* Select-all row */}
+   363→          <div className="mb-3 flex items-center gap-3">
+   364→            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-soft">
+   365→              <Checkbox
+   366→                checked={allSelected}
+   367→                onCheckedChange={(v) => setSelected(v === true ? new Set(qrs.map((r) => r.id)) : new Set())}
+   368→                aria-label="Select all identities"
+   369→              />
+   370→              Select all ({qrs.length})
+   371→            </label>
+   372→          </div>
+   373→
+   374→          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+   375→            {qrs.map((qr) => {
+   376→              const meta = PURPOSE_META[qr.purpose]
+   377→              const Icon = PURPOSE_ICON[qr.purpose] ?? meta?.Icon ?? PackageSearch
+   378→              return (
+   379→                <Card key={qr.id} className="card-lift overflow-hidden">
+   380→                  <CardContent className="p-4">
+   381→                    <div className="flex items-start gap-2">
+   382→                      <Checkbox
+   383→                        checked={selected.has(qr.id)}
+   384→                        onCheckedChange={() => toggleSelect(qr.id)}
+   385→                        aria-label={`Select ${qr.name}`}
+   386→                        className="mt-1"
+   387→                      />
+   388→                      <div className="min-w-0 flex-1">
+   389→                        <div className="flex items-center gap-2">
+   390→                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+   391→                            <Icon className="size-4" aria-hidden />
+   392→                          </span>
+   393→                          <button
+   394→                            type="button"
+   395→                            onClick={() => nav.openQr(qr.id)}
+   396→                            className="truncate text-left text-sm font-semibold text-ink hover:text-brand hover:underline"
+   397→                          >
+   398→                            {qr.name}
+   399→                          </button>
+   400→                        </div>
+   401→                        <p className="mt-1.5 font-mono text-xs text-ink-soft">{qr.ref}</p>
+   402→                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+   403→                          <StatusBadge status={qr.status} />
+   404→                          <Chip>{qr.category}</Chip>
+   405→                          {meta ? <Chip tone="brand">{meta.label}</Chip> : null}
+   406→                        </div>
+   407→                        <div className="mt-2 space-y-0.5 text-xs text-ink-soft">
+   408→                          {qr.collection ? <p>Collection: {qr.collection.name}</p> : null}
+   409→                          {qr.item ? <p>Item: {qr.item.name}</p> : null}
+   410→                          <p>Last scan: {timeAgo(qr.lastScanAt)}</p>
+   411→                        </div>
+   412→                      </div>
+   413→                      <DropdownMenu>
+   414→                        <DropdownMenuTrigger asChild>
+   415→                          <Button
+   416→                            variant="ghost"
+   417→                            size="icon"
+   418→                            className="h-11 w-11 shrink-0"
+   419→                            aria-label={`Actions for ${qr.name}`}
+   420→                            disabled={busyId === qr.id}
+   421→                          >
+   422→                            <MoreVertical className="size-4" aria-hidden />
+   423→                          </Button>
+   424→                        </DropdownMenuTrigger>
+   425→                        <DropdownMenuContent align="end" className="w-60 rounded-xl">
+   426→                          <DropdownMenuItem onClick={() => nav.openQr(qr.id)}>Open detail</DropdownMenuItem>
+   427→                          <DropdownMenuItem onClick={() => void downloadQr(qr, 'png')}>
+   428→                            <Download className="size-4" aria-hidden /> Download PNG
+   429→                          </DropdownMenuItem>
+   430→                          <DropdownMenuItem onClick={() => void downloadQr(qr, 'svg')}>
+   431→                            <Download className="size-4" aria-hidden /> Download SVG
+   432→                          </DropdownMenuItem>
+   433→                          <DropdownMenuSeparator />
+   434→                          <DropdownMenuItem
+   435→                            onClick={() => setStatusAction(qr, qr.status === 'ACTIVE' ? 'pause' : 'activate')}
+   436→                            disabled={qr.status === 'REVOKED'}
+   437→                          >
+   438→                            {qr.status === 'ACTIVE' ? (
+   439→                              <>
+   440→                                <PauseCircle className="size-4" aria-hidden /> Pause
+   441→                              </>
+   442→                            ) : (
+   443→                              <>
+   444→                                <PlayCircle className="size-4" aria-hidden /> Activate
+   445→                              </>
+   446→                            )}
+   447→                          </DropdownMenuItem>
+   448→                          <DropdownMenuItem
+   449→                            onClick={() => setRevokeTarget(qr)}
+   450→                            disabled={qr.status === 'REVOKED'}
+   451→                            variant="destructive"
+   452→                          >
+   453→                            <XCircle className="size-4" aria-hidden /> Revoke permanently
+   454→                          </DropdownMenuItem>
+   455→                          {qr.item ? (
+   456→                            <DropdownMenuItem
+   457→                              onClick={() => markItemState(qr, qr.item?.state === 'LOST' ? 'RECOVERED' : 'LOST')}
+   458→                            >
+   459→                              {qr.item.state === 'LOST' ? (
+   460→                                <>
+   461→                                  <Undo2 className="size-4" aria-hidden /> Mark recovered
+   462→                                </>
+   463→                              ) : (
+   464→                                <>
+   465→                                  <PackageSearch className="size-4" aria-hidden /> Mark lost
+   466→                                </>
+   467→                              )}
+   468→                            </DropdownMenuItem>
+   469→                          ) : null}
+   470→                        </DropdownMenuContent>
+   471→                      </DropdownMenu>
+   472→                    </div>
+   473→                    <div className="mt-3 border-t border-line pt-3">
+   474→                      <OpenPreviewButton qrId={qr.id} qrName={qr.name} className="h-11 w-full text-xs" />
+   475→                    </div>
+   476→                  </CardContent>
+   477→                </Card>
+   478→              )
+   479→            })}
+   480→          </div>
+   481→        </>
+   482→      )}
+   483→
+   484→      {/* Bulk action bar */}
+   485→      {selected.size > 0 ? (
+   486→        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-4 py-3 backdrop-blur lg:pl-[17.5rem]">
+   487→          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
+   488→            <span className="text-sm font-medium text-ink">{selected.size} selected</span>
+   489→            <Button variant="outline" className="h-11" disabled={bulkBusy} onClick={() => runBulk('pause')}>
+   490→              <PauseCircle className="size-4" aria-hidden /> Pause
+   491→            </Button>
+   492→            <Button variant="outline" className="h-11" disabled={bulkBusy} onClick={() => runBulk('activate')}>
+   493→              <PlayCircle className="size-4" aria-hidden /> Activate
+   494→            </Button>
+   495→            <Button
+   496→              variant="outline"
+   497→              className="h-11"
+   498→              disabled={bulkBusy}
+   499→              onClick={() => setBulkMoveOpen(true)}
+   500→            >
+   501→              <FolderInput className="size-4" aria-hidden /> Move to collection
+   502→            </Button>
+   503→            <Button variant="ghost" className="h-11" onClick={() => setSelected(new Set())}>
+   504→              Clear selection
+   505→            </Button>
+   506→          </div>
+   507→        </div>
+   508→      ) : null}
+   509→
+   510→      <CreateQrWizard
+   511→        open={createOpen}
+   512→        onOpenChange={setCreateOpen}
+   513→        collections={collections.data?.collections ?? []}
+   514→        onCreated={() => {
+   515→          refresh()
+   516→          collections.refresh()
+   517→        }}
+   518→      />
+   519→
+   520→      {/* Revoke confirmation */}
+   521→      <AlertDialog open={!!revokeTarget} onOpenChange={(v) => !v && setRevokeTarget(null)}>
+   522→        <AlertDialogContent className="rounded-2xl">
+   523→          <AlertDialogHeader>
+   524→            <AlertDialogTitle>Revoke &quot;{revokeTarget?.name}&quot;?</AlertDialogTitle>
+   525→            <AlertDialogDescription asChild>
+   526→              <div className="space-y-2 text-sm">
+   527→                <p>
+   528→                  Revoking <strong>permanently disables this QR</strong>. Old codes never work again - anyone
+   529→                  scanning this physical code will only see an &quot;identity revoked&quot; notice.
+   530→                </p>
+   531→                <p>This cannot be undone. If you only want a temporary break, pause it instead.</p>
+   532→              </div>
+   533→            </AlertDialogDescription>
+   534→          </AlertDialogHeader>
+   535→          <AlertDialogFooter>
+   536→            <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
+   537→            <AlertDialogAction
+   538→              className="h-11 bg-red-600 text-white hover:bg-red-700"
+   539→              onClick={(e) => {
+   540→                e.preventDefault()
+   541→                confirmRevoke()
+   542→              }}
+   543→            >
+   544→              Revoke permanently
+   545→            </AlertDialogAction>
+   546→          </AlertDialogFooter>
+   547→        </AlertDialogContent>
+   548→      </AlertDialog>
+   549→
+   550→      {/* Bulk move dialog */}
+   551→      <Dialog open={bulkMoveOpen} onOpenChange={setBulkMoveOpen}>
+   552→        <DialogContent className="rounded-2xl sm:max-w-sm">
+   553→          <DialogHeader>
+   554→            <DialogTitle>Move {selected.size} identities</DialogTitle>
+   555→            <DialogDescription>
+   556→              They will all be moved into the collection you pick. Nothing else changes.
+   557→            </DialogDescription>
+   558→          </DialogHeader>
+   559→          <div className="space-y-2">
+   560→            {(collections.data?.collections ?? []).length === 0 ? (
+   561→              <p className="text-sm text-ink-soft">
+   562→                You have no collections yet. Create one first from the Collections page.
+   563→              </p>
+   564→            ) : (
+   565→              collections.data?.collections.map((c) => (
+   566→                <Button
+   567→                  key={c.id}
+   568→                  variant="outline"
+   569→                  className="h-11 w-full justify-between"
+   570→                  disabled={bulkBusy}
+   571→                  onClick={() => runBulkMove(c.id)}
+   572→                >
+   573→                  {c.name}
+   574→                  <span className="text-xs text-ink-soft">{c.qrCount} QRs</span>
+   575→                </Button>
+   576→              ))
+   577→            )}
+   578→          </div>
+   579→        </DialogContent>
+   580→      </Dialog>
+   581→    </div>
+   582→  )
+   583→}
+   584→
+   585→/* ------------------------------------------------------------------ */
+   586→/* CREATE WIZARD - pick need -> detailed form -> privacy -> QR ready    */
+   587→/* ------------------------------------------------------------------ */
+   588→
+   589→interface ContactRow {
+   590→  name: string
+   591→  phone: string
+   592→  relation: string
+   593→}
+   594→
+   595→function CreateQrWizard({
+   596→  open,
+   597→  onOpenChange,
+   598→  collections,
+   599→  onCreated,
+   600→}: {
+   601→  open: boolean
+   602→  onOpenChange: (v: boolean) => void
+   603→  collections: Array<{ id: string; name: string }>
+   604→  onCreated: () => void
+   605→}) {
+   606→  const [step, setStep] = useState<0 | 1 | 2 | 3>(0)
+   607→  const [purpose, setPurpose] = useState<PurposeDef | null>(null)
+   608→
+   609→  // Private bookkeeping
+   610→  const [name, setName] = useState('')
+   611→  const [category, setCategory] = useState('')
+   612→  const [collectionId, setCollectionId] = useState('none')
+   613→
+   614→  // Public base fields
+   615→  const [publicName, setPublicName] = useState('')
+   616→  const [description, setDescription] = useState('')
+   617→  const [instructions, setInstructions] = useState('')
+   618→  const [medicalAlert, setMedicalAlert] = useState('')
+   619→
+   620→  // Detailed per-purpose fields
+   621→  const [values, setValues] = useState<Record<string, string>>({})
+   622→  const [contacts, setContacts] = useState<ContactRow[]>([{ name: '', phone: '', relation: '' }])
+   623→
+   624→  // Privacy + look
+   625→  const [preset, setPreset] = useState('balanced')
+   626→  const [theme, setTheme] = useState('minimal')
+   627→  const [accent, setAccent] = useState('#12B8A6')
+   628→  const [activate, setActivate] = useState(true)
+   629→  const [busy, setBusy] = useState(false)
+   630→
+   631→  // Ready step
+   632→  const [qrDataUrl, setQrDataUrl] = useState('')
+   633→  const [scanUrl, setScanUrl] = useState('')
+   634→  const [createdRef, setCreatedRef] = useState('')
+   635→
+   636→  const reset = () => {
+   637→    setStep(0)
+   638→    setPurpose(null)
+   639→    setName('')
+   640→    setCategory('')
+   641→    setCollectionId('none')
+   642→    setPublicName('')
+   643→    setDescription('')
+   644→    setInstructions('')
+   645→    setMedicalAlert('')
+   646→    setValues({})
+   647→    setContacts([{ name: '', phone: '', relation: '' }])
+   648→    setPreset('balanced')
+   649→    setTheme('minimal')
+   650→    setAccent('#12B8A6')
+   651→    setActivate(true)
+   652→    setQrDataUrl('')
+   653→    setScanUrl('')
+   654→    setCreatedRef('')
+   655→  }
+   656→
+   657→  useEffect(() => {
+   658→    if (open) reset()
+   659→  }, [open])
+   660→
+   661→  const choosePurpose = (p: PurposeDef) => {
+   662→    setPurpose(p)
+   663→    setCategory(p.categories[0])
+   664→    setTheme(p.defaultTheme)
+   665→    setAccent(p.defaultAccent)
+   666→    setStep(1)
+   667→  }
+   668→
+   669→  const setVal = (key: string, v: string) => setValues((prev) => ({ ...prev, [key]: v }))
+   670→
+   671→  const sectionsOf = (p: PurposeDef): string[] => Array.from(new Set([...p.baseFields.map((b) => b.section), ...p.fields.map((f) => f.section)]))
+   672→
+   673→  const canProceedForm = purpose && name.trim().length >= 2
+   674→
+   675→  const submit = async () => {
+   676→    if (!purpose) return
+   677→    setBusy(true)
+   678→    try {
+   679→      const cleanContacts = purpose.id === 'EMERGENCY'
+   680→        ? contacts.filter((c) => c.name.trim() && c.phone.trim()).slice(0, 5)
+   681→        : undefined
+   682→      const res = await apiPost<{ qr: QrRow; rawToken: string }>('/api/qrs', {
+   683→        purpose: purpose.id,
+   684→        name: name.trim(),
+   685→        category,
+   686→        publicName: (publicName || name).trim(),
+   687→        description: description.trim(),
+   688→        publicInstructions: instructions.trim(),
+   689→        medicalAlert: purpose.id === 'EMERGENCY' ? medicalAlert.trim() : '',
+   690→        collectionId: collectionId === 'none' ? '' : collectionId,
+   691→        publicMeta: values,
+   692→        contacts: cleanContacts,
+   693→        preset,
+   694→        theme,
+   695→        accent,
+   696→        activate,
+   697→      })
+   698→      const url = `${window.location.origin}/?scan=${res.rawToken}`
+   699→      const dataUrl = await QRCode.toDataURL(url, {
+   700→        width: 720,
+   701→        margin: 2,
+   702→        color: { dark: '#101B2B', light: '#FFFFFF' },
+   703→        errorCorrectionLevel: 'M',
+   704→      })
+   705→      setScanUrl(url)
+   706→      setQrDataUrl(dataUrl)
+   707→      setCreatedRef(res.qr.ref)
+   708→      setStep(3)
+   709→      onCreated()
+   710→      toast.success(`QR identity created (${res.qr.ref})`)
+   711→    } catch (e) {
+   712→      showErr(e)
+   713→    } finally {
+   714→      setBusy(false)
+   715→    }
+   716→  }
+   717→
+   718→  const download = async (format: 'png' | 'svg') => {
+   719→    if (!qrDataUrl || !createdRef) return
+   720→    if (format === 'png') {
+   721→      const a = document.createElement('a')
+   722→      a.href = qrDataUrl
+   723→      a.download = `qrsafe-${createdRef}.png`
+   724→      document.body.appendChild(a)
+   725→      a.click()
+   726→      a.remove()
+   727→      toast.success('PNG downloaded')
+   728→      return
+   729→    }
+   730→    try {
+   731→      const svg = await QRCode.toString(scanUrl, { type: 'svg', margin: 2, color: { dark: '#101B2B', light: '#FFFFFF' }, width: 512 })
+   732→      const blob = new Blob([svg], { type: 'image/svg+xml' })
+   733→      const blobUrl = URL.createObjectURL(blob)
+   734→      const a = document.createElement('a')
+   735→      a.href = blobUrl
+   736→      a.download = `qrsafe-${createdRef}.svg`
+   737→      document.body.appendChild(a)
+   738→      a.click()
+   739→      a.remove()
+   740→      setTimeout(() => URL.revokeObjectURL(blobUrl), 4000)
+   741→      toast.success('SVG downloaded')
+   742→    } catch {
+   743→      toast.error('Could not build the SVG')
+   744→    }
+   745→  }
+   746→
+   747→  const stepLabels = ['Need', 'Details', 'Privacy', 'Done']
+   748→
+   749→  return (
+   750→    <Dialog open={open} onOpenChange={onOpenChange}>
+   751→      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl thin-scroll">
+   752→        <DialogHeader>
+   753→          <DialogTitle className="font-display">
+   754→            {step === 3 ? 'Your QR is ready' : 'Create a QR identity'}
+   755→          </DialogTitle>
+   756→          <DialogDescription>
+   757→            {step === 0 && 'What do you need this QR code for? Pick a need and we will build the right detailed form for you.'}
+   758→            {step === 1 && purpose && `Tell us everything about it - you control later exactly what scanners can see.`}
+   759→            {step === 2 && 'Choose what scanners may see and how your scan page looks.'}
+   760→            {step === 3 && 'Anyone who scans this code lands on your QRSafe scan page with the information you approved.'}
+   761→          </DialogDescription>
+   762→        </DialogHeader>
+   763→
+   764→        {/* Progress dots */}
+   765→        {step < 3 ? (
+   766→          <div className="flex items-center gap-2" aria-label={`Step ${step + 1} of 3`}>
+   767→            {stepLabels.slice(0, 3).map((label, i) => (
+   768→              <div key={label} className="flex flex-1 items-center gap-2">
+   769→                <span
+   770→                  className={
+   771→                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ' +
+   772→                    (i < step
+   773→                      ? 'bg-accent text-accent-foreground'
+   774→                      : i === step
+   775→                        ? 'border-2 border-accent text-accent'
+   776→                        : 'border border-line text-ink-soft')
+   777→                  }
+   778→                >
+   779→                  {i + 1}
+   780→                </span>
+   781→                <span className={'text-xs font-medium ' + (i === step ? 'text-ink' : 'text-ink-soft')}>{label}</span>
+   782→                {i < 2 ? <span className="h-px flex-1 bg-line" /> : null}
+   783→              </div>
+   784→            ))}
+   785→          </div>
+   786→        ) : null}
+   787→
+   788→        {/* STEP 0 - pick the need */}
+   789→        {step === 0 ? (
+   790→          <div className="grid gap-3 sm:grid-cols-2">
+   791→            {PURPOSES.map((p) => {
+   792→              const Icon = PURPOSE_ICON[p.id] ?? PackageSearch
+   793→              return (
+   794→                <button
+   795→                  key={p.id}
+   796→                  type="button"
+   797→                  onClick={() => choosePurpose(p)}
+   798→                  className="group flex flex-col items-start gap-2 rounded-xl border border-line bg-card p-4 text-left transition-all hover:border-accent hover:shadow-md focus-visible:outline-2 focus-visible:outline-accent"
+   799→                >
+   800→                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/10 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
+   801→                    <Icon className="size-5" aria-hidden />
+   802→                  </span>
+   803→                  <span className="text-sm font-semibold text-ink">{p.label}</span>
+   804→                  <span className="text-xs leading-relaxed text-ink-soft">{p.tagline}</span>
+   805→                </button>
+   806→              )
+   807→            })}
+   808→          </div>
+   809→        ) : null}
+   810→
+   811→        {/* STEP 1 - the very detailed form */}
+   812→        {step === 1 && purpose ? (
+   813→          <div className="space-y-5">
+   814→            <div className="rounded-xl border border-line bg-secondary/40 p-3">
+   815→              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Selected need</p>
+   816→              <p className="mt-1 text-sm font-semibold text-ink">{purpose.label}</p>
+   817→              <ul className="mt-1.5 space-y-1">
+   818→                {purpose.wizardBlurb.map((b) => (
+   819→                  <li key={b} className="flex items-start gap-1.5 text-xs text-ink-soft">
+   820→                    <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
+   821→                    {b}
+   822→                  </li>
+   823→                ))}
+   824→              </ul>
+   825→            </div>
+   826→
+   827→            {/* Private bookkeeping */}
+   828→            <div className="space-y-4">
+   829→              <SectionHeading icon={ShieldCheck} title="Private setup" hint="Only you see this - never shown to scanners." />
+   830→              <Field label="Private name" hint="How this identity is listed in YOUR dashboard.">
+   831→                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={purpose.id === 'EMERGENCY' ? 'e.g. Dad emergency card' : 'e.g. Blue backpack'} className="h-11" maxLength={80} />
+   832→              </Field>
+   833→              <Field label="Category">
+   834→                <Select value={category} onValueChange={setCategory}>
+   835→                  <SelectTrigger className="h-11 w-full" aria-label="Category">
+   836→                    <SelectValue />
+   837→                  </SelectTrigger>
+   838→                  <SelectContent>
+   839→                    {purpose.categories.map((c) => (
+   840→                      <SelectItem key={c} value={c}>
+   841→                        {c}
+   842→                      </SelectItem>
+   843→                    ))}
+   844→                  </SelectContent>
+   845→                </Select>
+   846→              </Field>
+   847→              <Field label="Collection" hint="Optional grouping for your dashboard.">
+   848→                <Select value={collectionId} onValueChange={setCollectionId}>
+   849→                  <SelectTrigger className="h-11 w-full" aria-label="Collection">
+   850→                    <SelectValue />
+   851→                  </SelectTrigger>
+   852→                  <SelectContent>
+   853→                    <SelectItem value="none">No collection</SelectItem>
+   854→                    {collections.map((c) => (
+   855→                      <SelectItem key={c.id} value={c.id}>
+   856→                        {c.name}
+   857→                      </SelectItem>
+   858→                    ))}
+   859→                  </SelectContent>
+   860→                </Select>
+   861→              </Field>
+   862→            </div>
+   863→
+   864→            {/* Detailed public sections */}
+   865→            {sectionsOf(purpose).map((sectionKey) => {
+   866→              const sec = purpose.sections.find((s) => s.key === sectionKey)
+   867→              const SecIcon = SECTION_ICON[sectionKey] ?? Info
+   868→              const baseFields = purpose.baseFields.filter((b) => b.section === sectionKey && b.key !== 'category' && b.key !== 'photo')
+   869→              const customFields = purpose.fields.filter((f) => f.section === sectionKey)
+   870→              if (baseFields.length === 0 && customFields.length === 0) return null
+   871→              return (
+   872→                <div key={sectionKey} className="space-y-4">
+   873→                  <SectionHeading
+   874→                    icon={SecIcon}
+   875→                    title={sec?.label ?? sectionKey}
+   876→                    hint={sec?.description}
+   877→                  />
+   878→                  {baseFields.map((b) => (
+   879→                    <BaseFieldInput
+   880→                      key={b.key}
+   881→                      def={b}
+   882→                      publicName={publicName}
+   883→                      setPublicName={setPublicName}
+   884→                      description={description}
+   885→                      setDescription={setDescription}
+   886→                      instructions={instructions}
+   887→                      setInstructions={setInstructions}
+   888→                      medicalAlert={medicalAlert}
+   889→                      setMedicalAlert={setMedicalAlert}
+   890→                    />
+   891→                  ))}
+   892→                  {customFields.map((f) => (
+   893→                    <FieldInput key={f.key} def={f} value={values[f.key] ?? ''} onChange={(v) => setVal(f.key, v)} />
+   894→                  ))}
+   895→                </div>
+   896→              )
+   897→            })}
+   898→
+   899→            {/* Emergency contacts repeater */}
+   900→            {purpose.id === 'EMERGENCY' ? (
+   901→              <div className="space-y-3">
+   902→                <SectionHeading icon={Phone} title="Emergency contacts" hint="Tap-to-call buttons on the scan page. Add up to 5." />
+   903→                {contacts.map((c, i) => (
+   904→                  <div key={i} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+   905→                    <Input
+   906→                      value={c.name}
+   907→                      onChange={(e) => setContacts((prev) => prev.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+   908→                      placeholder="Contact name"
+   909→                      className="h-11"
+   910→                      aria-label={`Contact ${i + 1} name`}
+   911→                      maxLength={60}
+   912→                    />
+   913→                    <Input
+   914→                      value={c.phone}
+   915→                      onChange={(e) => setContacts((prev) => prev.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)))}
+   916→                      placeholder="Phone number"
+   917→                      className="h-11"
+   918→                      aria-label={`Contact ${i + 1} phone`}
+   919→                      inputMode="tel"
+   920→                      maxLength={24}
+   921→                    />
+   922→                    <Input
+   923→                      value={c.relation}
+   924→                      onChange={(e) => setContacts((prev) => prev.map((x, j) => (j === i ? { ...x, relation: e.target.value } : x)))}
+   925→                      placeholder="Relation (e.g. Father)"
+   926→                      className="h-11"
+   927→                      aria-label={`Contact ${i + 1} relation`}
+   928→                      maxLength={40}
+   929→                    />
+   930→                    <Button
+   931→                      variant="ghost"
+   932→                      size="icon"
+   933→                      className="h-11 w-11 shrink-0"
+   934→                      aria-label={`Remove contact ${i + 1}`}
+   935→                      onClick={() => setContacts((prev) => (prev.length === 1 ? prev : prev.filter((_, j) => j !== i)))}
+   936→                      disabled={contacts.length === 1}
+   937→                    >
+   938→                      <Trash2 className="size-4" aria-hidden />
+   939→                    </Button>
+   940→                  </div>
+   941→                ))}
+   942→                {contacts.length < 5 ? (
+   943→                  <Button variant="outline" className="h-11" onClick={() => setContacts((prev) => [...prev, { name: '', phone: '', relation: '' }])}>
+   944→                    <Plus className="size-4" aria-hidden /> Add another contact
+   945→                  </Button>
+   946→                ) : null}
+   947→              </div>
+   948→            ) : null}
+   949→          </div>
+   950→        ) : null}
+   951→
+   952→        {/* STEP 2 - privacy + look */}
+   953→        {step === 2 && purpose ? (
+   954→          <div className="space-y-5">
+   955→            <div className="space-y-2">
+   956→              <p className="text-sm font-semibold text-ink">Who may see what when they scan?</p>
+   957→              {VISIBILITY_PRESETS.map((p) => (
+   958→                <label
+   959→                  key={p.id}
+   960→                  className={
+   961→                    'flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all ' +
+   962→                    (preset === p.id ? 'border-accent bg-accent/5 shadow-sm' : 'border-line bg-card hover:border-accent/50')
+   963→                  }
+   964→                >
+   965→                  <input
+   966→                    type="radio"
+   967→                    name="preset"
+   968→                    value={p.id}
+   969→                    checked={preset === p.id}
+   970→                    onChange={() => setPreset(p.id)}
+   971→                    className="mt-1 accent-[var(--accent)]"
+   972→                    aria-label={p.label}
+   973→                  />
+   974→                  <span>
+   975→                    <span className="block text-sm font-semibold text-ink">{p.label}</span>
+   976→                    <span className="mt-0.5 block text-xs leading-relaxed text-ink-soft">{p.description}</span>
+   977→                  </span>
+   978→                </label>
+   979→              ))}
+   980→              <p className="text-xs text-ink-soft">
+   981→                This is only a starting point - after creating, open the QR and fine-tune every single field, exactly like card controls in a banking app.
+   982→              </p>
+   983→            </div>
+   984→
+   985→            <div className="grid gap-4 sm:grid-cols-2">
+   986→              <Field label="Scan page theme">
+   987→                <Select value={theme} onValueChange={setTheme}>
+   988→                  <SelectTrigger className="h-11 w-full" aria-label="Theme">
+   989→                    <SelectValue />
+   990→                  </SelectTrigger>
+   991→                  <SelectContent>
+   992→                    {THEME_OPTIONS.map((t) => (
+   993→                      <SelectItem key={t.value} value={t.value}>
+   994→                        {t.label}
+   995→                      </SelectItem>
+   996→                    ))}
+   997→                  </SelectContent>
+   998→                </Select>
+   999→              </Field>
+  1000→              <Field label="Accent colour">
+  1001→                <div className="flex flex-wrap items-center gap-2 pt-1.5">
+  1002→                  {ACCENT_SWATCHES.map((c) => (
+  1003→                    <button
+  1004→                      key={c}
+  1005→                      type="button"
+  1006→                      aria-label={`Accent ${c}`}
+  1007→                      aria-pressed={accent === c}
+  1008→                      onClick={() => setAccent(c)}
+  1009→                      className={
+  1010→                        'h-9 w-9 rounded-full border-2 transition-transform hover:scale-110 ' +
+  1011→                        (accent === c ? 'border-ink shadow-md' : 'border-transparent')
+  1012→                      }
+  1013→                      style={{ backgroundColor: c }}
+  1014→                    />
+  1015→                  ))}
+  1016→                </div>
+  1017→              </Field>
+  1018→            </div>
+  1019→
+  1020→            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink">
+  1021→              <Switch checked={activate} onCheckedChange={(v) => setActivate(v)} aria-label="Activate immediately" />
+  1022→              Activate immediately - scanners can see the profile right away
+  1023→            </label>
+  1024→          </div>
+  1025→        ) : null}
+  1026→
+  1027→        {/* STEP 3 - the generated QR */}
+  1028→        {step === 3 ? (
+  1029→          <div className="flex flex-col items-center gap-4 pb-2">
+  1030→            {qrDataUrl ? (
+  1031→              <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
+  1032→                <img src={qrDataUrl} alt={`QR code for ${createdRef}`} className="h-56 w-56" />
+  1033→              </div>
+  1034→            ) : (
+  1035→              <div className="flex h-56 w-56 items-center justify-center rounded-2xl border border-line bg-secondary/40">
+  1036→                <RefreshCw className="size-6 animate-spin text-ink-soft" aria-hidden />
+  1037→              </div>
+  1038→            )}
+  1039→            <div className="text-center">
+  1040→              <p className="font-mono text-sm font-semibold text-ink">{createdRef}</p>
+  1041→              <p className="mt-1 max-w-sm break-all text-xs text-ink-soft">
+  1042→                Encodes a secure QRSafe link - scanners always land on your verified scan page, never raw text.
+  1043→              </p>
+  1044→            </div>
+  1045→            <div className="flex flex-wrap items-center justify-center gap-2">
+  1046→              <Button className="h-11" onClick={() => void download('png')}>
+  1047→                <Download className="size-4" aria-hidden /> Download PNG
+  1048→              </Button>
+  1049→              <Button variant="outline" className="h-11" onClick={() => void download('svg')}>
+  1050→                <Download className="size-4" aria-hidden /> Download SVG
+  1051→              </Button>
+  1052→              <Button
+  1053→                variant="outline"
+  1054→                className="h-11"
+  1055→                onClick={() => {
+  1056→                  const w = window.open(scanUrl, '_blank')
+  1057→                  if (!w) toast.error('Allow pop-ups to preview the scan page')
+  1058→                }}
+  1059→              >
+  1060→                <Info className="size-4" aria-hidden /> Preview scan page
+  1061→              </Button>
+  1062→            </div>
+  1063→            {!activate ? (
+  1064→              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+  1065→                This identity is created but not activated yet. Activate it from the dashboard when your sticker or tag is printed.
+  1066→              </p>
+  1067→            ) : null}
+  1068→          </div>
+  1069→        ) : null}
+  1070→
+  1071→        {/* Footer controls */}
+  1072→        <DialogFooter className="gap-2">
+  1073→          {step === 0 ? (
+  1074→            <Button variant="outline" className="h-11" onClick={() => onOpenChange(false)}>
+  1075→              Cancel
+  1076→            </Button>
+  1077→          ) : step === 3 ? (
+  1078→            <Button className="h-11" onClick={() => onOpenChange(false)}>
+  1079→              Done
+  1080→            </Button>
+  1081→          ) : (
+  1082→            <>
+  1083→              <Button variant="outline" className="h-11" onClick={() => setStep((s) => (s === 1 ? 0 : 1))} disabled={busy}>
+  1084→                <ArrowLeft className="size-4" aria-hidden /> Back
+  1085→              </Button>
+  1086→              {step === 1 ? (
+  1087→                <Button className="h-11" onClick={() => setStep(2)} disabled={!canProceedForm || busy}>
+  1088→                  Continue <ArrowRight className="size-4" aria-hidden />
+  1089→                </Button>
+  1090→              ) : (
+  1091→                <Button className="h-11" onClick={() => void submit()} disabled={busy}>
+  1092→                  {busy ? 'Generating...' : activate ? 'Generate & activate QR' : 'Generate QR'}
+  1093→                </Button>
+  1094→              )}
+  1095→            </>
+  1096→          )}
+  1097→        </DialogFooter>
+  1098→      </DialogContent>
+  1099→    </Dialog>
+  1100→  )
+  1101→}
+  1102→
+  1103→function SectionHeading({ icon: Icon, title, hint }: { icon: typeof Info; title: string; hint?: string }) {
+  1104→  return (
+  1105→    <div className="flex items-start gap-2 border-b border-line pb-2">
+  1106→      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent">
+  1107→        <Icon className="size-3.5" aria-hidden />
+  1108→      </span>
+  1109→      <div className="min-w-0">
+  1110→        <p className="text-sm font-semibold text-ink">{title}</p>
+  1111→        {hint ? <p className="text-xs text-ink-soft">{hint}</p> : null}
+  1112→      </div>
+  1113→    </div>
+  1114→  )
+  1115→}
+  1116→
+  1117→function BaseFieldInput({
+  1118→  def,
+  1119→  publicName,
+  1120→  setPublicName,
+  1121→  description,
+  1122→  setDescription,
+  1123→  instructions,
+  1124→  setInstructions,
+  1125→  medicalAlert,
+  1126→  setMedicalAlert,
+  1127→}: {
+  1128→  def: { key: string; label: string; hint?: string }
+  1129→  publicName: string
+  1130→  setPublicName: (v: string) => void
+  1131→  description: string
+  1132→  setDescription: (v: string) => void
+  1133→  instructions: string
+  1134→  setInstructions: (v: string) => void
+  1135→  medicalAlert: string
+  1136→  setMedicalAlert: (v: string) => void
+  1137→}) {
+  1138→  switch (def.key) {
+  1139→    case 'publicName':
+  1140→      return (
+  1141→        <Field label={def.label} hint={def.hint}>
+  1142→          <Input value={publicName} onChange={(e) => setPublicName(e.target.value)} placeholder="Shown as the headline when scanned" className="h-11" maxLength={60} />
+  1143→        </Field>
+  1144→      )
+  1145→    case 'description':
+  1146→      return (
+  1147→        <Field label={def.label} hint={def.hint}>
+  1148→          <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="A sentence or two scanners will read" rows={2} maxLength={500} />
+  1149→        </Field>
+  1150→      )
+  1151→    case 'instructions':
+  1152→      return (
+  1153→        <Field label={def.label} hint={def.hint}>
+  1154→          <Textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="What exactly should the person who scans do?" rows={2} maxLength={300} />
+  1155→        </Field>
+  1156→      )
+  1157→    case 'medicalAlert':
+  1158→      return (
+  1159→        <Field label={def.label} hint={def.hint ?? 'Displayed as a red banner - keep it short and critical only.'}>
+  1160→          <Input value={medicalAlert} onChange={(e) => setMedicalAlert(e.target.value)} placeholder="e.g. Insulin dependent diabetic" className="h-11" maxLength={200} />
+  1161→        </Field>
+  1162→      )
+  1163→    default:
+  1164→      // photo base field: owner can attach it later from the identity tab
+  1165→      return (
+  1166→        <div className="rounded-lg border border-dashed border-line bg-secondary/40 px-3 py-2.5">
+  1167→          <p className="text-xs text-ink-soft">{def.label}: you can attach a photo after creating, from the identity tab.</p>
+  1168→        </div>
+  1169→      )
+  1170→  }
+  1171→}
+  1172→
+  1173→function FieldInput({ def, value, onChange }: { def: FieldDef; value: string; onChange: (v: string) => void }) {
+  1174→  if (def.kind === 'textarea') {
+  1175→    return (
+  1176→      <Field label={def.label} hint={def.hint}>
+  1177→        <Textarea value={value} onChange={(e) => onChange(e.target.value)} placeholder={def.placeholder} rows={2} maxLength={def.maxLength ?? 300} />
+  1178→      </Field>
+  1179→    )
+  1180→  }
+  1181→  if (def.kind === 'select') {
+  1182→    return (
+  1183→      <Field label={def.label} hint={def.hint}>
+  1184→        <Select value={value || '_none'} onValueChange={(v) => onChange(v === '_none' ? '' : v)}>
+  1185→          <SelectTrigger className="h-11 w-full" aria-label={def.label}>
+  1186→            <SelectValue placeholder="Choose..." />
+  1187→          </SelectTrigger>
+  1188→          <SelectContent>
+  1189→            <SelectItem value="_none">Not specified</SelectItem>
+  1190→            {(def.options ?? []).map((o) => (
+  1191→              <SelectItem key={o} value={o}>
+  1192→                {o}
+  1193→              </SelectItem>
+  1194→            ))}
+  1195→          </SelectContent>
+  1196→        </Select>
+  1197→      </Field>
+  1198→    )
+  1199→  }
+  1200→  return (
+  1201→    <Field label={def.label} hint={def.hint}>
+  1202→      <Input
+  1203→        value={value}
+  1204→        onChange={(e) => onChange(e.target.value)}
+  1205→        placeholder={def.placeholder}
+  1206→        className="h-11"
+  1207→        inputMode={def.kind === 'tel' ? 'tel' : def.kind === 'email' ? 'email' : def.kind === 'url' ? 'url' : def.kind === 'number' ? 'numeric' : undefined}
+  1208→        type={def.kind === 'email' ? 'email' : def.kind === 'url' ? 'url' : 'text'}
+  1209→        maxLength={def.maxLength ?? 120}
+  1210→      />
+  1211→    </Field>
+  1212→  )
+  1213→}
+  1214→
+  1215→// Keep the dynamic icon maps typed without unused-import churn.
+  1216→void SECTION_ICON
+  1217→

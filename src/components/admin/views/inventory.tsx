@@ -22,6 +22,7 @@ import {
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
 import { MetricCard } from '@/components/shared/metric-card'
+import { Reveal, RevealSide } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -304,6 +305,7 @@ export default function InventoryView() {
           </motion.div>
 
           {/* Stock tabs */}
+          <RevealSide direction="left" delay={0.08} distance={44}>
           <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
             <TabsList aria-label="Inventory filters">
               <TabsTrigger value="all">All products ({products.length})</TabsTrigger>
@@ -315,6 +317,7 @@ export default function InventoryView() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
+          </RevealSide>
 
           {listed.length === 0 ? (
             <EmptyState
@@ -342,6 +345,7 @@ export default function InventoryView() {
             />
           ) : (
             <>
+              <Reveal delay={0.12} y={18}>
               <div className="overflow-hidden rounded-xl border border-line bg-card">
                 <Table>
                   <TableHeader>
@@ -476,6 +480,7 @@ export default function InventoryView() {
                   </TableBody>
                 </Table>
               </div>
+              </Reveal>
               <Pager page={safePage} pages={pages} total={listed.length} onChange={setPage} />
             </>
           )}

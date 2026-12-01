@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Chip, CASE_STATUS_LABEL, CASE_STATUS_TONE, ChatBubble, ErrorPanel, ListSkeleton, PageHeader, fmtDateTime, safeJsonParse, showErr, timeAgo } from '../ui'
+import { Reveal3D, RevealSide } from '@/components/shared/reveal'
 import type { DashboardNav } from '../types'
 import {
   ArrowLeft,
@@ -152,136 +153,144 @@ export default function CaseDetailView({ caseId, nav }: { caseId: string; nav: D
 
       {/* Found report context */}
       {kase.foundReport ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Finder&apos;s report</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-4">
-            {kase.foundReport.photo && kase.foundReport.photo.startsWith('data:') ? (
-              <img
-                src={kase.foundReport.photo}
-                alt="Photo submitted by the finder"
-                className="h-24 w-24 rounded-lg border border-line object-cover"
-              />
-            ) : null}
-            <div className="min-w-0 flex-1 space-y-1 text-sm">
-              <p className="text-ink">{kase.foundReport.message}</p>
-              <p className="text-xs text-ink-soft">Found at: {kase.foundReport.placeFound || 'place not given'}</p>
-              <p className="text-xs text-ink-soft">Found on: {fmtDateTime(kase.foundReport.foundAt)}</p>
-              {kase.foundReport.reporterContact ? (
-                <p className="text-xs text-ink-soft">Contact: {kase.foundReport.reporterContact}</p>
+        <Reveal3D>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Finder&apos;s report</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-4">
+              {kase.foundReport.photo && kase.foundReport.photo.startsWith('data:') ? (
+                <img
+                  src={kase.foundReport.photo}
+                  alt="Photo submitted by the finder"
+                  className="h-24 w-24 rounded-lg border border-line object-cover"
+                />
               ) : null}
-            </div>
-          </CardContent>
-        </Card>
+              <div className="min-w-0 flex-1 space-y-1 text-sm">
+                <p className="text-ink">{kase.foundReport.message}</p>
+                <p className="text-xs text-ink-soft">Found at: {kase.foundReport.placeFound || 'place not given'}</p>
+                <p className="text-xs text-ink-soft">Found on: {fmtDateTime(kase.foundReport.foundAt)}</p>
+                {kase.foundReport.reporterContact ? (
+                  <p className="text-xs text-ink-soft">Contact: {kase.foundReport.reporterContact}</p>
+                ) : null}
+              </div>
+            </CardContent>
+          </Card>
+        </Reveal3D>
       ) : null}
 
       {/* Status workflow */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Case workflow</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-2">
-          <Select value={statusChoice} onValueChange={setStatusChoice}>
-            <SelectTrigger aria-label="Change case status" className="h-11 w-[240px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ALL_STATUSES.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {CASE_STATUS_LABEL[s] ?? s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button className="h-11" disabled={busy || statusChoice === kase.status} onClick={() => changeStatus(statusChoice)}>
-            Apply status
-          </Button>
-          <Button
-            variant="outline"
-            className="h-11"
-            disabled={busy || kase.status === 'RECOVERED'}
-            onClick={() => changeStatus('RECOVERED')}
-          >
-            <BadgeCheck className="size-4" aria-hidden /> Mark recovered
-          </Button>
-        </CardContent>
-      </Card>
+      <Reveal3D delay={0.05}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Case workflow</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-2">
+            <Select value={statusChoice} onValueChange={setStatusChoice}>
+              <SelectTrigger aria-label="Change case status" className="h-11 w-[240px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ALL_STATUSES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {CASE_STATUS_LABEL[s] ?? s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button className="h-11" disabled={busy || statusChoice === kase.status} onClick={() => changeStatus(statusChoice)}>
+              Apply status
+            </Button>
+            <Button
+              variant="outline"
+              className="h-11"
+              disabled={busy || kase.status === 'RECOVERED'}
+              onClick={() => changeStatus('RECOVERED')}
+            >
+              <BadgeCheck className="size-4" aria-hidden /> Mark recovered
+            </Button>
+          </CardContent>
+        </Card>
+      </Reveal3D>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
         {/* Messages */}
-        <Card className="flex flex-col">
-          <CardHeader>
-            <CardTitle className="text-base">Messages</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-1 flex-col">
-            <div className="max-h-[420px] flex-1 space-y-3 overflow-y-auto thin-scroll pr-1">
-              {kase.messages.length === 0 ? (
-                <p className="py-8 text-center text-sm text-ink-soft">
-                  No messages yet. Say hello to the finder - keep it courteous and never share bank details.
-                </p>
-              ) : (
-                kase.messages.map((m) => (
-                  <ChatBubble
-                    key={m.id}
-                    side={m.senderType === 'OWNER' ? 'owner' : 'other'}
-                    sender={m.senderType === 'OWNER' ? undefined : m.senderName ?? 'Finder'}
-                    content={m.content}
-                    createdAt={m.createdAt}
-                    flagged={m.flagged}
-                  />
-                ))
-              )}
-            </div>
-            <div className="mt-4 flex gap-2 border-t border-line pt-4">
-              <Input
-                value={reply}
-                onChange={(e) => setReply(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault()
-                    sendReply()
-                  }
-                }}
-                placeholder="Reply to the finder..."
-                aria-label="Reply message"
-                className="h-11"
-                maxLength={1000}
-              />
-              <Button className="h-11 shrink-0" onClick={sendReply} disabled={busy || !reply.trim()}>
-                <Send className="size-4" aria-hidden /> Send
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Handover + timeline */}
-        <div className="space-y-5">
-          <HandoverCard caseId={caseId} handover={data.handover} onChanged={refresh} />
-
-          <Card>
+        <RevealSide direction="left">
+          <Card className="flex flex-col">
             <CardHeader>
-              <CardTitle className="text-base">Timeline</CardTitle>
+              <CardTitle className="text-base">Messages</CardTitle>
             </CardHeader>
-            <CardContent>
-              {timeline.length === 0 ? (
-                <p className="text-sm text-ink-soft">No events recorded yet.</p>
-              ) : (
-                <ol className="space-y-3 border-l border-line pl-4">
-                  {[...timeline].reverse().map((t, i) => (
-                    <li key={i} className="relative text-sm">
-                      <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-brand bg-background" />
-                      <p className="font-medium text-ink">{t.event}</p>
-                      <p className="text-xs text-ink-soft">
-                        {t.note} · {timeAgo(t.at)}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              )}
+            <CardContent className="flex flex-1 flex-col">
+              <div className="max-h-[420px] flex-1 space-y-3 overflow-y-auto thin-scroll pr-1">
+                {kase.messages.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-ink-soft">
+                    No messages yet. Say hello to the finder - keep it courteous and never share bank details.
+                  </p>
+                ) : (
+                  kase.messages.map((m) => (
+                    <ChatBubble
+                      key={m.id}
+                      side={m.senderType === 'OWNER' ? 'owner' : 'other'}
+                      sender={m.senderType === 'OWNER' ? undefined : m.senderName ?? 'Finder'}
+                      content={m.content}
+                      createdAt={m.createdAt}
+                      flagged={m.flagged}
+                    />
+                  ))
+                )}
+              </div>
+              <div className="mt-4 flex gap-2 border-t border-line pt-4">
+                <Input
+                  value={reply}
+                  onChange={(e) => setReply(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      sendReply()
+                    }
+                  }}
+                  placeholder="Reply to the finder..."
+                  aria-label="Reply message"
+                  className="h-11"
+                  maxLength={1000}
+                />
+                <Button className="h-11 shrink-0" onClick={sendReply} disabled={busy || !reply.trim()}>
+                  <Send className="size-4" aria-hidden /> Send
+                </Button>
+              </div>
             </CardContent>
           </Card>
-        </div>
+        </RevealSide>
+
+        {/* Handover + timeline */}
+        <RevealSide direction="right" delay={0.08}>
+          <div className="space-y-5">
+            <HandoverCard caseId={caseId} handover={data.handover} onChanged={refresh} />
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Timeline</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {timeline.length === 0 ? (
+                  <p className="text-sm text-ink-soft">No events recorded yet.</p>
+                ) : (
+                  <ol className="space-y-3 border-l border-line pl-4">
+                    {[...timeline].reverse().map((t, i) => (
+                      <li key={i} className="relative text-sm">
+                        <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-brand bg-background" />
+                        <p className="font-medium text-ink">{t.event}</p>
+                        <p className="text-xs text-ink-soft">
+                          {t.note} · {timeAgo(t.at)}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </RevealSide>
       </div>
     </div>
   )

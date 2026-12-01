@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Chip, ErrorPanel, ListSkeleton, PageHeader, SectionTitle, fmtDate, fmtDateTime, showErr } from '../ui'
+import { Reveal3D, RevealSide } from '@/components/shared/reveal'
 import {
   KeyRound,
   Laptop,
@@ -130,55 +131,58 @@ export default function SecurityView() {
       ) : (
         <>
           <section aria-labelledby="sessions">
-            <Card>
-              <CardHeader>
-                <CardTitle id="sessions" className="flex items-center gap-2 text-base">
-                  <MonitorSmartphone className="size-4" aria-hidden /> Active sessions
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {(data?.sessions?.length ?? 0) === 0 ? (
-                  <p className="text-sm text-ink-soft">No active sessions.</p>
-                ) : (
-                  <ul className="divide-y divide-line">
-                    {data?.sessions.map((s) => (
-                      <li key={s.id} className="flex flex-wrap items-center gap-3 py-3">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                          <Laptop className="size-5" aria-hidden />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-ink">{s.device}</p>
-                          <p className="text-xs text-ink-soft">
-                            Signed in {fmtDate(s.createdAt)} · expires {fmtDate(s.expiresAt)}
-                          </p>
-                        </div>
-                        {s.current ? <Chip tone="good">This device</Chip> : null}
-                        {!s.current ? (
-                          <Button
-                            variant="outline"
-                            className="h-11 text-xs"
-                            disabled={busyId === s.id}
-                            onClick={() => revoke(s.id)}
-                          >
-                            Revoke
-                          </Button>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
+            <Reveal3D>
+              <Card>
+                <CardHeader>
+                  <CardTitle id="sessions" className="flex items-center gap-2 text-base">
+                    <MonitorSmartphone className="size-4" aria-hidden /> Active sessions
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {(data?.sessions?.length ?? 0) === 0 ? (
+                    <p className="text-sm text-ink-soft">No active sessions.</p>
+                  ) : (
+                    <ul className="divide-y divide-line">
+                      {data?.sessions.map((s) => (
+                        <li key={s.id} className="flex flex-wrap items-center gap-3 py-3">
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                            <Laptop className="size-5" aria-hidden />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-ink">{s.device}</p>
+                            <p className="text-xs text-ink-soft">
+                              Signed in {fmtDate(s.createdAt)} · expires {fmtDate(s.expiresAt)}
+                            </p>
+                          </div>
+                          {s.current ? <Chip tone="good">This device</Chip> : null}
+                          {!s.current ? (
+                            <Button
+                              variant="outline"
+                              className="h-11 text-xs"
+                              disabled={busyId === s.id}
+                              onClick={() => revoke(s.id)}
+                            >
+                              Revoke
+                            </Button>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </CardContent>
+              </Card>
+            </Reveal3D>
           </section>
 
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Change password */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <LockKeyhole className="size-4" aria-hidden /> Change password
-                </CardTitle>
-              </CardHeader>
+            <RevealSide direction="left">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <LockKeyhole className="size-4" aria-hidden /> Change password
+                  </CardTitle>
+                </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-1.5">
                   <label htmlFor="current-password" className="text-sm font-medium text-ink">Current password</label>
@@ -232,50 +236,53 @@ export default function SecurityView() {
                 </Button>
               </CardContent>
             </Card>
+            </RevealSide>
 
-            <div className="space-y-6">
-              {/* Failed logins */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <ShieldAlert className="size-4" aria-hidden /> Recent failed logins
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {(data?.recentFailedLogins?.length ?? 0) === 0 ? (
-                    <p className="text-sm text-ink-soft">None recorded. All quiet on your account.</p>
-                  ) : (
-                    <ul className="space-y-1.5">
-                      {data?.recentFailedLogins.map((d, i) => (
-                        <li key={i} className="text-sm text-ink-soft">
-                          {fmtDateTime(d)}
+            <RevealSide direction="right" delay={0.08}>
+              <div className="space-y-6">
+                {/* Failed logins */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      <ShieldAlert className="size-4" aria-hidden /> Recent failed logins
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {(data?.recentFailedLogins?.length ?? 0) === 0 ? (
+                      <p className="text-sm text-ink-soft">None recorded. All quiet on your account.</p>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {data?.recentFailedLogins.map((d, i) => (
+                          <li key={i} className="text-sm text-ink-soft">
+                            {fmtDateTime(d)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Tips */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      <Lightbulb className="size-4" aria-hidden /> Security tips
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <SectionTitle className="sr-only">Best practices</SectionTitle>
+                    <ul className="space-y-2">
+                      {TIPS.map((t, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm text-ink-soft">
+                          <KeyRound className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden />
+                          {t}
                         </li>
                       ))}
                     </ul>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Tips */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Lightbulb className="size-4" aria-hidden /> Security tips
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <SectionTitle className="sr-only">Best practices</SectionTitle>
-                  <ul className="space-y-2">
-                    {TIPS.map((t, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-ink-soft">
-                        <KeyRound className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden />
-                        {t}
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </RevealSide>
           </div>
         </>
       )}

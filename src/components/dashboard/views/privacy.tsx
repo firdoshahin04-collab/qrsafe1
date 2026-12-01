@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Chip, VIS_FIELD_LABEL, ErrorPanel, ListSkeleton, PageHeader, fmtDateTime } from '../ui'
+import { Reveal3D, RevealSide } from '@/components/shared/reveal'
 import { Database, EyeOff, FileDown, ShieldCheck, Trash2 } from 'lucide-react'
 
 interface PrivacyPayload {
@@ -80,98 +81,104 @@ export default function PrivacyView() {
         <>
           {/* Public exposure per QR */}
           <section aria-labelledby="exposure">
-            <Card>
-              <CardHeader>
-                <CardTitle id="exposure" className="flex items-center gap-2 text-base">
-                  <EyeOff className="size-4" aria-hidden /> What is public, per identity
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {(data?.exposure?.length ?? 0) === 0 ? (
-                  <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-ink-soft">
-                    No QR identities yet - nothing is public.
+            <Reveal3D>
+              <Card>
+                <CardHeader>
+                  <CardTitle id="exposure" className="flex items-center gap-2 text-base">
+                    <EyeOff className="size-4" aria-hidden /> What is public, per identity
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {(data?.exposure?.length ?? 0) === 0 ? (
+                    <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-ink-soft">
+                      No QR identities yet - nothing is public.
+                    </p>
+                  ) : (
+                    data?.exposure.map((e) => (
+                      <div key={e.ref} className="rounded-xl border border-line p-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-ink">{e.name}</span>
+                          <span className="font-mono text-[11px] text-ink-soft">{e.ref}</span>
+                          <StatusBadge status={e.status} className="ml-auto scale-90" />
+                        </div>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {e.publicFields.length === 0 ? (
+                            <Chip tone="good">Nothing public</Chip>
+                          ) : (
+                            e.publicFields.map((f) => (
+                              <Chip key={f} tone="brand">
+                                {VIS_FIELD_LABEL[f] ?? f}
+                              </Chip>
+                            ))
+                          )}
+                          {e.medicalPublic ? <Chip tone="danger">Medical alert public</Chip> : null}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  <p className="text-xs text-ink-soft">
+                    {data?.activeQrs ?? 0} active identities with public fields out of {data?.totalQrs ?? 0} total.
                   </p>
-                ) : (
-                  data?.exposure.map((e) => (
-                    <div key={e.ref} className="rounded-xl border border-line p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-ink">{e.name}</span>
-                        <span className="font-mono text-[11px] text-ink-soft">{e.ref}</span>
-                        <StatusBadge status={e.status} className="ml-auto scale-90" />
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {e.publicFields.length === 0 ? (
-                          <Chip tone="good">Nothing public</Chip>
-                        ) : (
-                          e.publicFields.map((f) => (
-                            <Chip key={f} tone="brand">
-                              {VIS_FIELD_LABEL[f] ?? f}
-                            </Chip>
-                          ))
-                        )}
-                        {e.medicalPublic ? <Chip tone="danger">Medical alert public</Chip> : null}
-                      </div>
-                    </div>
-                  ))
-                )}
-                <p className="text-xs text-ink-soft">
-                  {data?.activeQrs ?? 0} active identities with public fields out of {data?.totalQrs ?? 0} total.
-                </p>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </Reveal3D>
           </section>
 
           <div className="grid gap-6 lg:grid-cols-2">
             {/* Consent history */}
             <section aria-labelledby="consent-history">
-              <Card>
-                <CardHeader>
-                  <CardTitle id="consent-history" className="flex items-center gap-2 text-base">
-                    <ShieldCheck className="size-4" aria-hidden /> Consent history
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {(data?.consents?.length ?? 0) === 0 ? (
-                    <p className="text-sm text-ink-soft">No consent events recorded yet.</p>
-                  ) : (
-                    <ol className="space-y-3 border-l border-line pl-4">
-                      {data?.consents.map((c) => (
-                        <li key={c.id} className="relative text-sm">
-                          <span
-                            aria-hidden
-                            className={`absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 ${c.granted ? 'border-brand' : 'border-red-400'} bg-background`}
-                          />
-                          <p className="font-medium text-ink">
-                            {c.scope.replaceAll('_', ' ')} {c.granted ? 'granted' : 'revoked'}
-                            {c.target ? ` - ${c.target}` : ''}
-                          </p>
-                          {c.detail ? <p className="text-xs text-ink-soft">{c.detail}</p> : null}
-                          <p className="text-xs text-ink-soft">{fmtDateTime(c.createdAt)}</p>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </CardContent>
-              </Card>
+              <RevealSide direction="left">
+                <Card>
+                  <CardHeader>
+                    <CardTitle id="consent-history" className="flex items-center gap-2 text-base">
+                      <ShieldCheck className="size-4" aria-hidden /> Consent history
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {(data?.consents?.length ?? 0) === 0 ? (
+                      <p className="text-sm text-ink-soft">No consent events recorded yet.</p>
+                    ) : (
+                      <ol className="space-y-3 border-l border-line pl-4">
+                        {data?.consents.map((c) => (
+                          <li key={c.id} className="relative text-sm">
+                            <span
+                              aria-hidden
+                              className={`absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 ${c.granted ? 'border-brand' : 'border-red-400'} bg-background`}
+                            />
+                            <p className="font-medium text-ink">
+                              {c.scope.replaceAll('_', ' ')} {c.granted ? 'granted' : 'revoked'}
+                              {c.target ? ` - ${c.target}` : ''}
+                            </p>
+                            {c.detail ? <p className="text-xs text-ink-soft">{c.detail}</p> : null}
+                            <p className="text-xs text-ink-soft">{fmtDateTime(c.createdAt)}</p>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </CardContent>
+                </Card>
+              </RevealSide>
             </section>
 
             {/* Retention explainer */}
             <section aria-labelledby="retention">
-              <Card>
-                <CardHeader>
-                  <CardTitle id="retention" className="flex items-center gap-2 text-base">
-                    <Database className="size-4" aria-hidden /> How long we keep things
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {RETENTION_RULES.map((r) => (
-                    <div key={r.title} className="rounded-lg border border-line p-3">
-                      <p className="text-sm font-semibold text-ink">{r.title}</p>
-                      <p className="mt-0.5 text-xs text-ink-soft">{r.rule}</p>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
+              <RevealSide direction="right" delay={0.08}>
+                <Card>
+                  <CardHeader>
+                    <CardTitle id="retention" className="flex items-center gap-2 text-base">
+                      <Database className="size-4" aria-hidden /> How long we keep things
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {RETENTION_RULES.map((r) => (
+                      <div key={r.title} className="rounded-lg border border-line p-3">
+                        <p className="text-sm font-semibold text-ink">{r.title}</p>
+                        <p className="mt-0.5 text-xs text-ink-soft">{r.rule}</p>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              </RevealSide>
             </section>
           </div>
         </>

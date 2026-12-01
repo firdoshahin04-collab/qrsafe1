@@ -75,6 +75,129 @@ export function Reveal3D({
 }
 
 /**
+ * Directional scroll reveal — the block flies in from the left or the right
+ * with a slight 3D rotation, like a card sliding out of the page edge.
+ */
+export function RevealSide({
+  children,
+  className,
+  direction = 'left',
+  delay = 0,
+  distance = 72,
+}: {
+  children: ReactNode
+  className?: string
+  direction?: 'left' | 'right'
+  delay?: number
+  distance?: number
+}) {
+  const reduce = useReducedMotion()
+  const x = direction === 'left' ? -distance : distance
+  return (
+    <div className={className} style={reduce ? undefined : { perspective: 1200 }}>
+      <motion.div
+        initial={reduce ? false : { opacity: 0, x, rotateY: direction === 'left' ? 14 : -14, scale: 0.96 }}
+        whileInView={{ opacity: 1, x: 0, rotateY: 0, scale: 1 }}
+        viewport={{ once: true, margin: '-64px' }}
+        transition={{ duration: 0.75, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+        style={reduce ? undefined : { transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
+      >
+        {children}
+      </motion.div>
+    </div>
+  )
+}
+
+/**
+ * Flip3D — the block flips in around its Y axis like a glass card turning
+ * over. Great for alternating feature rows and testimonial cards.
+ */
+export function Flip3D({
+  children,
+  className,
+  delay = 0,
+  from = 55,
+}: {
+  children: ReactNode
+  className?: string
+  delay?: number
+  from?: number
+}) {
+  const reduce = useReducedMotion()
+  return (
+    <div className={className} style={{ perspective: 1400 }}>
+      <motion.div
+        initial={reduce ? false : { opacity: 0, rotateY: from, scale: 0.9, filter: 'blur(4px)' }}
+        whileInView={{ opacity: 1, rotateY: 0, scale: 1, filter: 'blur(0px)' }}
+        viewport={{ once: true, margin: '-70px' }}
+        transition={{ duration: 0.8, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+        style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
+      >
+        {children}
+      </motion.div>
+    </div>
+  )
+}
+
+/**
+ * Stagger container + item — children cascade in one after another with a
+ * springy rise. Wrap a list/grid in <Stagger> and each child (or
+ * <StaggerItem>) animates with an automatic per-index delay.
+ */
+export function Stagger({
+  children,
+  className,
+  step = 0.07,
+  firstDelay = 0,
+}: {
+  children: ReactNode
+  className?: string
+  step?: number
+  firstDelay?: number
+}) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.div
+      className={className}
+      initial={reduce ? false : 'hidden'}
+      whileInView="show"
+      viewport={{ once: true, margin: '-56px' }}
+      variants={{
+        hidden: {},
+        show: { transition: { staggerChildren: reduce ? 0 : step, delayChildren: reduce ? 0 : firstDelay } },
+      }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
+const staggerItemVariants = {
+  hidden: { opacity: 0, y: 26, scale: 0.97, filter: 'blur(3px)' },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    filter: 'blur(0px)',
+    transition: { duration: 0.55, ease: EASE_OUT },
+  },
+}
+
+export function StaggerItem({
+  children,
+  className,
+}: {
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <motion.div className={className} variants={staggerItemVariants} style={{ willChange: 'transform, opacity' }}>
+      {children}
+    </motion.div>
+  )
+}
+
+/**
  * Mouse-driven 3D tilt with a moving glare highlight. Perfect for product
  * cards and feature tiles. Springs back to flat on pointer leave.
  */

@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts'
 import { MetricCard } from '@/components/shared/metric-card'
+import { Reveal3D, RevealSide } from '@/components/shared/reveal'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useApi } from '@/lib/use-api'
 import { cn } from '@/lib/utils'
@@ -101,6 +102,7 @@ export default function AnalyticsView() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <RevealSide direction="left" delay={0.08} distance={56}>
         <section className="rounded-xl border border-line bg-card p-5" aria-label="Scan trends">
           <h3 className="mb-4 font-display text-sm font-semibold text-ink">Scans per month</h3>
           <div className="h-52">
@@ -119,7 +121,9 @@ export default function AnalyticsView() {
             </ResponsiveContainer>
           </div>
         </section>
+        </RevealSide>
 
+        <RevealSide direction="right" delay={0.16} distance={56}>
         <section className="rounded-xl border border-line bg-card p-5" aria-label="Signup trends">
           <h3 className="mb-4 font-display text-sm font-semibold text-ink">New customers per month</h3>
           <div className="h-52">
@@ -138,9 +142,11 @@ export default function AnalyticsView() {
             </ResponsiveContainer>
           </div>
         </section>
+        </RevealSide>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <Reveal3D delay={0.12} lift={36} amount={10}>
         <section className="rounded-xl border border-line bg-card p-5" aria-label="Orders by status">
           <h3 className="mb-4 font-display text-sm font-semibold text-ink">Orders by status</h3>
           {Object.keys(data.ordersByStatus).length === 0 ? (
@@ -166,7 +172,9 @@ export default function AnalyticsView() {
             </ul>
           )}
         </section>
+        </Reveal3D>
 
+        <Reveal3D delay={0.22} lift={36} amount={10}>
         <section className="rounded-xl border border-line bg-card p-5" aria-label="Top QR categories">
           <h3 className="mb-4 font-display text-sm font-semibold text-ink">Top QR categories</h3>
           {data.topCategories.length === 0 ? (
@@ -187,6 +195,7 @@ export default function AnalyticsView() {
             </ul>
           )}
         </section>
+        </Reveal3D>
       </div>
     </div>
   )

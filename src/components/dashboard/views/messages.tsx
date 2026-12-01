@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Chip, CASE_STATUS_LABEL, CASE_STATUS_TONE, ErrorPanel, ListSkeleton, PageHeader, timeAgo } from '../ui'
+import { Reveal3D } from '@/components/shared/reveal'
 import { useApi } from '@/lib/use-api'
 import type { DashboardNav } from '../types'
 import { ArrowRight, MessagesSquare } from 'lucide-react'
@@ -43,10 +44,11 @@ export default function MessagesView({ nav }: { nav: DashboardNav }) {
           description="When a finder messages you through a scan page, the thread shows up here."
         />
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{cases.length} conversation{cases.length === 1 ? '' : 's'}</CardTitle>
-          </CardHeader>
+        <Reveal3D>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{cases.length} conversation{cases.length === 1 ? '' : 's'}</CardTitle>
+            </CardHeader>
           <CardContent>
             <ul className="divide-y divide-line">
               {cases.map((c) => {
@@ -84,6 +86,7 @@ export default function MessagesView({ nav }: { nav: DashboardNav }) {
             </ul>
           </CardContent>
         </Card>
+        </Reveal3D>
       )}
     </div>
   )

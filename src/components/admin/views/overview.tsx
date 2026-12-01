@@ -24,6 +24,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { Reveal, Reveal3D } from '@/components/shared/reveal'
 import { MetricCard } from '@/components/shared/metric-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useApi } from '@/lib/use-api'
@@ -99,6 +100,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <AdminPageHeader title="Overview" description="Platform health at a glance." />
+        <Reveal delay={0.25} y={10}>
         <span
           className={cn(
             'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium',
@@ -114,6 +116,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
           )}
           Audit chain {data.auditChainOk ? 'verified' : 'broken'}
         </span>
+        </Reveal>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -197,6 +200,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <Reveal3D delay={0.08} lift={40} amount={10}>
         <section className="rounded-xl border border-line bg-card p-5" aria-label="Monthly scans">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="font-display text-sm font-semibold text-ink">Scans per month</h3>
@@ -226,7 +230,9 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
             </ResponsiveContainer>
           </div>
         </section>
+        </Reveal3D>
 
+        <Reveal3D delay={0.2} lift={40} amount={10}>
         <section className="rounded-xl border border-line bg-card p-5" aria-label="Recent administrator actions">
           <h3 className="mb-4 font-display text-sm font-semibold text-ink">Recent administrator actions</h3>
           {data.recentActions.length === 0 ? (
@@ -257,6 +263,7 @@ export default function OverviewView({ onNavigate }: { onNavigate: (v: AdminView
             </ul>
           )}
         </section>
+        </Reveal3D>
       </div>
     </div>
   )

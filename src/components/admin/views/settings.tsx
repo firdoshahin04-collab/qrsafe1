@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Globe, Loader2, Lock, Save, Settings2, TriangleAlert, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
+import { Reveal, Reveal3D } from '@/components/shared/reveal'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -104,13 +105,16 @@ export default function SettingsView() {
       <AdminPageHeader title="Settings" description="Platform-wide configuration. Changes apply immediately." />
 
       {!canManage ? (
+        <Reveal delay={0.05} y={12}>
         <div className="flex items-start gap-2.5 rounded-xl border border-line bg-mint/50 px-4 py-3 text-[13px] text-ink">
           <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-strong" aria-hidden />
           <p>Read-only view. Only the platform owner (Super Admin) can change settings.</p>
         </div>
+        </Reveal>
       ) : null}
 
       {/* Website */}
+      <Reveal3D delay={0.08} lift={40} amount={10}>
       <section className="rounded-xl border border-line bg-card" aria-label="Website settings">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <Globe className="h-4 w-4 text-brand" aria-hidden />
@@ -184,8 +188,10 @@ export default function SettingsView() {
           </Button>
         </div>
       </section>
+      </Reveal3D>
 
       {/* Access control */}
+      <Reveal3D delay={0.18} lift={40} amount={10}>
       <section className="rounded-xl border border-line bg-card" aria-label="Access control settings">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <Settings2 className="h-4 w-4 text-brand" aria-hidden />
@@ -229,8 +235,10 @@ export default function SettingsView() {
           </Button>
         </div>
       </section>
+      </Reveal3D>
 
       {/* System */}
+      <Reveal3D delay={0.28} lift={40} amount={10}>
       <section className={cn('rounded-xl border bg-card', system['maintenance.mode'] === true ? 'border-warn/50' : 'border-line')} aria-label="System settings">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <Wrench className="h-4 w-4 text-brand" aria-hidden />
@@ -291,6 +299,7 @@ export default function SettingsView() {
           </Button>
         </div>
       </section>
+      </Reveal3D>
     </div>
   )
 }

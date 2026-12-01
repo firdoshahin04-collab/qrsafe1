@@ -3,7 +3,7 @@
 import { BadgeCheck, Quote, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { SectionHeading } from '@/components/shared/section-heading'
-import { AuroraBlobs, Reveal, Tilt3D } from '@/components/shared/reveal'
+import { AuroraBlobs, Flip3D, Reveal, Tilt3D } from '@/components/shared/reveal'
 import { Counter, GlowDivider, Marquee3D } from '@/components/shared/scroll-3d'
 import { ScrollScale } from '@/components/shared/scroll-fx'
 
@@ -164,8 +164,16 @@ function TestimonialCard({ t }: { t: Testimonial }) {
  * scroll. Static single row under reduced motion.
  */
 export default function Testimonials() {
-  const topItems: ReactNode[] = TOP_ROW.map((t) => <TestimonialCard key={t.name} t={t} />)
-  const bottomItems: ReactNode[] = BOTTOM_ROW.map((t) => <TestimonialCard key={t.name} t={t} />)
+  const topItems: ReactNode[] = TOP_ROW.map((t, i) => (
+    <Flip3D key={t.name} delay={i * 0.08}>
+      <TestimonialCard t={t} />
+    </Flip3D>
+  ))
+  const bottomItems: ReactNode[] = BOTTOM_ROW.map((t, i) => (
+    <Flip3D key={t.name} delay={i * 0.08}>
+      <TestimonialCard t={t} />
+    </Flip3D>
+  ))
 
   return (
     <section id="testimonials" className="relative overflow-hidden py-20 lg:py-28">

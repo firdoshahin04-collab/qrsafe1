@@ -21,7 +21,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { apiPost, storeSessionToken } from '@/lib/use-api'
 import { useAppStore, type SessionUser } from '@/store/app-store'
 import { BrandWordmark } from '@/components/shared/brand-mark'
-import { EASE_OUT } from '@/components/shared/reveal'
+import { EASE_OUT, Reveal3D, Stagger, StaggerItem } from '@/components/shared/reveal'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import { Float3D } from '@/components/shared/scroll-3d'
 
 interface AuthResponse {
@@ -139,60 +140,63 @@ function AuthCard() {
         </button>
       </div>
 
-      <div className="glass-strong rounded-3xl p-6 sm:p-8">
-        <button
-          type="button"
-          onClick={() => navigate('home')}
-          className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-white/55 transition-colors hover:text-white"
-        >
-          <ArrowRight className="size-3.5 rotate-180" />
-          Back to site
-        </button>
+      <Reveal3D lift={70} className="relative">
+        <FloatingOrbs count={5} />
+        <div className="glass-strong rounded-3xl p-6 sm:p-8">
+          <button
+            type="button"
+            onClick={() => navigate('home')}
+            className="mb-4 flex items-center gap-1.5 text-xs font-semibold text-white/55 transition-colors hover:text-white"
+          >
+            <ArrowRight className="size-3.5 rotate-180" />
+            Back to site
+          </button>
 
-        <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
-          Welcome to QRSafe
-        </h2>
-        <p className="mt-1.5 text-sm text-white/55">
-          Sign in to manage your identities, or create an account in under a minute.
-        </p>
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
+            Welcome to QRSafe
+          </h2>
+          <p className="mt-1.5 text-sm text-white/55">
+            Sign in to manage your identities, or create an account in under a minute.
+          </p>
 
-        {mode === 'forgot' ? (
-          <div className="mt-7">
-            <ResetForm
-              initialEmail={resetEmail}
-              onBack={() => setMode('signin')}
-            />
-          </div>
-        ) : (
-        <Tabs
-          value={mode}
-          onValueChange={(v) => setMode(v as Mode)}
-          className="mt-7"
-        >
-          <TabsList className="glass-chip grid h-11 w-full grid-cols-2 rounded-full p-1">
-            <TabsTrigger
-              value="signin"
-              className="h-9 rounded-full text-sm font-semibold text-white/60 data-[state=active]:bg-brand/20! data-[state=active]:text-brand!"
-            >
-              Sign in
-            </TabsTrigger>
-            <TabsTrigger
-              value="register"
-              className="h-9 rounded-full text-sm font-semibold text-white/60 data-[state=active]:bg-brand/20! data-[state=active]:text-brand!"
-            >
-              Create account
-            </TabsTrigger>
-          </TabsList>
+          {mode === 'forgot' ? (
+            <div className="mt-7">
+              <ResetForm
+                initialEmail={resetEmail}
+                onBack={() => setMode('signin')}
+              />
+            </div>
+          ) : (
+          <Tabs
+            value={mode}
+            onValueChange={(v) => setMode(v as Mode)}
+            className="mt-7"
+          >
+            <TabsList className="glass-chip grid h-11 w-full grid-cols-2 rounded-full p-1">
+              <TabsTrigger
+                value="signin"
+                className="h-9 rounded-full text-sm font-semibold text-white/60 data-[state=active]:bg-brand/20! data-[state=active]:text-brand!"
+              >
+                Sign in
+              </TabsTrigger>
+              <TabsTrigger
+                value="register"
+                className="h-9 rounded-full text-sm font-semibold text-white/60 data-[state=active]:bg-brand/20! data-[state=active]:text-brand!"
+              >
+                Create account
+              </TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="signin" className="mt-6">
-            <SignInForm onForgot={(email) => { setResetEmail(email); setMode('forgot') }} />
-          </TabsContent>
-          <TabsContent value="register" className="mt-6">
-            <RegisterForm />
-          </TabsContent>
-        </Tabs>
-        )}
-      </div>
+            <TabsContent value="signin" className="mt-6">
+              <SignInForm onForgot={(email) => { setResetEmail(email); setMode('forgot') }} />
+            </TabsContent>
+            <TabsContent value="register" className="mt-6">
+              <RegisterForm />
+            </TabsContent>
+          </Tabs>
+          )}
+        </div>
+      </Reveal3D>
 
       <DemoHint onUseDemo={() => setMode('signin')} />
     </motion.div>
@@ -279,84 +283,90 @@ function SignInForm({ onForgot }: { onForgot: (email: string) => void }) {
   }
 
   return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void submit()
-      }}
-    >
-      <div className="space-y-1.5">
-        <Label htmlFor="si-email" className="text-xs font-medium text-white/70">
-          Email
-        </Label>
-        <Input
-          id="si-email"
-          type="email"
-          className="h-11"
-          placeholder="you@example.in"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value)
-            setErrors((x) => ({ ...x, email: undefined }))
-          }}
-          autoComplete="email"
-        />
-        <FieldError message={errors.email} />
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <Label htmlFor="si-password" className="text-xs font-medium text-white/70">
-            Password
-          </Label>
-          <button
-            type="button"
-            onClick={() => onForgot(email)}
-            className="text-xs font-semibold text-brand transition-colors hover:text-cyan"
-          >
-            Forgot password?
-          </button>
-        </div>
-        <PasswordInput
-          id="si-password"
-          value={password}
-          onChange={(v) => {
-            setPassword(v)
-            setErrors((x) => ({ ...x, password: undefined }))
-          }}
-          autoComplete="current-password"
-        />
-        <FieldError message={errors.password} />
-      </div>
-
-      {formError && (
-        <p
-          role="alert"
-          className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
-        >
-          {formError}
-        </p>
-      )}
-
-      <Button
-        type="submit"
-        disabled={loading}
-        className="fx-btn-primary h-11 w-full disabled:opacity-60"
+    <Stagger>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
       >
-        {loading ? (
-          <>
-            <LoaderCircle className="size-4 animate-spin" />
-            Signing in...
-          </>
-        ) : (
-          <>
-            Sign in
-            <ArrowRight className="size-4" />
-          </>
+        <StaggerItem>
+          <div className="space-y-1.5">
+            <Label htmlFor="si-email" className="text-xs font-medium text-white/70">
+              Email
+            </Label>
+            <Input
+              id="si-email"
+              type="email"
+              className="h-11"
+              placeholder="you@example.in"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setErrors((x) => ({ ...x, email: undefined }))
+              }}
+              autoComplete="email"
+            />
+            <FieldError message={errors.email} />
+          </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="si-password" className="text-xs font-medium text-white/70">
+                Password
+              </Label>
+              <button
+                type="button"
+                onClick={() => onForgot(email)}
+                className="text-xs font-semibold text-brand transition-colors hover:text-cyan"
+              >
+                Forgot password?
+              </button>
+            </div>
+            <PasswordInput
+              id="si-password"
+              value={password}
+              onChange={(v) => {
+                setPassword(v)
+                setErrors((x) => ({ ...x, password: undefined }))
+              }}
+              autoComplete="current-password"
+            />
+            <FieldError message={errors.password} />
+          </div>
+        </StaggerItem>
+
+        {formError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
+          >
+            {formError}
+          </p>
         )}
-      </Button>
-    </form>
+
+        <Button
+          type="submit"
+          disabled={loading}
+          className="fx-btn-primary h-11 w-full disabled:opacity-60"
+        >
+          {loading ? (
+            <>
+              <LoaderCircle className="size-4 animate-spin" />
+              Signing in...
+            </>
+          ) : (
+            <>
+              Sign in
+              <ArrowRight className="size-4" />
+            </>
+          )}
+        </Button>
+      </form>
+    </Stagger>
   )
 }
 
@@ -411,126 +421,138 @@ function RegisterForm() {
   }
 
   return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void submit()
-      }}
-    >
-      <div className="space-y-1.5">
-        <Label htmlFor="rg-name" className="text-xs font-medium text-white/70">
-          Full name
-        </Label>
-        <Input
-          id="rg-name"
-          className="h-11"
-          placeholder="Aarav Sharma"
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value)
-            setErrors((x) => ({ ...x, name: undefined }))
-          }}
-          autoComplete="name"
-        />
-        <FieldError message={errors.name} />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="rg-email" className="text-xs font-medium text-white/70">
-          Email
-        </Label>
-        <Input
-          id="rg-email"
-          type="email"
-          className="h-11"
-          placeholder="you@example.in"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value)
-            setErrors((x) => ({ ...x, email: undefined }))
-          }}
-          autoComplete="email"
-        />
-        <FieldError message={errors.email} />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="rg-password" className="text-xs font-medium text-white/70">
-          Password
-        </Label>
-        <PasswordInput
-          id="rg-password"
-          value={password}
-          onChange={(v) => {
-            setPassword(v)
-            setErrors((x) => ({ ...x, password: undefined }))
-          }}
-          autoComplete="new-password"
-        />
-        <p className="text-[11px] text-white/45">Minimum 8 characters.</p>
-        <FieldError message={errors.password} />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="rg-phone" className="text-xs font-medium text-white/70">
-          Phone <span className="font-normal text-white/45">(optional)</span>
-        </Label>
-        <Input
-          id="rg-phone"
-          inputMode="tel"
-          className="h-11"
-          placeholder="10-digit mobile"
-          value={phone}
-          onChange={(e) => {
-            setPhone(e.target.value)
-            setErrors((x) => ({ ...x, phone: undefined }))
-          }}
-          autoComplete="tel"
-        />
-        <FieldError message={errors.phone} />
-      </div>
-
-      <label className="glass-chip flex items-start gap-2.5 rounded-xl px-3.5 py-3">
-        <Checkbox
-          checked={consent}
-          onCheckedChange={(v) => setConsent(v === true)}
-          aria-label="Receive product updates"
-          className="mt-0.5"
-        />
-        <span className="text-xs leading-relaxed text-white/55">
-          Send me product updates and safety tips. You can unsubscribe at any
-          time.
-        </span>
-      </label>
-
-      {formError && (
-        <p
-          role="alert"
-          className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
-        >
-          {formError}
-        </p>
-      )}
-
-      <Button
-        type="submit"
-        disabled={loading}
-        className="fx-btn-primary h-11 w-full disabled:opacity-60"
+    <Stagger>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
       >
-        {loading ? (
-          <>
-            <LoaderCircle className="size-4 animate-spin" />
-            Creating account...
-          </>
-        ) : (
-          <>
-            Create account
-            <ArrowRight className="size-4" />
-          </>
+        <StaggerItem>
+          <div className="space-y-1.5">
+            <Label htmlFor="rg-name" className="text-xs font-medium text-white/70">
+              Full name
+            </Label>
+            <Input
+              id="rg-name"
+              className="h-11"
+              placeholder="Aarav Sharma"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value)
+                setErrors((x) => ({ ...x, name: undefined }))
+              }}
+              autoComplete="name"
+            />
+            <FieldError message={errors.name} />
+          </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="space-y-1.5">
+            <Label htmlFor="rg-email" className="text-xs font-medium text-white/70">
+              Email
+            </Label>
+            <Input
+              id="rg-email"
+              type="email"
+              className="h-11"
+              placeholder="you@example.in"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setErrors((x) => ({ ...x, email: undefined }))
+              }}
+              autoComplete="email"
+            />
+            <FieldError message={errors.email} />
+          </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="space-y-1.5">
+            <Label htmlFor="rg-password" className="text-xs font-medium text-white/70">
+              Password
+            </Label>
+            <PasswordInput
+              id="rg-password"
+              value={password}
+              onChange={(v) => {
+                setPassword(v)
+                setErrors((x) => ({ ...x, password: undefined }))
+              }}
+              autoComplete="new-password"
+            />
+            <p className="text-[11px] text-white/45">Minimum 8 characters.</p>
+            <FieldError message={errors.password} />
+          </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="space-y-1.5">
+            <Label htmlFor="rg-phone" className="text-xs font-medium text-white/70">
+              Phone <span className="font-normal text-white/45">(optional)</span>
+            </Label>
+            <Input
+              id="rg-phone"
+              inputMode="tel"
+              className="h-11"
+              placeholder="10-digit mobile"
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value)
+                setErrors((x) => ({ ...x, phone: undefined }))
+              }}
+              autoComplete="tel"
+            />
+            <FieldError message={errors.phone} />
+          </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <label className="glass-chip flex items-start gap-2.5 rounded-xl px-3.5 py-3">
+            <Checkbox
+              checked={consent}
+              onCheckedChange={(v) => setConsent(v === true)}
+              aria-label="Receive product updates"
+              className="mt-0.5"
+            />
+            <span className="text-xs leading-relaxed text-white/55">
+              Send me product updates and safety tips. You can unsubscribe at any
+              time.
+            </span>
+          </label>
+        </StaggerItem>
+
+        {formError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
+          >
+            {formError}
+          </p>
         )}
-      </Button>
-    </form>
+
+        <Button
+          type="submit"
+          disabled={loading}
+          className="fx-btn-primary h-11 w-full disabled:opacity-60"
+        >
+          {loading ? (
+            <>
+              <LoaderCircle className="size-4 animate-spin" />
+              Creating account...
+            </>
+          ) : (
+            <>
+              Create account
+              <ArrowRight className="size-4" />
+            </>
+          )}
+        </Button>
+      </form>
+    </Stagger>
   )
 }
 
@@ -577,108 +599,116 @@ function ResetForm({
   }
 
   return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void submit()
-      }}
-    >
-      <button
-        type="button"
-        onClick={onBack}
-        className="flex items-center gap-1.5 text-xs font-semibold text-white/55 transition-colors hover:text-white"
+    <Stagger>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
       >
-        <ArrowRight className="size-3.5 rotate-180" />
-        Back to sign in
-      </button>
-
-      <div>
-        <h3 className="font-display text-lg font-semibold text-white">Reset password</h3>
-        <p className="mt-1 text-xs leading-relaxed text-white/50">
-          Enter your registered email and choose a new password to regain
-          access to your account.
-        </p>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="rs-email" className="text-xs font-medium text-white/70">
-          Email
-        </Label>
-        <Input
-          id="rs-email"
-          type="email"
-          className="h-11"
-          placeholder="you@example.in"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value)
-            setErrors((x) => ({ ...x, email: undefined }))
-          }}
-          autoComplete="email"
-        />
-        <FieldError message={errors.email} />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="rs-password" className="text-xs font-medium text-white/70">
-          New password
-        </Label>
-        <PasswordInput
-          id="rs-password"
-          value={password}
-          onChange={(v) => {
-            setPassword(v)
-            setErrors((x) => ({ ...x, password: undefined }))
-          }}
-          autoComplete="new-password"
-        />
-        <FieldError message={errors.password} />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="rs-confirm" className="text-xs font-medium text-white/70">
-          Confirm new password
-        </Label>
-        <PasswordInput
-          id="rs-confirm"
-          value={confirm}
-          onChange={(v) => {
-            setConfirm(v)
-            setErrors((x) => ({ ...x, confirm: undefined }))
-          }}
-          autoComplete="new-password"
-        />
-        <FieldError message={errors.confirm} />
-      </div>
-
-      {formError && (
-        <p
-          role="alert"
-          className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex items-center gap-1.5 text-xs font-semibold text-white/55 transition-colors hover:text-white"
         >
-          {formError}
-        </p>
-      )}
+          <ArrowRight className="size-3.5 rotate-180" />
+          Back to sign in
+        </button>
 
-      <Button
-        type="submit"
-        disabled={loading}
-        className="fx-btn-primary h-11 w-full disabled:opacity-60"
-      >
-        {loading ? (
-          <>
-            <LoaderCircle className="size-4 animate-spin" />
-            Updating password...
-          </>
-        ) : (
-          <>
-            Reset password
-            <ArrowRight className="size-4" />
-          </>
+        <div>
+          <h3 className="font-display text-lg font-semibold text-white">Reset password</h3>
+          <p className="mt-1 text-xs leading-relaxed text-white/50">
+            Enter your registered email and choose a new password to regain
+            access to your account.
+          </p>
+        </div>
+
+        <StaggerItem>
+          <div className="space-y-1.5">
+            <Label htmlFor="rs-email" className="text-xs font-medium text-white/70">
+              Email
+            </Label>
+            <Input
+              id="rs-email"
+              type="email"
+              className="h-11"
+              placeholder="you@example.in"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setErrors((x) => ({ ...x, email: undefined }))
+              }}
+              autoComplete="email"
+            />
+            <FieldError message={errors.email} />
+          </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="space-y-1.5">
+            <Label htmlFor="rs-password" className="text-xs font-medium text-white/70">
+              New password
+            </Label>
+            <PasswordInput
+              id="rs-password"
+              value={password}
+              onChange={(v) => {
+                setPassword(v)
+                setErrors((x) => ({ ...x, password: undefined }))
+              }}
+              autoComplete="new-password"
+            />
+            <FieldError message={errors.password} />
+          </div>
+        </StaggerItem>
+
+        <StaggerItem>
+          <div className="space-y-1.5">
+            <Label htmlFor="rs-confirm" className="text-xs font-medium text-white/70">
+              Confirm new password
+            </Label>
+            <PasswordInput
+              id="rs-confirm"
+              value={confirm}
+              onChange={(v) => {
+                setConfirm(v)
+                setErrors((x) => ({ ...x, confirm: undefined }))
+              }}
+              autoComplete="new-password"
+            />
+            <FieldError message={errors.confirm} />
+          </div>
+        </StaggerItem>
+
+        {formError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-coral/30 bg-coral/10 px-3 py-2 text-xs font-medium text-coral"
+          >
+            {formError}
+          </p>
         )}
-      </Button>
-    </form>
+
+        <Button
+          type="submit"
+          disabled={loading}
+          className="fx-btn-primary h-11 w-full disabled:opacity-60"
+        >
+          {loading ? (
+            <>
+              <LoaderCircle className="size-4 animate-spin" />
+              Updating password...
+            </>
+          ) : (
+            <>
+              Reset password
+              <ArrowRight className="size-4" />
+            </>
+          )}
+        </Button>
+      </form>
+    </Stagger>
   )
 }
 

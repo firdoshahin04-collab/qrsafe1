@@ -1,0 +1,715 @@
+     1→'use client'
+     2→
+     3→import { useMemo, useState } from 'react'
+     4→import { ChevronDown, Loader2, PackageOpen, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
+     5→import { toast } from 'sonner'
+     6→import { EmptyState } from '@/components/shared/empty-state'
+     7→import { Badge } from '@/components/ui/badge'
+     8→import { Button } from '@/components/ui/button'
+     9→import { Checkbox } from '@/components/ui/checkbox'
+    10→import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+    11→import {
+    12→  Dialog,
+    13→  DialogContent,
+    14→  DialogDescription,
+    15→  DialogFooter,
+    16→  DialogHeader,
+    17→  DialogTitle,
+    18→} from '@/components/ui/dialog'
+    19→import { Input } from '@/components/ui/input'
+    20→import { Label } from '@/components/ui/label'
+    21→import {
+    22→  Select,
+    23→  SelectContent,
+    24→  SelectItem,
+    25→  SelectTrigger,
+    26→  SelectValue,
+    27→} from '@/components/ui/select'
+    28→import { Switch } from '@/components/ui/switch'
+    29→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+    30→import { apiDelete, apiPatch, apiPost, useApi } from '@/lib/use-api'
+    31→import { cn } from '@/lib/utils'
+    32→import { useAdminSession } from '../context'
+    33→import { AdminPageHeader, ConfirmDialog, fmtINR, LoadError, TableSkeleton } from '../kit'
+    34→
+    35→export interface DetailField {
+    36→  label: string
+    37→  key: string
+    38→  type: 'text' | 'tel' | 'number' | 'select' | 'textarea' | 'date'
+    39→  required?: boolean
+    40→  placeholder?: string
+    41→  help?: string
+    42→  options?: string[]
+    43→}
+    44→
+    45→const FIELD_TYPES: DetailField['type'][] = ['text', 'tel', 'number', 'select', 'textarea', 'date']
+    46→const MAX_SCHEMA_FIELDS = 12
+    47→
+    48→function slugKey(label: string): string {
+    49→  return label
+    50→    .trim()
+    51→    .toLowerCase()
+    52→    .replace(/[^a-z0-9]+/g, '_')
+    53→    .replace(/^_+|_+$/g, '')
+    54→}
+    55→
+    56→interface Product {
+    57→  id: string
+    58→  name: string
+    59→  slug: string
+    60→  description: string
+    61→  category: string
+    62→  price: number
+    63→  compareAt: number | null
+    64→  icon: string
+    65→  image?: string | null
+    66→  detailsSchema?: DetailField[] | null
+    67→  features: string[]
+    68→  active: boolean
+    69→  stock: number
+    70→  includesQrs: number
+    71→}
+    72→
+    73→const CATEGORIES = ['PERSONAL', 'LOST_ITEM', 'FAMILY', 'EMERGENCY_CARD', 'SENIOR', 'CHILD', 'CUSTOM']
+    74→
+    75→interface FormState {
+    76→  name: string
+    77→  description: string
+    78→  category: string
+    79→  priceRupees: string
+    80→  compareAtRupees: string
+    81→  icon: string
+    82→  image: string
+    83→  features: string[]
+    84→  active: boolean
+    85→  stock: string
+    86→}
+    87→
+    88→const EMPTY_FORM: FormState = {
+    89→  name: '',
+    90→  description: '',
+    91→  category: 'PERSONAL',
+    92→  priceRupees: '',
+    93→  compareAtRupees: '',
+    94→  icon: 'qr-code',
+    95→  image: '',
+    96→  features: [],
+    97→  active: true,
+    98→  stock: '999',
+    99→}
+   100→
+   101→export default function ProductsView() {
+   102→  const { admin } = useAdminSession()
+   103→  const canManage = admin.permissions.includes('products.manage')
+   104→  const { data, error, loading, refresh } = useApi<{ products: Product[] }>('/api/admin/products')
+   105→
+   106→  const [dialogOpen, setDialogOpen] = useState(false)
+   107→  const [editing, setEditing] = useState<Product | null>(null)
+   108→  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+   109→  const [featureDraft, setFeatureDraft] = useState('')
+   110→  const [saving, setSaving] = useState(false)
+   111→  const [disableTarget, setDisableTarget] = useState<Product | null>(null)
+   112→
+   113→  // Customisation form builder (kept out of FormState so select option
+   114→  // drafts survive comma keystrokes without cursor jumps).
+   115→  const [schemaRows, setSchemaRows] = useState<DetailField[]>([])
+   116→  const [optionDrafts, setOptionDrafts] = useState<string[]>([])
+   117→  const [schemaOpen, setSchemaOpen] = useState(false)
+   118→
+   119→  const products = data?.products ?? []
+   120→  const activeCount = useMemo(() => products.filter((p) => p.active).length, [products])
+   121→
+   122→  function openCreate() {
+   123→    setEditing(null)
+   124→    setForm(EMPTY_FORM)
+   125→    setFeatureDraft('')
+   126→    setSchemaRows([])
+   127→    setOptionDrafts([])
+   128→    setSchemaOpen(false)
+   129→    setDialogOpen(true)
+   130→  }
+   131→
+   132→  function openEdit(p: Product) {
+   133→    const schema = (p.detailsSchema ?? []).slice(0, MAX_SCHEMA_FIELDS)
+   134→    setEditing(p)
+   135→    setForm({
+   136→      name: p.name,
+   137→      description: p.description,
+   138→      category: p.category,
+   139→      priceRupees: String(p.price / 100),
+   140→      compareAtRupees: p.compareAt != null ? String(p.compareAt / 100) : '',
+   141→      icon: p.icon,
+   142→      image: p.image ?? '',
+   143→      features: [...p.features],
+   144→      active: p.active,
+   145→      stock: String(p.stock),
+   146→    })
+   147→    setFeatureDraft('')
+   148→    setSchemaRows(schema.map((f) => ({ ...f, options: f.options ? [...f.options] : undefined })))
+   149→    setOptionDrafts(schema.map((f) => (f.options ?? []).join(', ')))
+   150→    setSchemaOpen(false)
+   151→    setDialogOpen(true)
+   152→  }
+   153→
+   154→  function addFeature() {
+   155→    const value = featureDraft.trim()
+   156→    if (!value || form.features.length >= 8) return
+   157→    setForm((f) => ({ ...f, features: [...f.features, value] }))
+   158→    setFeatureDraft('')
+   159→  }
+   160→
+   161→  function updateSchemaRow(idx: number, patch: Partial<DetailField>) {
+   162→    setSchemaRows((rows) => rows.map((r, i) => (i === idx ? { ...r, ...patch } : r)))
+   163→  }
+   164→
+   165→  /** Key follows the label until the admin edits it manually. */
+   166→  function updateSchemaLabel(idx: number, label: string) {
+   167→    setSchemaRows((rows) =>
+   168→      rows.map((r, i) => {
+   169→        if (i !== idx) return r
+   170→        const next: DetailField = { ...r, label }
+   171→        if (!r.key || r.key === slugKey(r.label)) next.key = slugKey(label)
+   172→        return next
+   173→      })
+   174→    )
+   175→  }
+   176→
+   177→  function updateOptionDraft(idx: number, draft: string) {
+   178→    setOptionDrafts((drafts) => drafts.map((v, i) => (i === idx ? draft : v)))
+   179→  }
+   180→
+   181→  function addSchemaRow() {
+   182→    if (schemaRows.length >= MAX_SCHEMA_FIELDS) return
+   183→    setSchemaRows((rows) => [...rows, { label: '', key: '', type: 'text', required: false }])
+   184→    setOptionDrafts((drafts) => [...drafts, ''])
+   185→  }
+   186→
+   187→  function removeSchemaRow(idx: number) {
+   188→    setSchemaRows((rows) => rows.filter((_, i) => i !== idx))
+   189→    setOptionDrafts((drafts) => drafts.filter((_, i) => i !== idx))
+   190→  }
+   191→
+   192→  function buildDetailsSchema(): DetailField[] {
+   193→    return schemaRows
+   194→      .map((r, i) => ({
+   195→        label: r.label.trim(),
+   196→        key: slugKey(r.key || r.label),
+   197→        type: r.type,
+   198→        required: r.required,
+   199→        placeholder: r.placeholder?.trim() || undefined,
+   200→        help: r.help?.trim() || undefined,
+   201→        options:
+   202→          r.type === 'select'
+   203→            ? (optionDrafts[i] ?? '')
+   204→                .split(',')
+   205→                .map((s) => s.trim())
+   206→                .filter(Boolean)
+   207→            : undefined,
+   208→      }))
+   209→      .filter((r) => r.label && r.key)
+   210→      .slice(0, MAX_SCHEMA_FIELDS)
+   211→  }
+   212→
+   213→  function validate(): string | null {
+   214→    if (form.name.trim().length < 2) return 'Name needs at least 2 characters.'
+   215→    if (form.description.trim().length < 4) return 'Description needs at least 4 characters.'
+   216→    const price = Number(form.priceRupees)
+   217→    if (!Number.isFinite(price) || price < 0) return 'Enter a valid price in rupees.'
+   218→    return null
+   219→  }
+   220→
+   221→  async function save() {
+   222→    const problem = validate()
+   223→    if (problem) {
+   224→      toast.error(problem)
+   225→      return
+   226→    }
+   227→    const detailsSchema = buildDetailsSchema()
+   228→    if (detailsSchema.some((f) => f.type === 'select' && (f.options?.length ?? 0) === 0)) {
+   229→      toast.error('Select fields need at least one option')
+   230→      return
+   231→    }
+   232→    setSaving(true)
+   233→    const payload = {
+   234→      name: form.name.trim(),
+   235→      description: form.description.trim(),
+   236→      category: form.category,
+   237→      price: Math.round(Number(form.priceRupees) * 100),
+   238→      compareAt:
+   239→        form.compareAtRupees.trim() === '' ? null : Math.round(Number(form.compareAtRupees) * 100),
+   240→      icon: form.icon.trim() || 'qr-code',
+   241→      image: form.image.trim() || null,
+   242→      features: form.features,
+   243→      detailsSchema,
+   244→      active: form.active,
+   245→      stock: Math.max(0, Math.round(Number(form.stock) || 0)),
+   246→    }
+   247→    try {
+   248→      if (editing) {
+   249→        await apiPatch('/api/admin/products', { id: editing.id, ...payload })
+   250→        toast.success('Product updated')
+   251→      } else {
+   252→        await apiPost('/api/admin/products', payload)
+   253→        toast.success('Product created')
+   254→      }
+   255→      setDialogOpen(false)
+   256→      refresh()
+   257→    } catch (e) {
+   258→      toast.error(e instanceof Error ? e.message : 'Save failed')
+   259→    } finally {
+   260→      setSaving(false)
+   261→    }
+   262→  }
+   263→
+   264→  async function disableProduct(p: Product) {
+   265→    try {
+   266→      await apiDelete(`/api/admin/products?id=${encodeURIComponent(p.id)}`)
+   267→      toast.success(`${p.name} disabled - it is no longer sold`)
+   268→      refresh()
+   269→    } catch (e) {
+   270→      toast.error(e instanceof Error ? e.message : 'Action failed')
+   271→    }
+   272→  }
+   273→
+   274→  return (
+   275→    <div className="space-y-5">
+   276→      <AdminPageHeader
+   277→        title="Products"
+   278→        description={`${products.length} listed - ${activeCount} active. Prices in INR.`}
+   279→        actions={
+   280→          canManage ? (
+   281→            <Button className="h-9" onClick={openCreate}>
+   282→              <Plus className="mr-1.5 h-4 w-4" aria-hidden /> New product
+   283→            </Button>
+   284→          ) : null
+   285→        }
+   286→      />
+   287→
+   288→      {loading && !data ? (
+   289→        <TableSkeleton rows={5} cols={6} />
+   290→      ) : error ? (
+   291→        <LoadError message={error} onRetry={refresh} />
+   292→      ) : products.length === 0 ? (
+   293→        <EmptyState
+   294→          icon={<PackageOpen className="h-5 w-5" aria-hidden />}
+   295→          title="No products yet"
+   296→          description="Create the QR kits and cards you want to sell in the store."
+   297→          action={
+   298→            canManage ? (
+   299→              <Button size="sm" onClick={openCreate}>
+   300→                <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Create first product
+   301→              </Button>
+   302→            ) : null
+   303→          }
+   304→        />
+   305→      ) : (
+   306→        <div className="overflow-hidden rounded-xl border border-line bg-card">
+   307→          <Table>
+   308→            <TableHeader>
+   309→              <TableRow className="bg-muted/40 hover:bg-muted/40">
+   310→                <TableHead className="pl-4">Product</TableHead>
+   311→                <TableHead>Category</TableHead>
+   312→                <TableHead>Price</TableHead>
+   313→                <TableHead>Compare at</TableHead>
+   314→                <TableHead>Stock</TableHead>
+   315→                <TableHead>Status</TableHead>
+   316→                <TableHead className="pr-4 text-right">Actions</TableHead>
+   317→              </TableRow>
+   318→            </TableHeader>
+   319→            <TableBody>
+   320→              {products.map((p) => (
+   321→                <TableRow key={p.id} className="h-11">
+   322→                  <TableCell className="pl-4">
+   323→                    <p className="text-[13px] font-medium text-ink">{p.name}</p>
+   324→                    <p className="max-w-64 truncate text-xs text-ink-soft">{p.description}</p>
+   325→                  </TableCell>
+   326→                  <TableCell>
+   327→                    <Badge variant="outline" className="bg-secondary text-[11px] text-ink-soft">
+   328→                      {p.category.replaceAll('_', ' ')}
+   329→                    </Badge>
+   330→                  </TableCell>
+   331→                  <TableCell className="text-[13px] font-medium tabular-nums text-ink">{fmtINR(p.price)}</TableCell>
+   332→                  <TableCell className="text-[13px] tabular-nums text-ink-soft line-through">
+   333→                    {p.compareAt != null ? fmtINR(p.compareAt) : '-'}
+   334→                  </TableCell>
+   335→                  <TableCell className="tabular-nums text-ink-soft">{p.stock}</TableCell>
+   336→                  <TableCell>
+   337→                    <span
+   338→                      className={cn(
+   339→                        'inline-flex items-center gap-1.5 text-xs font-medium',
+   340→                        p.active ? 'text-emerald-700' : 'text-ink-soft'
+   341→                      )}
+   342→                    >
+   343→                      <span className={cn('h-1.5 w-1.5 rounded-full', p.active ? 'bg-good' : 'bg-ink-soft/50')} aria-hidden />
+   344→                      {p.active ? 'Active' : 'Disabled'}
+   345→                    </span>
+   346→                  </TableCell>
+   347→                  <TableCell className="pr-4 text-right">
+   348→                    {canManage ? (
+   349→                      <span className="inline-flex items-center gap-1">
+   350→                        <Button variant="ghost" size="sm" className="h-8" onClick={() => openEdit(p)}>
+   351→                          <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Edit
+   352→                        </Button>
+   353→                        {p.active ? (
+   354→                          <Button
+   355→                            variant="ghost"
+   356→                            size="sm"
+   357→                            className="h-8 text-red-600 hover:bg-red-50 hover:text-red-700"
+   358→                            onClick={() => setDisableTarget(p)}
+   359→                          >
+   360→                            <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Disable
+   361→                          </Button>
+   362→                        ) : null}
+   363→                      </span>
+   364→                    ) : (
+   365→                      <span className="text-xs text-ink-soft">Read only</span>
+   366→                    )}
+   367→                  </TableCell>
+   368→                </TableRow>
+   369→              ))}
+   370→            </TableBody>
+   371→          </Table>
+   372→        </div>
+   373→      )}
+   374→
+   375→      {/* Create / edit dialog */}
+   376→      <Dialog open={dialogOpen} onOpenChange={(open) => { if (!saving) setDialogOpen(open) }}>
+   377→        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg thin-scroll">
+   378→          <DialogHeader>
+   379→            <DialogTitle>{editing ? `Edit ${editing.name}` : 'New product'}</DialogTitle>
+   380→            <DialogDescription>
+   381→              Pricing is stored in paise; enter amounts in rupees.
+   382→            </DialogDescription>
+   383→          </DialogHeader>
+   384→
+   385→          <div className="grid gap-4 py-1">
+   386→            <div className="space-y-1.5">
+   387→              <Label htmlFor="p-name">Name</Label>
+   388→              <Input id="p-name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+   389→            </div>
+   390→            <div className="space-y-1.5">
+   391→              <Label htmlFor="p-desc">Description</Label>
+   392→              <Input
+   393→                id="p-desc"
+   394→                value={form.description}
+   395→                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+   396→                placeholder="What is included and who it is for"
+   397→              />
+   398→            </div>
+   399→            <div className="grid grid-cols-2 gap-3">
+   400→              <div className="space-y-1.5">
+   401→                <Label>Category</Label>
+   402→                <Select value={form.category} onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}>
+   403→                  <SelectTrigger aria-label="Category">
+   404→                    <SelectValue />
+   405→                  </SelectTrigger>
+   406→                  <SelectContent>
+   407→                    {CATEGORIES.map((c) => (
+   408→                      <SelectItem key={c} value={c}>
+   409→                        {c.replaceAll('_', ' ')}
+   410→                      </SelectItem>
+   411→                    ))}
+   412→                  </SelectContent>
+   413→                </Select>
+   414→              </div>
+   415→              <div className="space-y-1.5">
+   416→                <Label htmlFor="p-icon">Icon key</Label>
+   417→                <Input
+   418→                  id="p-icon"
+   419→                  value={form.icon}
+   420→                  onChange={(e) => setForm((f) => ({ ...f, icon: e.target.value }))}
+   421→                  placeholder="qr-code"
+   422→                />
+   423→              </div>
+   424→            </div>
+   425→
+   426→            <div className="space-y-1.5">
+   427→              <Label htmlFor="p-image">Image URL</Label>
+   428→              <div className="flex gap-2">
+   429→                <Input
+   430→                  id="p-image"
+   431→                  value={form.image}
+   432→                  onChange={(e) => setForm((f) => ({ ...f, image: e.target.value }))}
+   433→                  placeholder="/products/kids-wrist-band.png"
+   434→                />
+   435→                {form.image ? (
+   436→                  <Button
+   437→                    type="button"
+   438→                    variant="outline"
+   439→                    className="h-10 shrink-0"
+   440→                    onClick={() => setForm((f) => ({ ...f, image: '' }))}
+   441→                  >
+   442→                    <X className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Clear
+   443→                  </Button>
+   444→                ) : null}
+   445→              </div>
+   446→              {form.image.trim() ? (
+   447→                <div className="flex items-center gap-2.5 rounded-lg border border-line bg-muted/30 p-2">
+   448→                  {/* Admin-entered local path - plain img on purpose */}
+   449→                  <img
+   450→                    src={form.image}
+   451→                    alt={`${form.name || 'Product'} preview`}
+   452→                    className="h-14 w-14 rounded-md border border-line object-cover"
+   453→                  />
+   454→                  <p className="text-xs text-ink-soft">Live preview - shown on the storefront product card.</p>
+   455→                </div>
+   456→              ) : null}
+   457→            </div>
+   458→            <div className="grid grid-cols-3 gap-3">
+   459→              <div className="space-y-1.5">
+   460→                <Label htmlFor="p-price">Price (INR)</Label>
+   461→                <Input
+   462→                  id="p-price"
+   463→                  inputMode="decimal"
+   464→                  value={form.priceRupees}
+   465→                  onChange={(e) => setForm((f) => ({ ...f, priceRupees: e.target.value }))}
+   466→                  placeholder="499"
+   467→                />
+   468→              </div>
+   469→              <div className="space-y-1.5">
+   470→                <Label htmlFor="p-compare">Compare at</Label>
+   471→                <Input
+   472→                  id="p-compare"
+   473→                  inputMode="decimal"
+   474→                  value={form.compareAtRupees}
+   475→                  onChange={(e) => setForm((f) => ({ ...f, compareAtRupees: e.target.value }))}
+   476→                  placeholder="Optional"
+   477→                />
+   478→              </div>
+   479→              <div className="space-y-1.5">
+   480→                <Label htmlFor="p-stock">Stock</Label>
+   481→                <Input
+   482→                  id="p-stock"
+   483→                  inputMode="numeric"
+   484→                  value={form.stock}
+   485→                  onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))}
+   486→                />
+   487→              </div>
+   488→            </div>
+   489→
+   490→            <div className="space-y-1.5">
+   491→              <Label>Features (max 8)</Label>
+   492→              {form.features.length > 0 ? (
+   493→                <ul className="space-y-1.5">
+   494→                  {form.features.map((f, idx) => (
+   495→                    <li key={`${f}-${idx}`} className="flex items-center gap-2 rounded-lg border border-line bg-muted/30 px-3 py-1.5">
+   496→                      <span className="flex-1 truncate text-[13px] text-ink">{f}</span>
+   497→                      <button
+   498→                        aria-label={`Remove feature ${f}`}
+   499→                        onClick={() => setForm((s) => ({ ...s, features: s.features.filter((_, i) => i !== idx) }))}
+   500→                        className="rounded p-1 text-ink-soft hover:bg-red-50 hover:text-red-600"
+   501→                      >
+   502→                        <X className="h-3.5 w-3.5" aria-hidden />
+   503→                      </button>
+   504→                    </li>
+   505→                  ))}
+   506→                </ul>
+   507→              ) : null}
+   508→              <div className="flex gap-2">
+   509→                <Input
+   510→                  value={featureDraft}
+   511→                  onChange={(e) => setFeatureDraft(e.target.value)}
+   512→                  placeholder="e.g. 2 scannable QR stickers"
+   513→                  onKeyDown={(e) => {
+   514→                    if (e.key === 'Enter') {
+   515→                      e.preventDefault()
+   516→                      addFeature()
+   517→                    }
+   518→                  }}
+   519→                />
+   520→                <Button type="button" variant="outline" className="h-10 shrink-0" onClick={addFeature} disabled={form.features.length >= 8}>
+   521→                  Add
+   522→                </Button>
+   523→              </div>
+   524→            </div>
+   525→
+   526→            {/* Customisation form builder */}
+   527→            <Collapsible
+   528→              open={schemaOpen}
+   529→              onOpenChange={setSchemaOpen}
+   530→              className="rounded-lg border border-line"
+   531→            >
+   532→              <CollapsibleTrigger asChild>
+   533→                <button
+   534→                  type="button"
+   535→                  className="flex w-full items-center justify-between px-3.5 py-3 text-left"
+   536→                  aria-expanded={schemaOpen}
+   537→                >
+   538→                  <span className="flex items-center gap-2 text-[13px] font-medium text-ink">
+   539→                    <Settings2 className="h-4 w-4 text-brand" aria-hidden />
+   540→                    Customisation form
+   541→                    <span className="font-normal text-ink-soft">
+   542→                      {schemaRows.length} field{schemaRows.length === 1 ? '' : 's'}
+   543→                    </span>
+   544→                  </span>
+   545→                  <ChevronDown
+   546→                    className={cn('h-4 w-4 text-ink-soft transition-transform', schemaOpen && 'rotate-180')}
+   547→                    aria-hidden
+   548→                  />
+   549→                </button>
+   550→              </CollapsibleTrigger>
+   551→              <CollapsibleContent className="border-t border-line px-3.5 py-3">
+   552→                <p className="text-xs text-ink-soft">
+   553→                  Extra fields customers fill in when registering a QR for this product.
+   554→                </p>
+   555→                {schemaRows.length === 0 ? (
+   556→                  <p className="mt-2 rounded-lg border border-dashed px-3 py-2.5 text-xs text-ink-soft">
+   557→                    No custom fields yet - customers use the standard owner contact form.
+   558→                  </p>
+   559→                ) : (
+   560→                  <ul className="mt-2 space-y-3">
+   561→                    {schemaRows.map((row, idx) => (
+   562→                      <li key={idx} className="space-y-2.5 rounded-lg border border-line bg-muted/30 p-3">
+   563→                        <div className="flex items-center gap-2">
+   564→                          <span
+   565→                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-bold text-ink-soft"
+   566→                            aria-hidden
+   567→                          >
+   568→                            {idx + 1}
+   569→                          </span>
+   570→                          <Input
+   571→                            aria-label={`Field ${idx + 1} label`}
+   572→                            value={row.label}
+   573→                            onChange={(e) => updateSchemaLabel(idx, e.target.value)}
+   574→                            placeholder="Label e.g. Alternate phone"
+   575→                            className="h-9 flex-1"
+   576→                          />
+   577→                          <button
+   578→                            type="button"
+   579→                            aria-label={`Remove field ${row.label || idx + 1}`}
+   580→                            onClick={() => removeSchemaRow(idx)}
+   581→                            className="rounded p-1.5 text-ink-soft hover:bg-red-50 hover:text-red-600"
+   582→                          >
+   583→                            <X className="h-3.5 w-3.5" aria-hidden />
+   584→                          </button>
+   585→                        </div>
+   586→                        <div className="grid grid-cols-2 gap-2">
+   587→                          <div className="space-y-1">
+   588→                            <Label className="text-[11px] text-ink-soft">Key</Label>
+   589→                            <Input
+   590→                              aria-label={`Field ${idx + 1} key`}
+   591→                              value={row.key}
+   592→                              onChange={(e) => updateSchemaRow(idx, { key: e.target.value })}
+   593→                              placeholder="alternate_phone"
+   594→                              className="h-9 font-mono text-xs"
+   595→                            />
+   596→                          </div>
+   597→                          <div className="space-y-1">
+   598→                            <Label className="text-[11px] text-ink-soft">Type</Label>
+   599→                            <Select
+   600→                              value={row.type}
+   601→                              onValueChange={(v) => updateSchemaRow(idx, { type: v as DetailField['type'] })}
+   602→                            >
+   603→                              <SelectTrigger aria-label={`Field ${idx + 1} type`} className="h-9">
+   604→                                <SelectValue />
+   605→                              </SelectTrigger>
+   606→                              <SelectContent>
+   607→                                {FIELD_TYPES.map((t) => (
+   608→                                  <SelectItem key={t} value={t}>
+   609→                                    {t}
+   610→                                  </SelectItem>
+   611→                                ))}
+   612→                              </SelectContent>
+   613→                            </Select>
+   614→                          </div>
+   615→                          <div className="space-y-1">
+   616→                            <Label className="text-[11px] text-ink-soft">Placeholder</Label>
+   617→                            <Input
+   618→                              aria-label={`Field ${idx + 1} placeholder`}
+   619→                              value={row.placeholder ?? ''}
+   620→                              onChange={(e) => updateSchemaRow(idx, { placeholder: e.target.value })}
+   621→                              placeholder="Optional"
+   622→                              className="h-9"
+   623→                            />
+   624→                          </div>
+   625→                          <div className="space-y-1">
+   626→                            <Label className="text-[11px] text-ink-soft">Help text</Label>
+   627→                            <Input
+   628→                              aria-label={`Field ${idx + 1} help text`}
+   629→                              value={row.help ?? ''}
+   630→                              onChange={(e) => updateSchemaRow(idx, { help: e.target.value })}
+   631→                              placeholder="Optional"
+   632→                              className="h-9"
+   633→                            />
+   634→                          </div>
+   635→                          {row.type === 'select' ? (
+   636→                            <div className="col-span-2 space-y-1">
+   637→                              <Label className="text-[11px] text-ink-soft">Options (comma-separated)</Label>
+   638→                              <Input
+   639→                                aria-label={`Field ${idx + 1} options`}
+   640→                                value={optionDrafts[idx] ?? ''}
+   641→                                onChange={(e) => updateOptionDraft(idx, e.target.value)}
+   642→                                placeholder="Red, Blue, Black"
+   643→                                className="h-9"
+   644→                              />
+   645→                            </div>
+   646→                          ) : null}
+   647→                        </div>
+   648→                        <label className="flex items-center gap-2 text-xs text-ink-soft">
+   649→                          <Checkbox
+   650→                            checked={row.required === true}
+   651→                            onCheckedChange={(v) => updateSchemaRow(idx, { required: v === true })}
+   652→                            aria-label={`Field ${idx + 1} required`}
+   653→                          />
+   654→                          Required field
+   655→                        </label>
+   656→                      </li>
+   657→                    ))}
+   658→                  </ul>
+   659→                )}
+   660→                <Button
+   661→                  type="button"
+   662→                  variant="outline"
+   663→                  size="sm"
+   664→                  className="mt-3 h-8 w-full border-dashed"
+   665→                  onClick={addSchemaRow}
+   666→                  disabled={schemaRows.length >= MAX_SCHEMA_FIELDS}
+   667→                >
+   668→                  <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+   669→                  {schemaRows.length >= MAX_SCHEMA_FIELDS ? 'Maximum 12 fields' : 'Add field'}
+   670→                </Button>
+   671→              </CollapsibleContent>
+   672→            </Collapsible>
+   673→
+   674→            <div className="flex items-center justify-between rounded-lg border border-line px-3.5 py-3">
+   675→              <div>
+   676→                <Label htmlFor="p-active">Available for sale</Label>
+   677→                <p className="text-xs text-ink-soft">Disabled products are hidden from the store.</p>
+   678→              </div>
+   679→              <Switch
+   680→                id="p-active"
+   681→                checked={form.active}
+   682→                onCheckedChange={(checked) => setForm((f) => ({ ...f, active: checked }))}
+   683→              />
+   684→            </div>
+   685→          </div>
+   686→
+   687→          <DialogFooter>
+   688→            <Button variant="outline" disabled={saving} onClick={() => setDialogOpen(false)}>
+   689→              Cancel
+   690→            </Button>
+   691→            <Button onClick={save} disabled={saving}>
+   692→              {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
+   693→              {editing ? 'Save changes' : 'Create product'}
+   694→            </Button>
+   695→          </DialogFooter>
+   696→        </DialogContent>
+   697→      </Dialog>
+   698→
+   699→      <ConfirmDialog
+   700→        open={!!disableTarget}
+   701→        onOpenChange={(open) => {
+   702→          if (!open) setDisableTarget(null)
+   703→        }}
+   704→        title={`Disable ${disableTarget?.name ?? ''}?`}
+   705→        description="The product stops appearing in the store. Order history is preserved - products are never hard-deleted."
+   706→        confirmLabel="Disable product"
+   707→        destructive
+   708→        onConfirm={() => {
+   709→          if (disableTarget) disableProduct(disableTarget)
+   710→        }}
+   711→      />
+   712→    </div>
+   713→  )
+   714→}
+   715→

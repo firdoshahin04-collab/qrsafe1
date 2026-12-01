@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, Loader2, PackageOpen, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
+import { Reveal } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -303,6 +304,7 @@ export default function ProductsView() {
           }
         />
       ) : (
+        <Reveal delay={0.1} y={18}>
         <div className="overflow-hidden rounded-xl border border-line bg-card">
           <Table>
             <TableHeader>
@@ -370,6 +372,7 @@ export default function ProductsView() {
             </TableBody>
           </Table>
         </div>
+        </Reveal>
       )}
 
       {/* Create / edit dialog */}

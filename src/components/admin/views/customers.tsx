@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Lock, MailCheck, Search, ShieldOff, ShieldPlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
+import { Reveal, RevealSide } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -102,13 +103,16 @@ export default function CustomersView() {
         description="Account status and operational activity for registered users."
       />
 
+      <Reveal delay={0.05} y={12}>
       <div className="flex items-start gap-2.5 rounded-xl border border-line bg-mint/50 px-4 py-3 text-[13px] text-ink">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-strong" aria-hidden />
         <p>
           Operational data only - private emergency and medical profiles are never accessible here.
         </p>
       </div>
+      </Reveal>
 
+      <RevealSide direction="left" delay={0.1} distance={48}>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
@@ -146,6 +150,7 @@ export default function CustomersView() {
           </SelectContent>
         </Select>
       </div>
+      </RevealSide>
 
       {loading && !data ? (
         <TableSkeleton rows={7} cols={6} />
@@ -159,6 +164,7 @@ export default function CustomersView() {
       ) : (
         <>
           {/* Desktop table */}
+          <Reveal delay={0.15} y={20}>
           <div className="hidden overflow-hidden rounded-xl border border-line bg-card md:block">
             <Table>
               <TableHeader>
@@ -232,8 +238,10 @@ export default function CustomersView() {
               </TableBody>
             </Table>
           </div>
+          </Reveal>
 
           {/* Mobile cards */}
+          <Reveal delay={0.15} y={20}>
           <div className="space-y-2.5 md:hidden">
             {data.customers.map((c) => (
               <div key={c.id} className="rounded-xl border border-line bg-card p-4">
@@ -265,6 +273,7 @@ export default function CustomersView() {
               </div>
             ))}
           </div>
+          </Reveal>
 
           <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
         </>

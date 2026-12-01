@@ -110,84 +110,86 @@ export default function HeroScene() {
           className="absolute left-1/2 top-8 -ml-[120px] sm:top-6 sm:-ml-[126px]"
         >
           <motion.div style={reduce ? undefined : { rotate: phoneRotate }}>
-            <div className="neon-teal dk w-[240px] rounded-[2.6rem] border border-white/15 bg-[#0c1524] p-[7px] shadow-[0_48px_90px_-32px_rgba(0,0,0,0.85)] sm:w-[252px]">
-              <div className="relative overflow-hidden rounded-[2.25rem] bg-gradient-to-b from-[#0a1424] to-[#0d1a2e]">
-                {/* status bar */}
-                <div className="flex items-center justify-between px-5 pb-1 pt-3">
-                  <span className="text-[10px] font-semibold text-white/70">9:41</span>
-                  <div className="h-5 w-20 rounded-full bg-black/60" />
-                  <span className="flex items-center gap-1 text-white/60">
-                    <Signal className="h-3 w-3" />
-                    <Wifi className="h-3 w-3" />
-                  </span>
-                </div>
-                {/* url bar */}
-                <div className="glass-chip mx-4 mt-2 flex items-center gap-1.5 rounded-full px-3 py-1.5">
-                  <Lock className="h-3 w-3 text-brand" />
-                  <span className="truncate text-[10px] font-medium text-white/60">
-                    qrsafe.in/id/QR-7F3K
-                  </span>
-                </div>
+            <Float3D y={8} rotate={1.2} duration={8}>
+              <div className="neon-teal dk w-[240px] rounded-[2.6rem] border border-white/15 bg-[#0c1524] p-[7px] shadow-[0_48px_90px_-32px_rgba(0,0,0,0.85)] sm:w-[252px]">
+                <div className="relative overflow-hidden rounded-[2.25rem] bg-gradient-to-b from-[#0a1424] to-[#0d1a2e]">
+                  {/* status bar */}
+                  <div className="flex items-center justify-between px-5 pb-1 pt-3">
+                    <span className="text-[10px] font-semibold text-white/70">9:41</span>
+                    <div className="h-5 w-20 rounded-full bg-black/60" />
+                    <span className="flex items-center gap-1 text-white/60">
+                      <Signal className="h-3 w-3" />
+                      <Wifi className="h-3 w-3" />
+                    </span>
+                  </div>
+                  {/* url bar */}
+                  <div className="glass-chip mx-4 mt-2 flex items-center gap-1.5 rounded-full px-3 py-1.5">
+                    <Lock className="h-3 w-3 text-brand" />
+                    <span className="truncate text-[10px] font-medium text-white/60">
+                      qrsafe.in/id/QR-7F3K
+                    </span>
+                  </div>
 
-                {/* mini public profile */}
-                <div className="px-4 pb-5 pt-4">
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-violet/30 text-sm font-bold text-brand ring-1 ring-white/15">
-                        SI
+                  {/* mini public profile */}
+                  <div className="px-4 pb-5 pt-4">
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-4">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-violet/30 text-sm font-bold text-brand ring-1 ring-white/15">
+                          SI
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-white">
+                            {data?.available ? 'Sample Identity' : 'Your Identity'}
+                          </p>
+                          <span className="glass-chip mt-0.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium text-brand">
+                            Bag
+                          </span>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-white">
-                          {data?.available ? 'Sample Identity' : 'Your Identity'}
-                        </p>
-                        <span className="glass-chip mt-0.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium text-brand">
-                          Bag
+                      <div className="mt-3 space-y-1.5">
+                        <div className="flex items-center gap-2 rounded-lg bg-white/[0.05] px-2.5 py-2 text-[11px] text-white/60">
+                          <ShieldCheck className="h-3.5 w-3.5 text-brand" />
+                          Owner contact hidden - message securely
+                        </div>
+                        <div className="flex items-center gap-2 rounded-lg bg-white/[0.05] px-2.5 py-2 text-[11px] text-white/60">
+                          <MapPin className="h-3.5 w-3.5 text-brand" />
+                          Meeting point chosen by owner
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <span className="flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-gradient-to-r from-brand to-cyan px-1 text-[10px] font-semibold text-[#04121a]">
+                          Report found
+                        </span>
+                        <span className="glass-chip flex h-9 items-center justify-center rounded-lg text-[11px] font-semibold text-white/80">
+                          Message owner
                         </span>
                       </div>
                     </div>
-                    <div className="mt-3 space-y-1.5">
-                      <div className="flex items-center gap-2 rounded-lg bg-white/[0.05] px-2.5 py-2 text-[11px] text-white/60">
-                        <ShieldCheck className="h-3.5 w-3.5 text-brand" />
-                        Owner contact hidden - message securely
-                      </div>
-                      <div className="flex items-center gap-2 rounded-lg bg-white/[0.05] px-2.5 py-2 text-[11px] text-white/60">
-                        <MapPin className="h-3.5 w-3.5 text-brand" />
-                        Meeting point chosen by owner
-                      </div>
-                    </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <span className="flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-gradient-to-r from-brand to-cyan px-1 text-[10px] font-semibold text-[#04121a]">
-                        Report found
-                      </span>
-                      <span className="glass-chip flex h-9 items-center justify-center rounded-lg text-[11px] font-semibold text-white/80">
-                        Message owner
-                      </span>
-                    </div>
-                  </div>
 
-                  {/* Emergency identity - inline chip inside the screen */}
-                  <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-coral/15 text-coral">
-                      <BellRing className="size-3.5" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-[11px] font-semibold text-white">
-                        Emergency Identity
-                      </p>
-                      <p className="mt-0.5 flex items-center gap-1 text-[10px] text-white/50">
-                        <MessageCircle className="h-3 w-3" />
-                        Tap for guardians
-                      </p>
+                    {/* Emergency identity - inline chip inside the screen */}
+                    <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-coral/15 text-coral">
+                        <BellRing className="size-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-semibold text-white">
+                          Emergency Identity
+                        </p>
+                        <p className="mt-0.5 flex items-center gap-1 text-[10px] text-white/50">
+                          <MessageCircle className="h-3 w-3" />
+                          Tap for guardians
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-white/45">
-                    <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-brand" />
-                    Owner notified of this view
+                    <div className="mt-3 flex items-center justify-center gap-2 text-[10px] text-white/45">
+                      <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-brand" />
+                      Owner notified of this view
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </Float3D>
           </motion.div>
         </motion.div>
 

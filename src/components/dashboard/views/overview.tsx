@@ -2,6 +2,7 @@
 
 import { useAppStore } from '@/store/app-store'
 import { useApi } from '@/lib/use-api'
+import { Reveal, RevealSide, Stagger, StaggerItem } from '@/components/shared/reveal'
 import { MetricCard } from '@/components/shared/metric-card'
 import { EmptyState } from '@/components/shared/empty-state'
 import { StatusBadge } from '@/components/shared/status-badge'
@@ -117,35 +118,39 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
       {/* Quick actions */}
       <section aria-labelledby="quick-actions">
         <SectionTitle>Quick actions</SectionTitle>
-        <div id="quick-actions" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {QUICK_ACTIONS.map(({ key, label, hint, Icon, action }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => actions[action]()}
-              className="card-lift flex min-h-20 items-center gap-3 rounded-xl border border-line bg-card p-4 text-left"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                <Icon className="size-5" aria-hidden />
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold text-ink">{label}</span>
-                <span className="block truncate text-xs text-ink-soft">{hint}</span>
-              </span>
-            </button>
-          ))}
-        </div>
+        <Stagger>
+          <div id="quick-actions" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {QUICK_ACTIONS.map(({ key, label, hint, Icon, action }) => (
+              <StaggerItem key={key} className="h-full">
+                <button
+                  type="button"
+                  onClick={() => actions[action]()}
+                  className="card-lift flex min-h-20 items-center gap-3 rounded-xl border border-line bg-card p-4 text-left"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-ink">{label}</span>
+                    <span className="block truncate text-xs text-ink-soft">{hint}</span>
+                  </span>
+                </button>
+              </StaggerItem>
+            ))}
+          </div>
+        </Stagger>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recent scans */}
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle className="text-base">Recent scans</CardTitle>
-            <Button variant="ghost" size="sm" className="h-11 text-brand" onClick={() => nav.go('scans')}>
-              View all
-            </Button>
-          </CardHeader>
+        <RevealSide direction="left">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle className="text-base">Recent scans</CardTitle>
+              <Button variant="ghost" size="sm" className="h-11 text-brand" onClick={() => nav.go('scans')}>
+                View all
+              </Button>
+            </CardHeader>
           <CardContent>
             {loading ? (
               <ListSkeleton rows={3} />
@@ -156,41 +161,43 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
                 description="When someone scans one of your QR codes, it shows up here instantly."
               />
             ) : (
-              <ol className="relative space-y-4 border-l border-line pl-4">
-                {data?.recentScans.map((scan) => {
-                  const meta = PURPOSE_META[scan.qr.purpose]
-                  return (
-                    <li key={scan.id} className="relative">
-                      <span
-                        aria-hidden
-                        className="absolute -left-[21px] top-1 flex h-2.5 w-2.5 items-center justify-center rounded-full border-2 border-brand bg-background"
-                      />
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="text-sm font-medium text-ink">{scan.qr.name}</span>
-                        <Chip tone={scan.result === 'APPROVED' ? 'good' : scan.result === 'REVOKED' ? 'danger' : 'warn'}>
-                          {scan.result}
-                        </Chip>
-                        {meta ? <Chip tone="brand">{meta.label}</Chip> : null}
-                        <span className="ml-auto text-xs text-ink-soft">{timeAgo(scan.createdAt)}</span>
-                      </div>
-                      <p className="mt-0.5 font-mono text-xs text-ink-soft">{scan.qr.ref}</p>
-                    </li>
-                  )
-                })}
-              </ol>
-            )}
-          </CardContent>
-        </Card>
+                <ol className="relative space-y-4 border-l border-line pl-4">
+                  {data?.recentScans.map((scan) => {
+                    const meta = PURPOSE_META[scan.qr.purpose]
+                    return (
+                      <li key={scan.id} className="relative">
+                        <span
+                          aria-hidden
+                          className="absolute -left-[21px] top-1 flex h-2.5 w-2.5 items-center justify-center rounded-full border-2 border-brand bg-background"
+                        />
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-sm font-medium text-ink">{scan.qr.name}</span>
+                          <Chip tone={scan.result === 'APPROVED' ? 'good' : scan.result === 'REVOKED' ? 'danger' : 'warn'}>
+                            {scan.result}
+                          </Chip>
+                          {meta ? <Chip tone="brand">{meta.label}</Chip> : null}
+                          <span className="ml-auto text-xs text-ink-soft">{timeAgo(scan.createdAt)}</span>
+                        </div>
+                        <p className="mt-0.5 font-mono text-xs text-ink-soft">{scan.qr.ref}</p>
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
+        </RevealSide>
 
         {/* Notifications + cases */}
-        <div className="space-y-6">
-          <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle className="text-base">Notifications</CardTitle>
-              <Button variant="ghost" size="sm" className="h-11 text-brand" onClick={() => nav.go('notifications')}>
-                View all
-              </Button>
-            </CardHeader>
+        <RevealSide direction="right" delay={0.08}>
+          <div className="space-y-6">
+            <Card>
+              <CardHeader className="flex-row items-center justify-between">
+                <CardTitle className="text-base">Notifications</CardTitle>
+                <Button variant="ghost" size="sm" className="h-11 text-brand" onClick={() => nav.go('notifications')}>
+                  View all
+                </Button>
+              </CardHeader>
             <CardContent className="space-y-2.5">
               {loading ? (
                 <ListSkeleton rows={2} />
@@ -216,54 +223,57 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Active recovery cases</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2.5">
-              {loading ? (
-                <ListSkeleton rows={2} />
-              ) : (data?.recentCases?.length ?? 0) === 0 ? (
-                <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-ink-soft">
-                  No open cases. Long may it last.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {data?.recentCases.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => nav.openCase(c.id)}
-                      className="card-lift flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3.5 py-2 text-left"
-                    >
-                      <Chip tone={CASE_STATUS_TONE[c.status] ?? 'neutral'}>{CASE_STATUS_LABEL[c.status] ?? c.status}</Chip>
-                      <span className="max-w-[180px] truncate text-sm font-medium text-ink">{c.qr.name}</span>
-                      <span className="font-mono text-[11px] text-ink-soft">{c.ref}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Active recovery cases</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2.5">
+                {loading ? (
+                  <ListSkeleton rows={2} />
+                ) : (data?.recentCases?.length ?? 0) === 0 ? (
+                  <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-ink-soft">
+                    No open cases. Long may it last.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {data?.recentCases.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => nav.openCase(c.id)}
+                        className="card-lift flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3.5 py-2 text-left"
+                      >
+                        <Chip tone={CASE_STATUS_TONE[c.status] ?? 'neutral'}>{CASE_STATUS_LABEL[c.status] ?? c.status}</Chip>
+                        <span className="max-w-[180px] truncate text-sm font-medium text-ink">{c.qr.name}</span>
+                        <span className="font-mono text-[11px] text-ink-soft">{c.ref}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </RevealSide>
       </div>
 
       {/* Status breakdown */}
       {!loading && !error && stats ? (
-        <section aria-labelledby="status-breakdown">
-          <SectionTitle>Status breakdown</SectionTitle>
-          <div id="status-breakdown" className="flex flex-wrap items-center gap-3">
-            <StatusBadge status="ACTIVE" />
-            <span className="text-sm text-ink-soft">{stats.activeQrs}</span>
-            <StatusBadge status="PAUSED" />
-            <span className="text-sm text-ink-soft">{stats.pausedQrs}</span>
-            <StatusBadge status="REVOKED" />
-            <span className="text-sm text-ink-soft">{stats.revokedQrs}</span>
-            <span className="ml-auto text-xs text-ink-soft">
-              {stats.emergencyProfiles} emergency profiles · {stats.familyMembers} family members
-            </span>
-          </div>
-        </section>
+        <Reveal delay={0.1}>
+          <section aria-labelledby="status-breakdown">
+            <SectionTitle>Status breakdown</SectionTitle>
+            <div id="status-breakdown" className="flex flex-wrap items-center gap-3">
+              <StatusBadge status="ACTIVE" />
+              <span className="text-sm text-ink-soft">{stats.activeQrs}</span>
+              <StatusBadge status="PAUSED" />
+              <span className="text-sm text-ink-soft">{stats.pausedQrs}</span>
+              <StatusBadge status="REVOKED" />
+              <span className="text-sm text-ink-soft">{stats.revokedQrs}</span>
+              <span className="ml-auto text-xs text-ink-soft">
+                {stats.emergencyProfiles} emergency profiles · {stats.familyMembers} family members
+              </span>
+            </div>
+          </section>
+        </Reveal>
       ) : null}
     </div>
   )

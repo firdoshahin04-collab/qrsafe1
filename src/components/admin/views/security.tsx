@@ -3,6 +3,7 @@
 import { Flag, ShieldAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
+import { RevealSide } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import {
   Select,
@@ -92,6 +93,7 @@ export default function SecurityView() {
       ) : !data ? null : (
         <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
           {/* Event feed */}
+          <RevealSide direction="left" delay={0.06} distance={56}>
           <section className="rounded-xl border border-line bg-card" aria-label="Security events">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <h3 className="font-display text-sm font-semibold text-ink">Event feed</h3>
@@ -144,8 +146,10 @@ export default function SecurityView() {
               </ul>
             )}
           </section>
+          </RevealSide>
 
           {/* Abuse reports */}
+          <RevealSide direction="right" delay={0.16} distance={56}>
           <section aria-label="Abuse reports">
             <h3 className="mb-3 font-display text-sm font-semibold text-ink">
               Abuse reports
@@ -200,6 +204,7 @@ export default function SecurityView() {
               </div>
             )}
           </section>
+          </RevealSide>
         </div>
       )}
     </div>

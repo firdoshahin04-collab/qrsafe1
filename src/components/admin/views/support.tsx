@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, LifeBuoy, Loader2, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
+import { Reveal3D, RevealSide } from '@/components/shared/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -198,6 +199,7 @@ export default function SupportView() {
     <div className="space-y-5">
       <AdminPageHeader title="Support" description="Customer tickets routed from the help centre." />
 
+      <RevealSide direction="left" delay={0.05} distance={48}>
       <div className="flex flex-wrap items-center gap-1.5">
         {['all', ...STATUSES].map((s) => (
           <button
@@ -214,6 +216,7 @@ export default function SupportView() {
           </button>
         ))}
       </div>
+      </RevealSide>
 
       {loading && !data ? (
         <TableSkeleton rows={5} cols={4} />
@@ -226,6 +229,7 @@ export default function SupportView() {
           description={statusFilter === 'all' ? 'The support inbox is clear.' : 'No tickets with this status.'}
         />
       ) : (
+        <Reveal3D delay={0.12} lift={34} amount={10}>
         <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
           {/* Ticket list */}
           <div className={cn('space-y-2', mobileThreadOpen && selected ? 'hidden lg:block' : 'block')}>
@@ -270,6 +274,7 @@ export default function SupportView() {
             </div>
           ) : null}
         </div>
+        </Reveal3D>
       )}
     </div>
   )

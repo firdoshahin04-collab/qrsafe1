@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Chip, ErrorPanel, ListSkeleton, PageHeader, fmtDateTime } from '../ui'
+import { Reveal3D } from '@/components/shared/reveal'
 import { notifyChanged } from '../shell'
 import type { DashboardNav } from '../types'
 import { Bell, CheckCheck } from 'lucide-react'
@@ -122,10 +123,11 @@ export default function NotificationsView({ nav }: { nav: DashboardNav }) {
           description="Scan alerts, found reports and security notices all arrive here."
         />
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{list.length} notification{list.length === 1 ? '' : 's'}</CardTitle>
-          </CardHeader>
+        <Reveal3D>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{list.length} notification{list.length === 1 ? '' : 's'}</CardTitle>
+            </CardHeader>
           <CardContent>
             <ul className="divide-y divide-line">
               {list.map((n) => (
@@ -156,6 +158,7 @@ export default function NotificationsView({ nav }: { nav: DashboardNav }) {
             </ul>
           </CardContent>
         </Card>
+        </Reveal3D>
       )}
     </div>
   )

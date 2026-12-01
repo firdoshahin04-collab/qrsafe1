@@ -37,6 +37,8 @@ import {
   timeAgo,
 } from '../ui'
 import { OpenPreviewButton } from './preview-dialog'
+import { Reveal, Reveal3D, RevealSide } from '@/components/shared/reveal'
+import { FloatingOrbs } from '@/components/shared/app-fx'
 import type { DashboardNav } from '../types'
 import {
   ArrowLeft,
@@ -184,43 +186,47 @@ export default function QrDetailView({ qrId, nav }: { qrId: string; nav: Dashboa
         {/* OVERVIEW */}
         <TabsContent value="overview" className="mt-4 space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">At a glance</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                <p className="flex justify-between"><span className="text-ink-soft">Status</span> <StatusBadge status={qr.status} /></p>
-                <p className="flex justify-between"><span className="text-ink-soft">Created</span> <span>{fmtDateTime(qr.createdAt)}</span></p>
-                <p className="flex justify-between"><span className="text-ink-soft">Last scanned</span> <span>{timeAgo(qr.lastScanAt)}</span></p>
-                <p className="flex justify-between"><span className="text-ink-soft">Language</span> <span>{qr.language === 'hi' ? 'Hindi' : 'English'}</span></p>
-                {qr.description ? (
-                  <p className="border-t border-line pt-2 text-ink-soft">{qr.description}</p>
-                ) : null}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Recent scans</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {data.scans.length === 0 ? (
-                  <p className="flex items-center gap-2 text-sm text-ink-soft">
-                    <ScanLine className="size-4" aria-hidden /> No scans recorded yet.
-                  </p>
-                ) : (
-                  <ol className="space-y-2">
-                    {data.scans.slice(0, 5).map((s) => (
-                      <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
-                        <Chip tone={s.result === 'APPROVED' ? 'good' : s.result === 'REVOKED' ? 'danger' : 'warn'}>
-                          {s.result}
-                        </Chip>
-                        <span className="text-xs text-ink-soft">{fmtDateTime(s.createdAt)}</span>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </CardContent>
-            </Card>
+            <RevealSide direction="left">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">At a glance</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  <p className="flex justify-between"><span className="text-ink-soft">Status</span> <StatusBadge status={qr.status} /></p>
+                  <p className="flex justify-between"><span className="text-ink-soft">Created</span> <span>{fmtDateTime(qr.createdAt)}</span></p>
+                  <p className="flex justify-between"><span className="text-ink-soft">Last scanned</span> <span>{timeAgo(qr.lastScanAt)}</span></p>
+                  <p className="flex justify-between"><span className="text-ink-soft">Language</span> <span>{qr.language === 'hi' ? 'Hindi' : 'English'}</span></p>
+                  {qr.description ? (
+                    <p className="border-t border-line pt-2 text-ink-soft">{qr.description}</p>
+                  ) : null}
+                </CardContent>
+              </Card>
+            </RevealSide>
+            <RevealSide direction="right" delay={0.08}>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Recent scans</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {data.scans.length === 0 ? (
+                    <p className="flex items-center gap-2 text-sm text-ink-soft">
+                      <ScanLine className="size-4" aria-hidden /> No scans recorded yet.
+                    </p>
+                  ) : (
+                    <ol className="space-y-2">
+                      {data.scans.slice(0, 5).map((s) => (
+                        <li key={s.id} className="flex items-center justify-between gap-2 text-sm">
+                          <Chip tone={s.result === 'APPROVED' ? 'good' : s.result === 'REVOKED' ? 'danger' : 'warn'}>
+                            {s.result}
+                          </Chip>
+                          <span className="text-xs text-ink-soft">{fmtDateTime(s.createdAt)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </CardContent>
+              </Card>
+            </RevealSide>
           </div>
         </TabsContent>
 
@@ -241,86 +247,92 @@ export default function QrDetailView({ qrId, nav }: { qrId: string; nav: Dashboa
 
         {/* SECURITY */}
         <TabsContent value="security" className="mt-4 space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Lifecycle controls</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              <Button
-                className="h-11"
-                disabled={busy || qr.status === 'ACTIVE' || qr.status === 'REVOKED'}
-                onClick={() => doStatus('activate')}
-              >
-                <PlayCircle className="size-4" aria-hidden /> Activate
-              </Button>
-              <Button
-                variant="outline"
-                className="h-11"
-                disabled={busy || qr.status !== 'ACTIVE'}
-                onClick={() => doStatus('pause')}
-              >
-                <PauseCircle className="size-4" aria-hidden /> Pause
-              </Button>
-              <Button
-                variant="destructive"
-                className="h-11"
-                disabled={busy || qr.status === 'REVOKED'}
-                onClick={() => setRevokeOpen(true)}
-              >
-                <Ban className="size-4" aria-hidden /> Revoke permanently
-              </Button>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Status history</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.history.length === 0 ? (
-                <p className="text-sm text-ink-soft">No status changes recorded.</p>
-              ) : (
-                <ol className="space-y-3 border-l border-line pl-4">
-                  {data.history.map((h) => (
-                    <li key={h.id} className="relative text-sm">
-                      <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-brand bg-background" />
-                      <p className="font-medium text-ink">
-                        {h.fromStatus ? `${h.fromStatus} -> ${h.toStatus}` : h.toStatus}
-                      </p>
-                      <p className="text-xs text-ink-soft">
-                        {h.reason ?? 'No reason given'} · by {h.actor} · {fmtDateTime(h.createdAt)}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
+          <Reveal3D delay={0.05}>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Lifecycle controls</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-wrap gap-2">
+                <Button
+                  className="h-11"
+                  disabled={busy || qr.status === 'ACTIVE' || qr.status === 'REVOKED'}
+                  onClick={() => doStatus('activate')}
+                >
+                  <PlayCircle className="size-4" aria-hidden /> Activate
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-11"
+                  disabled={busy || qr.status !== 'ACTIVE'}
+                  onClick={() => doStatus('pause')}
+                >
+                  <PauseCircle className="size-4" aria-hidden /> Pause
+                </Button>
+                <Button
+                  variant="destructive"
+                  className="h-11"
+                  disabled={busy || qr.status === 'REVOKED'}
+                  onClick={() => setRevokeOpen(true)}
+                >
+                  <Ban className="size-4" aria-hidden /> Revoke permanently
+                </Button>
+              </CardContent>
+            </Card>
+          </Reveal3D>
+          <Reveal3D delay={0.1}>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Status history</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {data.history.length === 0 ? (
+                  <p className="text-sm text-ink-soft">No status changes recorded.</p>
+                ) : (
+                  <ol className="space-y-3 border-l border-line pl-4">
+                    {data.history.map((h) => (
+                      <li key={h.id} className="relative text-sm">
+                        <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-brand bg-background" />
+                        <p className="font-medium text-ink">
+                          {h.fromStatus ? `${h.fromStatus} -> ${h.toStatus}` : h.toStatus}
+                        </p>
+                        <p className="text-xs text-ink-soft">
+                          {h.reason ?? 'No reason given'} · by {h.actor} · {fmtDateTime(h.createdAt)}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </CardContent>
+            </Card>
+          </Reveal3D>
         </TabsContent>
 
         {/* SCANS */}
         <TabsContent value="scans" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Scan log</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {data.scans.length === 0 ? (
-                <p className="text-sm text-ink-soft">Nobody has scanned this identity yet.</p>
-              ) : (
-                <ol className="space-y-3 border-l border-line pl-4">
-                  {data.scans.map((s) => (
-                    <li key={s.id} className="relative flex flex-wrap items-center gap-2 text-sm">
-                      <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-brand bg-background" />
-                      <Chip tone={s.result === 'APPROVED' ? 'good' : s.result === 'REVOKED' ? 'danger' : 'warn'}>
-                        {s.result}
-                      </Chip>
-                      <span className="text-xs text-ink-soft">{fmtDateTime(s.createdAt)}</span>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
+          <Reveal3D>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Scan log</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {data.scans.length === 0 ? (
+                  <p className="text-sm text-ink-soft">Nobody has scanned this identity yet.</p>
+                ) : (
+                  <ol className="space-y-3 border-l border-line pl-4">
+                    {data.scans.map((s) => (
+                      <li key={s.id} className="relative flex flex-wrap items-center gap-2 text-sm">
+                        <span aria-hidden className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border-2 border-brand bg-background" />
+                        <Chip tone={s.result === 'APPROVED' ? 'good' : s.result === 'REVOKED' ? 'danger' : 'warn'}>
+                          {s.result}
+                        </Chip>
+                        <span className="text-xs text-ink-soft">{fmtDateTime(s.createdAt)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </CardContent>
+            </Card>
+          </Reveal3D>
         </TabsContent>
 
         {/* HISTORY / VERSIONS */}
@@ -330,39 +342,44 @@ export default function QrDetailView({ qrId, nav }: { qrId: string; nav: Dashboa
 
         {/* DOWNLOAD */}
         <TabsContent value="download" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Download your code</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-ink-soft">
-                Print it, stick it on the item, or embed it anywhere. The code never changes - only what it reveals does.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  className="h-11"
-                  onClick={() =>
-                    void authDownload(`/api/qrs/${qr.id}/download?format=png`, `qrsafe-${qr.ref}.png`)
-                      .then(() => toast.success('PNG downloaded'))
-                      .catch(showErr)
-                  }
-                >
-                  <Download className="size-4" aria-hidden /> PNG (print quality)
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-11"
-                  onClick={() =>
-                    void authDownload(`/api/qrs/${qr.id}/download?format=svg`, `qrsafe-${qr.ref}.svg`)
-                      .then(() => toast.success('SVG downloaded'))
-                      .catch(showErr)
-                  }
-                >
-                  <Download className="size-4" aria-hidden /> SVG (vector)
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <Reveal3D>
+            <div className="relative">
+              <FloatingOrbs count={6} />
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">Download your code</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-ink-soft">
+                    Print it, stick it on the item, or embed it anywhere. The code never changes - only what it reveals does.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      className="h-11"
+                      onClick={() =>
+                        void authDownload(`/api/qrs/${qr.id}/download?format=png`, `qrsafe-${qr.ref}.png`)
+                          .then(() => toast.success('PNG downloaded'))
+                          .catch(showErr)
+                      }
+                    >
+                      <Download className="size-4" aria-hidden /> PNG (print quality)
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-11"
+                      onClick={() =>
+                        void authDownload(`/api/qrs/${qr.id}/download?format=svg`, `qrsafe-${qr.ref}.svg`)
+                          .then(() => toast.success('SVG downloaded'))
+                          .catch(showErr)
+                      }
+                    >
+                      <Download className="size-4" aria-hidden /> SVG (vector)
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </Reveal3D>
         </TabsContent>
       </Tabs>
 
@@ -439,11 +456,12 @@ function IdentityTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Private identity details</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Reveal3D delay={0.05}>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Private identity details</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name">
             <Input value={name} onChange={(e) => setName(e.target.value)} className="h-11" maxLength={80} />
@@ -507,7 +525,8 @@ function IdentityTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
           </Button>
         </div>
       </CardContent>
-    </Card>
+      </Card>
+    </Reveal3D>
   )
 }
 
@@ -543,11 +562,12 @@ function PublicProfileTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) 
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">What the scanner sees first</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Reveal3D delay={0.05}>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">What the scanner sees first</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
         <Field label="Public display name" hint="Leave empty to show nothing - the category chip still appears.">
           <Input value={publicName} onChange={(e) => setPublicName(e.target.value)} className="h-11" maxLength={60} />
         </Field>
@@ -601,7 +621,8 @@ function PublicProfileTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) 
           </Button>
         </div>
       </CardContent>
-    </Card>
+      </Card>
+    </Reveal3D>
   )
 }
 
@@ -734,34 +755,36 @@ function PrivacyTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
   return (
     <div className="space-y-4">
       {/* Summary strip */}
-      <Card className="border-accent/40 bg-accent/5">
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-              <ShieldCheck className="size-5" aria-hidden />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-ink">
-                {visibleCount} of {filledCount} filled fields visible to scanners
-              </p>
-              <p className="text-xs text-ink-soft">
-                Full control, exactly like card controls in your banking app - flip any switch below.
-              </p>
+      <Reveal>
+        <Card className="border-accent/40 bg-accent/5">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <ShieldCheck className="size-5" aria-hidden />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  {visibleCount} of {filledCount} filled fields visible to scanners
+                </p>
+                <p className="text-xs text-ink-soft">
+                  Full control, exactly like card controls in your banking app - flip any switch below.
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {PRESET_CARDS.map((p) => (
-              <Button key={p.id} variant="outline" size="sm" className="h-9" onClick={() => applyPreset(p.id)}>
-                {p.label}
-                <span className="sr-only">, {p.desc}</span>
-              </Button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+            <div className="flex flex-wrap gap-2">
+              {PRESET_CARDS.map((p) => (
+                <Button key={p.id} variant="outline" size="sm" className="h-9" onClick={() => applyPreset(p.id)}>
+                  {p.label}
+                  <span className="sr-only">, {p.desc}</span>
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </Reveal>
 
       {/* Field groups */}
-      {sectionKeys.map((sectionKey) => {
+      {sectionKeys.map((sectionKey, idx) => {
         const sec = purpose?.sections.find((s) => s.key === sectionKey)
         if (!sec) return null
         const secRows = rows.filter((r) => r.section === sectionKey)
@@ -770,7 +793,8 @@ function PrivacyTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
         const onCount = filledRows.filter((r) => vis[r.key] === true).length
         const SecIcon = SECTION_ICON[sectionKey] ?? Info
         return (
-          <Card key={sectionKey}>
+          <Reveal3D key={sectionKey} delay={0.05 * Math.min(idx, 6)}>
+            <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -838,86 +862,91 @@ function PrivacyTab({ qr, onSaved }: { qr: QrFull; onSaved: () => void }) {
                 )
               })}
             </CardContent>
-          </Card>
+            </Card>
+          </Reveal3D>
         )
       })}
 
       {/* Contact / finder actions */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm">Finder actions</CardTitle>
-          <p className="text-xs text-ink-soft">What the person who scans is allowed to do.</p>
-        </CardHeader>
-        <CardContent className="space-y-0.5">
-          {ACTION_ROWS.filter((a) => (qr.purpose === 'EMERGENCY' ? a.key !== 'foundReport' : a.key !== 'showContacts')).map((a) => (
-            <div key={a.key} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-ink">{a.label}</p>
-                {a.desc ? (
-                  <p className={'mt-0.5 text-xs ' + (a.risk ? 'text-amber-700' : 'text-ink-soft')}>{a.desc}</p>
-                ) : null}
+      <Reveal3D delay={0.05}>
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">Finder actions</CardTitle>
+            <p className="text-xs text-ink-soft">What the person who scans is allowed to do.</p>
+          </CardHeader>
+          <CardContent className="space-y-0.5">
+            {ACTION_ROWS.filter((a) => (qr.purpose === 'EMERGENCY' ? a.key !== 'foundReport' : a.key !== 'showContacts')).map((a) => (
+              <div key={a.key} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink">{a.label}</p>
+                  {a.desc ? (
+                    <p className={'mt-0.5 text-xs ' + (a.risk ? 'text-amber-700' : 'text-ink-soft')}>{a.desc}</p>
+                  ) : null}
+                </div>
+                <Switch
+                  checked={actions[a.key] !== false}
+                  onCheckedChange={(v) => setActions((s) => ({ ...s, [a.key]: v }))}
+                  aria-label={`Toggle ${a.label}`}
+                />
               </div>
-              <Switch
-                checked={actions[a.key] !== false}
-                onCheckedChange={(v) => setActions((s) => ({ ...s, [a.key]: v }))}
-                aria-label={`Toggle ${a.label}`}
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+            ))}
+          </CardContent>
+        </Card>
+      </Reveal3D>
 
       {/* Medical alert (emergency purpose only) */}
       {qr.purpose === 'EMERGENCY' ? (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Medical alert banner</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Field label="Medical alert text" hint="e.g. Type 1 diabetic - insulin in front pocket.">
-              <Input
-                value={medicalAlert}
-                onChange={(e) => setMedicalAlert(e.target.value)}
-                className="h-11"
-                maxLength={200}
-              />
-            </Field>
-            <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-              <p className="text-sm font-semibold text-red-700">
-                This will be shown publicly during emergency scans.
-              </p>
-              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
-                <Switch
-                  checked={medicalAlertOn}
-                  onCheckedChange={(v) => {
-                    if (v && !consent) {
-                      toast.error('Tick the consent checkbox first')
-                      return
-                    }
-                    setMedicalAlertOn(v)
-                    if (!v) setConsent(false)
-                  }}
-                  aria-label="Publish medical alert"
+        <Reveal3D delay={0.1}>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm">Medical alert banner</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Field label="Medical alert text" hint="e.g. Type 1 diabetic - insulin in front pocket.">
+                <Input
+                  value={medicalAlert}
+                  onChange={(e) => setMedicalAlert(e.target.value)}
+                  className="h-11"
+                  maxLength={200}
                 />
-                Publish medical alert publicly
-              </label>
-              <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-2 text-sm text-ink">
-                <Checkbox
-                  checked={consent}
-                  onCheckedChange={(v) => {
-                    setConsent(v === true)
-                    if (v !== true) setMedicalAlertOn(false)
-                  }}
-                  className="mt-1"
-                  aria-label="Explicit consent to publish medical alert"
-                />
-                <span>
-                  I explicitly consent to publishing this medical information to anyone who scans this code.
-                </span>
-              </label>
-            </div>
-          </CardContent>
-        </Card>
+              </Field>
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+                <p className="text-sm font-semibold text-red-700">
+                  This will be shown publicly during emergency scans.
+                </p>
+                <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
+                  <Switch
+                    checked={medicalAlertOn}
+                    onCheckedChange={(v) => {
+                      if (v && !consent) {
+                        toast.error('Tick the consent checkbox first')
+                        return
+                      }
+                      setMedicalAlertOn(v)
+                      if (!v) setConsent(false)
+                    }}
+                    aria-label="Publish medical alert"
+                  />
+                  Publish medical alert publicly
+                </label>
+                <label className="mt-2 flex min-h-11 cursor-pointer items-start gap-2 text-sm text-ink">
+                  <Checkbox
+                    checked={consent}
+                    onCheckedChange={(v) => {
+                      setConsent(v === true)
+                      if (v !== true) setMedicalAlertOn(false)
+                    }}
+                    className="mt-1"
+                    aria-label="Explicit consent to publish medical alert"
+                  />
+                  <span>
+                    I explicitly consent to publishing this medical information to anyone who scans this code.
+                  </span>
+                </label>
+              </div>
+            </CardContent>
+          </Card>
+        </Reveal3D>
       ) : null}
 
       <div className="flex items-center justify-between gap-3">
@@ -947,26 +976,29 @@ function VersionsTab({
 
   if (versions.length === 0) {
     return (
+      <Reveal3D delay={0.05}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <History className="size-4" aria-hidden /> Profile versions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-ink-soft">No edits recorded yet. Every profile change creates a restorable version.</p>
+          </CardContent>
+        </Card>
+      </Reveal3D>
+    )
+  }
+
+  return (
+    <Reveal3D delay={0.05}>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <History className="size-4" aria-hidden /> Profile versions
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <p className="text-sm text-ink-soft">No edits recorded yet. Every profile change creates a restorable version.</p>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <History className="size-4" aria-hidden /> Profile versions
-        </CardTitle>
-      </CardHeader>
       <CardContent>
         <ol className="space-y-3">
           {versions.map((v) => {
@@ -1017,6 +1049,7 @@ function VersionsTab({
           })}
         </ol>
       </CardContent>
-    </Card>
+      </Card>
+    </Reveal3D>
   )
 }

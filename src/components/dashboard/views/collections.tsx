@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { PageHeader, ErrorPanel, Field, ListSkeleton, showErr } from '../ui'
+import { Stagger, StaggerItem } from '@/components/shared/reveal'
 import type { DashboardNav } from '../types'
 import {
   ArrowDown,
@@ -159,66 +160,68 @@ export default function CollectionsView({ nav }: { nav: DashboardNav }) {
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {collections.map((c, idx) => {
             const Icon = (c.icon && ICONS[c.icon]) || FolderOpen
             return (
-              <Card key={c.id} className="card-lift">
-                <CardContent className="flex items-center gap-3 p-4">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                    <Icon className="size-5" aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">{c.name}</p>
-                    <p className="text-xs text-ink-soft">
-                      {c.qrCount} identit{c.qrCount === 1 ? 'y' : 'ies'}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-11 w-11"
-                      aria-label={`Move ${c.name} up`}
-                      disabled={idx === 0}
-                      onClick={() => reorder(c, 'up')}
-                    >
-                      <ArrowUp className="size-4" aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-11 w-11"
-                      aria-label={`Move ${c.name} down`}
-                      disabled={idx === collections.length - 1}
-                      onClick={() => reorder(c, 'down')}
-                    >
-                      <ArrowDown className="size-4" aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-11 w-11"
-                      aria-label={`Edit ${c.name}`}
-                      onClick={() => openEdit(c)}
-                    >
-                      <Pencil className="size-4" aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-11 w-11 text-red-600"
-                      aria-label={`Delete ${c.name}`}
-                      onClick={() => setDeleteTarget(c)}
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <StaggerItem key={c.id} className="h-full">
+                <Card className="card-lift">
+                  <CardContent className="flex items-center gap-3 p-4">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-ink">{c.name}</p>
+                      <p className="text-xs text-ink-soft">
+                        {c.qrCount} identit{c.qrCount === 1 ? 'y' : 'ies'}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 items-center">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-11 w-11"
+                        aria-label={`Move ${c.name} up`}
+                        disabled={idx === 0}
+                        onClick={() => reorder(c, 'up')}
+                      >
+                        <ArrowUp className="size-4" aria-hidden />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-11 w-11"
+                        aria-label={`Move ${c.name} down`}
+                        disabled={idx === collections.length - 1}
+                        onClick={() => reorder(c, 'down')}
+                      >
+                        <ArrowDown className="size-4" aria-hidden />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-11 w-11"
+                        aria-label={`Edit ${c.name}`}
+                        onClick={() => openEdit(c)}
+                      >
+                        <Pencil className="size-4" aria-hidden />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-11 w-11 text-red-600"
+                        aria-label={`Delete ${c.name}`}
+                        onClick={() => setDeleteTarget(c)}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </StaggerItem>
             )
           })}
-        </div>
+        </Stagger>
       )}
 
       {/* Create / edit dialog */}
