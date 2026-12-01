@@ -158,6 +158,7 @@ function parseCustomDetails(raw?: string | null): Array<[string, string]> {
 
 /** Compact five-segment progress strip shown on each order card. */
 function MiniProgress({ status }: { status: string }) {
+  const reduce = useReducedMotion()
   const cancelled = status === 'CANCELLED'
   const idx = cancelled ? -1 : FLOW.indexOf(status as OrderStatus)
   return (
@@ -169,10 +170,25 @@ function MiniProgress({ status }: { status: string }) {
           <span
             key={s}
             className={cn(
-              'h-1.5 flex-1 rounded-full transition-colors duration-500',
-              done ? 'bg-brand' : started ? 'bg-danger-soft/70' : 'bg-line',
+              'relative h-1.5 flex-1 overflow-hidden rounded-full transition-colors duration-500',
+              done
+                ? 'bg-gradient-to-r from-brand to-cyan shadow-[0_0_10px_rgba(20,217,194,0.5)]'
+                : started
+                  ? 'bg-danger-soft/70'
+                  : 'bg-line',
             )}
-          />
+          >
+            {!reduce && done && idx === i ? (
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/70 to-transparent"
+                style={{
+                  transform: 'translateX(-130%)',
+                  animation: 'fx-rail-shine 2.4s ease-in-out infinite',
+                }}
+              />
+            ) : null}
+          </span>
         )
       })}
     </div>
@@ -206,12 +222,14 @@ function Stepper({ status, events }: { status: string; events: OrderEvent[] }) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  'absolute left-[15px] top-8 h-[calc(100%-32px)] w-px transition-colors duration-500',
-                  nextDone ? 'bg-brand/70' : 'bg-line',
+                  'absolute left-[19px] top-10 h-[calc(100%-40px)] w-[2px] rounded-full transition-colors duration-500',
+                  nextDone
+                    ? 'bg-gradient-to-b from-brand to-cyan shadow-[0_0_8px_rgba(20,217,194,0.4)]'
+                    : 'bg-line',
                 )}
               />
             )}
-            <span className="relative flex size-8 shrink-0 items-center justify-center">
+            <span className="relative flex size-10 shrink-0 items-center justify-center">
               {current && !reduce && (
                 <span
                   aria-hidden="true"
@@ -223,20 +241,22 @@ function Stepper({ status, events }: { status: string; events: OrderEvent[] }) {
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.05 + i * 0.07 }}
                 className={cn(
-                  'flex size-8 items-center justify-center rounded-full border-2',
+                  'flex size-10 items-center justify-center rounded-full border-2',
                   done
-                    ? 'border-brand bg-brand text-white'
+                    ? 'border-transparent bg-gradient-to-br from-brand to-cyan text-white shadow-[0_0_18px_-2px_rgba(20,217,194,0.6)]'
                     : 'border-line bg-white text-ink-soft',
                 )}
               >
                 {done ? (
-                  <Check className="size-4" aria-hidden />
+                  <Check className="size-4.5" aria-hidden />
+                ) : meta ? (
+                  <meta.Icon className="size-4.5" aria-hidden />
                 ) : (
                   <span className="size-2 rounded-full bg-line" aria-hidden="true" />
                 )}
               </motion.span>
             </span>
-            <div className="pb-0.5 pt-1">
+            <div className="pb-0.5 pt-1.5">
               <p
                 className={cn(
                   'text-sm font-semibold leading-tight',
@@ -255,17 +275,17 @@ function Stepper({ status, events }: { status: string; events: OrderEvent[] }) {
 
       {cancelled && (
         <li className="relative flex gap-3 pt-2">
-          <span className="relative flex size-8 shrink-0 items-center justify-center">
+          <span className="relative flex size-10 shrink-0 items-center justify-center">
             <motion.span
               initial={reduce ? false : { scale: 0.4, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 380, damping: 24, delay: 0.4 }}
-              className="flex size-8 items-center justify-center rounded-full border-2 border-danger-soft bg-danger-soft text-white"
+              className="flex size-10 items-center justify-center rounded-full border-2 border-danger-soft bg-danger-soft text-white"
             >
-              <Ban className="size-4" aria-hidden />
+              <Ban className="size-4.5" aria-hidden />
             </motion.span>
           </span>
-          <div className="pb-0.5 pt-1">
+          <div className="pb-0.5 pt-1.5">
             <p className="text-sm font-semibold leading-tight text-danger-soft">Cancelled</p>
             <p className="mt-0.5 text-xs leading-snug text-ink-soft">
               This order will not be processed. Refunds, if any, are handled by support.
@@ -277,6 +297,114 @@ function Stepper({ status, events }: { status: string; events: OrderEvent[] }) {
   )
 }
 
+/**
+ * JourneyTracker — cinematic horizontal 3D delivery map (desktop).
+ * A neon rail fills toward the current stage while a glowing truck rides it;
+ * each stage is a glass orb with its icon, the active one pulsing.
+ * Mobile keeps the vertical Stepper above.
+ */
+function JourneyTracker({ status, events }: { status: string; events: OrderEvent[] }) {
+  const reduce = useReducedMotion()
+  const eventStatuses = new Set(events.map((e) => e.status))
+  const cancelled = status === 'CANCELLED'
+  const currentIdx = cancelled ? -1 : FLOW.indexOf(status as OrderStatus)
+  const isDone = (i: number) => eventStatuses.has(FLOW[i]) || (!cancelled && currentIdx >= i)
+  const isCurrent = (i: number) => !cancelled && i === currentIdx
+  const fillPercent = cancelled ? 0 : (Math.max(currentIdx, 0) / (FLOW.length - 1)) * 100
+  const delivered = status === 'DELIVERED'
+
+  return (
+    <div className="relative hidden pt-1 sm:block">
+      {/* Neon rail with animated gradient fill */}
+      <div aria-hidden="true" className="fx-journey-rail left-9 right-9">
+        <motion.div
+          className="fx-journey-fill"
+          initial={reduce ? false : { width: 0 }}
+          animate={{ width: `${fillPercent}%` }}
+          transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.25 }}
+        />
+      </div>
+
+      {/* Glowing delivery truck riding the rail to the current stage */}
+      {!reduce && !cancelled ? (
+        <div aria-hidden="true" className="absolute left-9 right-9 top-[19px] z-10">
+          <motion.div
+            className="absolute top-0 -translate-x-1/2"
+            initial={{ left: '0%' }}
+            animate={{ left: `${fillPercent}%` }}
+            transition={{ duration: 1.2, ease: EASE_OUT, delay: 0.25 }}
+          >
+            <motion.span
+              animate={delivered ? undefined : { x: [0, 3, 0] }}
+              transition={delivered ? undefined : { duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
+              className="flex size-7 items-center justify-center rounded-full border border-brand/50 bg-[#0b1524] text-brand neon-teal"
+            >
+              <Truck className="size-3.5" aria-hidden />
+            </motion.span>
+          </motion.div>
+        </div>
+      ) : null}
+
+      <ol className="relative flex justify-between" aria-label="Delivery journey">
+        {FLOW.map((step, i) => {
+          const meta = ORDER_STATUS_META[step]
+          const Icon = meta?.Icon
+          const done = isDone(i)
+          const current = isCurrent(i)
+          return (
+            <li key={step} className="relative z-[1] flex w-[72px] flex-col items-center gap-2 text-center">
+              <span className="relative flex size-14 items-center justify-center">
+                {current && !reduce ? (
+                  <span aria-hidden="true" className="ping-ring absolute inset-0 rounded-2xl border-2 border-brand/50" />
+                ) : null}
+                <motion.span
+                  initial={reduce ? false : { scale: 0.5, opacity: 0, y: 14 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 340, damping: 22, delay: 0.15 + i * 0.09 }}
+                  className={cn(
+                    'flex size-14 items-center justify-center rounded-2xl border backdrop-blur-md transition-colors duration-500',
+                    done
+                      ? 'fx-node-glow border-transparent bg-gradient-to-br from-brand to-cyan text-white'
+                      : current
+                        ? 'border-brand/60 bg-brand/10 text-brand'
+                        : 'border-line bg-card text-ink-soft/70',
+                  )}
+                >
+                  {done ? (
+                    <Check className="size-5" aria-hidden />
+                  ) : Icon ? (
+                    <Icon className="size-5" aria-hidden />
+                  ) : null}
+                </motion.span>
+              </span>
+              <div>
+                <p
+                  className={cn(
+                    'text-[11px] font-semibold leading-tight tracking-wide',
+                    done || current ? 'text-ink' : 'text-ink-soft/80',
+                  )}
+                >
+                  {meta?.label ?? step}
+                </p>
+                <p className="mt-0.5 hidden text-[10px] leading-tight text-ink-soft md:block">
+                  {meta?.message}
+                </p>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+
+      {cancelled ? (
+        <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-600">
+          <Ban className="size-4" aria-hidden />
+          This order was cancelled. Refunds, if any, are handled by support.
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Track dialog                                                        */
 /* ------------------------------------------------------------------ */
@@ -285,6 +413,7 @@ function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => v
   // Tracks which order's code was copied, so the flag resets automatically
   // whenever another order is opened (no state-sync effect needed).
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const reduce = useReducedMotion()
   const copied = !!order && copiedId === order.id
 
   const events = order?.events ?? []
@@ -315,15 +444,25 @@ function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => v
 
         {order ? (
           <div className="space-y-6">
-            {/* 1. Status header */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-secondary/60 px-4 py-3.5">
-              <StatusBadge status={order.status} />
-              <p className="text-sm font-medium text-ink">
-                {ORDER_STATUS_META[order.status]?.message ?? 'Status updating'}
-              </p>
-              <Chip tone={PAYMENT_STATUS_TONE[order.paymentStatus] ?? 'neutral'} className="ml-auto">
-                Payment: {order.paymentStatus}
-              </Chip>
+            {/* 1. Status header — glass banner with gradient ring + live pulse */}
+            <div className="fx-ring relative overflow-hidden rounded-2xl border border-line bg-secondary/60 px-4 py-4">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-10 -top-10 size-28 rounded-full bg-brand/15 blur-2xl"
+              />
+              <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2">
+                <span className="relative flex size-3 shrink-0 items-center justify-center" aria-hidden="true">
+                  <span className="ping-ring absolute inline-flex h-full w-full rounded-full bg-brand" />
+                  <span className="relative inline-flex size-3 rounded-full bg-brand" />
+                </span>
+                <StatusBadge status={order.status} />
+                <p className="text-sm font-medium text-ink">
+                  {ORDER_STATUS_META[order.status]?.message ?? 'Status updating'}
+                </p>
+                <Chip tone={PAYMENT_STATUS_TONE[order.paymentStatus] ?? 'neutral'} className="ml-auto">
+                  Payment: {order.paymentStatus}
+                </Chip>
+              </div>
             </div>
 
             {/* 3. Courier line (as soon as a tracking code exists) */}
@@ -358,11 +497,14 @@ function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => v
               </div>
             ) : null}
 
-            {/* 2. Stepper + 4. Event timeline, side by side on desktop */}
+            {/* 2. Cinematic journey map (desktop) + vertical stepper (mobile) */}
             <div className="grid gap-6 sm:grid-cols-2">
-              <div>
-                <SectionTitle>Progress</SectionTitle>
-                <Stepper status={order.status} events={events} />
+              <div className="sm:col-span-2">
+                <SectionTitle>Live journey</SectionTitle>
+                <JourneyTracker status={order.status} events={events} />
+                <div className="sm:hidden">
+                  <Stepper status={order.status} events={events} />
+                </div>
               </div>
               <div>
                 <SectionTitle>Timeline</SectionTitle>
@@ -373,7 +515,13 @@ function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => v
                 ) : (
                   <ol className="relative space-y-4 border-l border-line pl-5">
                     {events.map((ev, i) => (
-                      <li key={ev.id ?? `${ev.status}-${i}`} className="relative">
+                      <motion.li
+                        key={ev.id ?? `${ev.status}-${i}`}
+                        className="relative"
+                        initial={reduce ? false : { opacity: 0, x: 26, filter: 'blur(3px)' }}
+                        animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+                        transition={{ duration: 0.5, delay: 0.15 + i * 0.12, ease: EASE_OUT }}
+                      >
                         <span
                           aria-hidden="true"
                           className={cn(
@@ -397,7 +545,7 @@ function TrackDialog({ order, onClose }: { order: Order | null; onClose: () => v
                         {ev.note ? (
                           <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{ev.note}</p>
                         ) : null}
-                      </li>
+                      </motion.li>
                     ))}
                   </ol>
                 )}

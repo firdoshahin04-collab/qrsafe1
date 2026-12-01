@@ -1,16 +1,20 @@
 'use client'
 
+import { motion, useReducedMotion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
 import { useApi } from '@/lib/use-api'
-import { Reveal, RevealSide, Stagger, StaggerItem } from '@/components/shared/reveal'
+import { Reveal, RevealSide, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
 import { MetricCard } from '@/components/shared/metric-card'
 import { EmptyState } from '@/components/shared/empty-state'
 import { StatusBadge } from '@/components/shared/status-badge'
+import { FloatingOrbs } from '@/components/shared/app-fx'
+import { EASE_OUT } from '@/components/shared/reveal'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Chip, ErrorPanel, ListSkeleton, PURPOSE_META, SectionTitle, CASE_STATUS_TONE, CASE_STATUS_LABEL, timeAgo, greeting } from '../ui'
 import type { DashboardNav } from '../types'
 import {
+  ArrowUpRight,
   Bell,
   PackagePlus,
   PackageSearch,
@@ -53,6 +57,7 @@ const QUICK_ACTIONS = [
 
 export default function OverviewView({ nav }: { nav: DashboardNav }) {
   const user = useAppStore((s) => s.user)
+  const reduce = useReducedMotion()
   const { data, error, loading, refresh } = useApi<OverviewPayload>('/api/dashboard/overview')
 
   const stats = data?.stats
@@ -62,15 +67,54 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
     addFamilyMember: nav.addFamilyMember,
     createEmergencyProfile: nav.createEmergencyProfile,
   }
+  const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U'
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          {greeting()}, {user?.name?.split(' ')[0] ?? 'there'}
-        </h1>
-        <p className="mt-1 text-sm text-ink-soft">Here&apos;s what&apos;s happening with your identities.</p>
-      </div>
+      {/* Cinematic 3D welcome banner */}
+      <motion.div
+        initial={reduce ? false : { opacity: 0, y: 22, rotateX: 10, filter: 'blur(5px)' }}
+        animate={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }}
+        transition={{ duration: 0.65, ease: EASE_OUT }}
+        style={{ transformPerspective: 1100 }}
+        className="fx-aurora relative overflow-hidden rounded-3xl border border-line bg-card p-6 sm:p-8"
+      >
+        <FloatingOrbs count={6} className="opacity-60" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-brand/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-10 size-56 rounded-full bg-violet/12 blur-3xl"
+        />
+        <div className="relative flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
+          <motion.span
+            animate={reduce ? undefined : { rotateY: [0, 14, 0, -14, 0] }}
+            transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformPerspective: 600 }}
+            className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-cyan font-display text-2xl font-bold text-white neon-teal"
+            aria-hidden="true"
+          >
+            {initial}
+          </motion.span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              {greeting()}, {user?.name?.split(' ')[0] ?? 'there'}
+            </h1>
+            <p className="mt-1 text-sm text-ink-soft">
+              Here&apos;s what&apos;s happening with your identities - everything one tap away below.
+            </p>
+          </div>
+          <Button
+            className="h-11 w-full gap-2 bg-gradient-to-r from-brand to-cyan text-[#04121a] shadow-[0_10px_26px_-10px_rgba(20,217,194,0.7)] transition-transform hover:-translate-y-0.5 sm:w-auto"
+            onClick={nav.createQr}
+          >
+            <QrCode className="size-4" aria-hidden />
+            New QR identity
+          </Button>
+        </div>
+      </motion.div>
 
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
@@ -115,26 +159,32 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
         </div>
       )}
 
-      {/* Quick actions */}
+      {/* Quick actions — 3D glass launchpad tiles */}
       <section aria-labelledby="quick-actions">
         <SectionTitle>Quick actions</SectionTitle>
         <Stagger>
           <div id="quick-actions" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {QUICK_ACTIONS.map(({ key, label, hint, Icon, action }) => (
               <StaggerItem key={key} className="h-full">
-                <button
-                  type="button"
-                  onClick={() => actions[action]()}
-                  className="card-lift flex min-h-20 items-center gap-3 rounded-xl border border-line bg-card p-4 text-left"
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                    <Icon className="size-5" aria-hidden />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-ink">{label}</span>
-                    <span className="block truncate text-xs text-ink-soft">{hint}</span>
-                  </span>
-                </button>
+                <Tilt3D max={7} className="h-full">
+                  <button
+                    type="button"
+                    onClick={() => actions[action]()}
+                    className="fx-tile card-lift group flex h-full min-h-20 w-full items-center gap-3 rounded-xl border border-line bg-card p-4 text-left"
+                  >
+                    <span className="fx-tile-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-ink">{label}</span>
+                      <span className="block truncate text-xs text-ink-soft">{hint}</span>
+                    </span>
+                    <ArrowUpRight
+                      aria-hidden
+                      className="fx-tile-arrow size-4 shrink-0 text-brand"
+                    />
+                  </button>
+                </Tilt3D>
               </StaggerItem>
             ))}
           </div>

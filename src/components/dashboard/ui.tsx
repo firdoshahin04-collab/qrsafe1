@@ -1,9 +1,11 @@
 'use client'
 
 import { ReactNode } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { EASE_OUT } from '@/components/shared/reveal'
 import {
   BadgeCheck,
   Car,
@@ -95,18 +97,42 @@ export function PageHeader({
   description?: string
   children?: ReactNode
 }) {
+  const reduce = useReducedMotion()
   return (
-    <div className="relative mb-6 flex flex-wrap items-start justify-between gap-4">
+    <motion.div
+      initial={reduce ? false : { opacity: 0, y: 18, rotateX: 10, filter: 'blur(4px)' }}
+      animate={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }}
+      transition={{ duration: 0.55, ease: EASE_OUT }}
+      style={{ transformPerspective: 900 }}
+      className="relative mb-6 flex flex-wrap items-start justify-between gap-4"
+    >
       <div className="min-w-0">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{title}</h1>
         {description ? <p className="mt-1 text-sm text-ink-soft">{description}</p> : null}
         <span
           aria-hidden
-          className="mt-2 block h-[2px] w-16 rounded-full bg-gradient-to-r from-brand via-cyan to-violet opacity-70"
-        />
+          className="relative mt-2 block h-[2px] w-16 overflow-hidden rounded-full bg-gradient-to-r from-brand via-cyan to-violet opacity-80"
+        >
+          <motion.span
+            aria-hidden
+            className="absolute inset-0 bg-white/70"
+            initial={reduce ? undefined : { x: ['-110%', '110%'] }}
+            animate={reduce ? undefined : { x: ['-110%', '110%'] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.4 }}
+          />
+        </span>
       </div>
-      {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
-    </div>
+      {children ? (
+        <motion.div
+          initial={reduce ? false : { opacity: 0, x: 22 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, delay: 0.12, ease: EASE_OUT }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          {children}
+        </motion.div>
+      ) : null}
+    </motion.div>
   )
 }
 
@@ -195,15 +221,16 @@ export type ChipTone = keyof typeof CHIP_TONES
 
 export function Chip({ tone = 'neutral', children, className }: { tone?: ChipTone; children: ReactNode; className?: string }) {
   return (
-    <span
+    <motion.span
+      initial={false}
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium backdrop-blur-sm',
+        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-sm',
         CHIP_TONES[tone],
         className,
       )}
     >
       {children}
-    </span>
+    </motion.span>
   )
 }
 
@@ -291,16 +318,17 @@ export function StatusBadge({ status, className }: { status: string; className?:
   const meta = ORDER_STATUS_META[status] ?? { label: status, Icon: Package, message: '' }
   const tone = ORDER_STATUS_TONE[status] ?? 'neutral'
   return (
-    <span
+    <motion.span
+      initial={false}
       className={cn(
-        'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold tracking-tight',
+        'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold tracking-tight shadow-[0_8px_22px_-10px_rgba(20,217,194,0.45)]',
         CHIP_TONES[tone],
         className,
       )}
     >
       <meta.Icon className="size-4" aria-hidden />
       {meta.label}
-    </span>
+    </motion.span>
   )
 }
 

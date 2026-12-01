@@ -19,6 +19,8 @@ import Footer from './footer'
 import AuthPanel from './auth-panel'
 import { ScrollProgress, BackToTop } from '@/components/shared/scroll-fx'
 import { Ticker } from '@/components/shared/scroll-3d'
+import { AutoFx } from '@/components/shared/auto-fx'
+import FeatureHub from './feature-hub'
 import { useThemeStore } from '@/store/theme-store'
 
 const TICKER_ITEMS = [
@@ -99,9 +101,11 @@ export default function MarketingSite({ authOnly }: { authOnly?: boolean }) {
       </a>
       <Navbar />
       <ScrollProgress />
+      <AutoFx />
       <main id="main" className="flex-1">
         <Hero />
         <Ticker items={TICKER_ITEMS} className="mkt-ticker" />
+        <FeatureHub />
         <HowItWorks />
         <div className="fx-divider mx-auto max-w-6xl" aria-hidden="true" />
         <ProductEcosystem />

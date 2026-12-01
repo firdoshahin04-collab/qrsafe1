@@ -45,7 +45,8 @@ import {
 import type { ActiveView, NavSection } from './types'
 import { timeAgo } from './ui'
 import { scrollToId } from '@/components/shared/scroll-to'
-import { PageTransition, ScrollProgress } from '@/components/shared/app-fx'
+import { PageTransition, ScrollProgress, FloatingOrbs } from '@/components/shared/app-fx'
+import { AutoFx } from '@/components/shared/auto-fx'
 
 /** One-tap sections shown as a sticky pill rail under the top bar on mobile
  *  (so the sidebar sheet is never required for the common destinations). */
@@ -314,10 +315,11 @@ export function DashboardShell({
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col border-r border-line bg-card/85 backdrop-blur-xl transition-[width] duration-200 lg:flex',
+          'sticky top-0 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-line bg-card/85 backdrop-blur-xl transition-[width] duration-200 lg:flex',
           collapsed ? 'w-[76px]' : 'w-64',
         )}
       >
+        <FloatingOrbs count={5} className="opacity-60" />
         {sidebarBrand}
         <NavList active={active} onNavigate={onNavigate} collapsed={collapsed} />
         <div className="border-t border-line p-3">
@@ -550,8 +552,9 @@ export function DashboardShell({
         </div>
 
         {/* Content */}
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-6xl">
+        <main className="relative flex-1 px-4 py-6 lg:px-8 lg:py-8">
+          <AutoFx />
+          <div className="relative mx-auto w-full max-w-6xl">
             <PageTransition viewKey={active}>{children}</PageTransition>
           </div>
         </main>

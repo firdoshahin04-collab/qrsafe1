@@ -28,7 +28,8 @@ import { apiDelete, clearSessionToken } from '@/lib/use-api'
 import { PERMISSIONS } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 import { AdminSession, useAdminSession } from './context'
-import { PageTransition, ScrollProgress } from '@/components/shared/app-fx'
+import { PageTransition, ScrollProgress, FloatingOrbs } from '@/components/shared/app-fx'
+import { AutoFx } from '@/components/shared/auto-fx'
 import OverviewView from './views/overview'
 import CustomersView from './views/customers'
 import QrsView from './views/qrs'
@@ -228,6 +229,7 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
       <ScrollProgress />
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-white/10 bg-night/90 backdrop-blur-xl lg:flex">
+        <FloatingOrbs count={6} className="opacity-70" />
         <div className="flex items-center gap-2.5 px-4 py-4">
           <BrandMark className="h-7 w-7 text-white" />
           <div>
@@ -293,8 +295,9 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
           </div>
         ) : null}
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto w-full max-w-6xl">
+        <main className="relative flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <AutoFx />
+          <div className="relative mx-auto w-full max-w-6xl">
             <PageTransition viewKey={active}>{renderView()}</PageTransition>
           </div>
         </main>

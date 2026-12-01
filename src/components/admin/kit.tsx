@@ -1,6 +1,7 @@
 'use client'
 
 import { ReactNode, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import {
   AlertTriangle,
   ChevronLeft,
@@ -23,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { EASE_OUT } from '@/components/shared/reveal'
 
 /* ------------------------------------------------------------------ */
 /* Formatting helpers                                                  */
@@ -74,18 +76,42 @@ export function AdminPageHeader({
   description?: string
   actions?: ReactNode
 }) {
+  const reduce = useReducedMotion()
   return (
-    <div className="relative flex flex-wrap items-start justify-between gap-3">
+    <motion.div
+      initial={reduce ? false : { opacity: 0, y: 16, rotateX: 8, filter: 'blur(4px)' }}
+      animate={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }}
+      transition={{ duration: 0.5, ease: EASE_OUT }}
+      style={{ transformPerspective: 900 }}
+      className="relative flex flex-wrap items-start justify-between gap-3"
+    >
       <div>
         <h1 className="font-display text-xl font-semibold tracking-tight text-ink">{title}</h1>
         {description ? <p className="mt-0.5 text-sm text-ink-soft">{description}</p> : null}
         <span
           aria-hidden
-          className="mt-2 block h-[2px] w-14 rounded-full bg-gradient-to-r from-brand via-cyan to-violet opacity-70"
-        />
+          className="relative mt-2 block h-[2px] w-14 overflow-hidden rounded-full bg-gradient-to-r from-brand via-cyan to-violet opacity-80"
+        >
+          <motion.span
+            aria-hidden
+            className="absolute inset-0 bg-white/70"
+            initial={reduce ? undefined : { x: ['-110%', '110%'] }}
+            animate={reduce ? undefined : { x: ['-110%', '110%'] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1.6 }}
+          />
+        </span>
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </div>
+      {actions ? (
+        <motion.div
+          initial={reduce ? false : { opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.45, delay: 0.1, ease: EASE_OUT }}
+          className="flex flex-wrap items-center gap-2"
+        >
+          {actions}
+        </motion.div>
+      ) : null}
+    </motion.div>
   )
 }
 
