@@ -79,6 +79,7 @@ interface Product {
   price: number
   compareAt: number | null
   image: string | null
+  images?: string[]
   icon: string
   features: string[]
   detailsSchema: DetailField[]
@@ -638,6 +639,7 @@ export function ProductDialog({
     qty,
     icon: product.icon || undefined,
     image: product.image ?? undefined,
+    images: product.images,
     details: filledDetails(),
   })
 

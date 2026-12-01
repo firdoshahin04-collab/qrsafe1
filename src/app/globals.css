@@ -996,3 +996,161 @@ html[data-device='mobile'] .fxa { transition-duration: 0.55s; }
 /* Phones: cap the neon glow cost of the journey rail + tiles. */
 html[data-device='mobile'] .fx-journey-fill::after { animation-duration: 3.4s; }
 html[data-device='mobile'] .fx-tile:hover { box-shadow: 0 0 0 1px rgba(20, 217, 194, 0.3); }
+
+/* ===========================================================================
+   LIQUID GLASS UI — iPhone-style translucency with specular highlights,
+   saturated refraction and soft depth. Applied across the ENTIRE site:
+   marketing, dashboard, admin and scan views share the same classes.
+   =========================================================================== */
+
+/* --- Liquid glass panel ---------------------------------------------------- */
+.liquid-glass {
+  position: relative;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.09));
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+    0 8px 32px -8px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+}
+/* Top sheen that catches the light like Apple's glass. */
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 38%);
+  pointer-events: none;
+}
+/* Slow-drifting specular blob. */
+.liquid-glass::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: radial-gradient(18rem 18rem at 30% 20%, rgba(255, 255, 255, 0.14), transparent 55%);
+  animation: liquid-drift 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes liquid-drift {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  100% { transform: translate(6%, -5%) rotate(10deg); }
+}
+
+/* --- Liquid glass button (primary + ghost) ---------------------------------- */
+.liquid-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  isolation: isolate;
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s, background 0.3s, border-color 0.3s;
+  will-change: transform;
+}
+.liquid-btn:hover { transform: translateY(-2px) scale(1.015); }
+.liquid-btn:active { transform: translateY(0) scale(0.975); }
+
+.liquid-btn-primary {
+  color: #04121a;
+  background: linear-gradient(120deg, rgba(20, 217, 194, 0.92), rgba(69, 203, 232, 0.88) 55%, rgba(124, 92, 255, 0.82) 115%);
+  backdrop-filter: blur(18px) saturate(1.7);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -2px 6px rgba(255, 255, 255, 0.18),
+    0 10px 30px -8px rgba(20, 217, 194, 0.55),
+    0 4px 14px -4px rgba(124, 92, 255, 0.4);
+}
+.liquid-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.05) 45%, transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.liquid-btn-primary:hover {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.75),
+    0 16px 40px -10px rgba(20, 217, 194, 0.7),
+    0 6px 18px -4px rgba(124, 92, 255, 0.5);
+}
+
+.liquid-btn-ghost {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    0 8px 26px -10px rgba(0, 0, 0, 0.5);
+}
+.liquid-btn-ghost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), transparent 42%);
+  pointer-events: none;
+}
+.liquid-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(20, 217, 194, 0.5);
+}
+
+/* Liquid pill toggle / small chip */
+.liquid-chip {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px) saturate(1.7);
+  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28), 0 6px 20px -10px rgba(0, 0, 0, 0.4);
+}
+
+/* --- Light-theme retarget (white clean) ------------------------------------- */
+html:not(.fx-mode) .liquid-glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0.68));
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(13, 22, 38, 0.05),
+    0 10px 34px -12px rgba(13, 22, 38, 0.22);
+}
+html:not(.fx-mode) .liquid-glass::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), transparent 40%);
+}
+html:not(.fx-mode) .liquid-btn-ghost {
+  color: #101b2b;
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(13, 22, 38, 0.14);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 8px 24px -12px rgba(13, 22, 38, 0.28);
+}
+html:not(.fx-mode) .liquid-btn-ghost::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), transparent 45%);
+}
+html:not(.fx-mode) .liquid-chip {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(13, 22, 38, 0.12);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 6px 18px -10px rgba(13, 22, 38, 0.22);
+}
+
+/* Elevate the site-wide FX buttons to true liquid glass (one upgrade that
+   instantly applies to every CTA on marketing + app views). */
+.fx-btn-primary {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    0 10px 34px -10px rgba(20, 217, 194, 0.55),
+    0 4px 14px -4px rgba(124, 92, 255, 0.4);
+}
+.fx-btn-ghost { border-radius: 999px; }

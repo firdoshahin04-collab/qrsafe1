@@ -5,7 +5,8 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
 import { EASE_OUT, Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { ScrollScale, WordReveal } from '@/components/shared/scroll-fx'
-import { Float3D, Orbit3D } from '@/components/shared/scroll-3d'
+import { Float3D } from '@/components/shared/scroll-3d'
+import WebGlScene from '@/components/three/webgl-scene'
 import { QrPattern } from '@/components/shared/qr-pattern'
 
 const TRUST_CHIPS = [
@@ -40,14 +41,13 @@ export default function FinalCta() {
               {/* Gradient glow border wrapping a deep-space glass panel */}
               <div className="fx-border-glow rounded-[2rem] p-px shadow-[0_50px_120px_-45px_rgba(20,217,194,0.3)]">
                 <div className="dk relative overflow-hidden rounded-[31px] bg-[#0a1424] px-6 py-16 text-center shadow-[0_40px_80px_-48px_rgba(0,0,0,0.8)] sm:px-12 lg:py-20">
-                  {/* Orbiting rings behind the headline (decorative) */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                    style={{ perspective: 1000 }}
-                  >
-                    <Orbit3D size={560} rings={2} duration={24} className="opacity-35" />
-                  </div>
+                  {/* Real three.js finale: holographic QR slab + orbit rings
+                      floating in the UPPER zone so headline text below stays
+                      perfectly readable. */}
+                  <WebGlScene
+                    forceLite
+                    className="pointer-events-none absolute inset-x-0 -top-10 h-[58%] opacity-40"
+                  />
                   {/* Inner top highlight */}
                   <div
                     aria-hidden="true"

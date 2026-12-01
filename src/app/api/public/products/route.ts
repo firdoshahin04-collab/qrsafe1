@@ -39,6 +39,17 @@ export function parseDetailFields(raw: string | null | undefined): DetailField[]
   }
 }
 
+/** Defensive parse of a product's images JSON into a clean URL/data-URL list. */
+export function parseProductImages(raw: string | null | undefined): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw || '[]')
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((v): v is string => typeof v === 'string' && v.length > 4).slice(0, 8)
+  } catch {
+    return []
+  }
+}
+
 /** Public product catalogue - admin configurable, never hardcoded in UI. */
 export async function GET() {
   const products = await db.product.findMany({
@@ -53,6 +64,7 @@ export async function GET() {
       price: true,
       compareAt: true,
       image: true,
+      images: true,
       icon: true,
       features: true,
       detailsSchema: true,
@@ -66,6 +78,7 @@ export async function GET() {
       ...p,
       features: JSON.parse(p.features || '[]'),
       detailsSchema: parseDetailFields(p.detailsSchema),
+      images: parseProductImages(p.images),
     })),
     commerceEnabled,
   })

@@ -23,6 +23,7 @@ const CARD_SELECTOR = [
   '.bg-card',
   '.glass',
   '.glass-strong',
+  '.liquid-glass',
   '.fx-tile',
 ].join(', ')
 

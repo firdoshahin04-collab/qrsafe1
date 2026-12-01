@@ -110,6 +110,7 @@ export interface Product {
   price: number
   compareAt: number | null
   image: string | null
+  images?: string[]
   icon: string
   features: string[]
   detailsSchema: DetailField[]
@@ -595,6 +596,21 @@ function FrontSlide({ product }: { product: Product }) {
   )
 }
 
+/** Admin-uploaded real photo slide (full-bleed, glossy stage). */
+function PhotoSlide({ src, name }: { src: string; name: string }) {
+  return (
+    <div className="relative size-full overflow-hidden bg-gradient-to-b from-white/[0.08] to-transparent">
+      <img
+        src={src}
+        alt={name}
+        loading="lazy"
+        className="size-full object-cover"
+      />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />
+    </div>
+  )
+}
+
 /** Slide 2 - Angled: the front visual tilted into 3D with a neon glow. */
 function AngledSlide({ product }: { product: Product }) {
   return (
@@ -726,9 +742,21 @@ function SizeSlide({ product }: { product: Product }) {
   )
 }
 
-/** Slide dispatcher. */
-function GallerySlide({ product, slide }: { product: Product; slide: number }) {
-  switch (slide) {
+/** Slide dispatcher - admin photo gallery first, then composed slides. */
+function GallerySlide({
+  product,
+  slide,
+  photos,
+}: {
+  product: Product
+  slide: number
+  photos: string[]
+}) {
+  if (slide < photos.length) {
+    return <PhotoSlide src={photos[slide]} name={product.name} />
+  }
+  const s = photos.length > 0 ? slide - photos.length + 1 : slide
+  switch (s) {
     case 0:
       return <FrontSlide product={product} />
     case 1:
@@ -770,8 +798,26 @@ export default function ProductDetailPage({
 
   /* --- gallery state ------------------------------------------------ */
   const [slide, setSlide] = useState(0)
-  const prevSlide = () => setSlide((s) => (s - 1 + SLIDE_LABELS.length) % SLIDE_LABELS.length)
-  const nextSlide = () => setSlide((s) => (s + 1) % SLIDE_LABELS.length)
+
+  /* Admin-uploaded photo gallery (cover image + extra photos), falling
+     back to the composed CSS slides when the admin adds no photos. */
+  const galleryPhotos = useMemo(() => {
+    const imgs: string[] = []
+    if (product.image) imgs.push(product.image)
+    for (const im of product.images ?? []) {
+      if (im && im.length > 4 && !imgs.includes(im) && imgs.length < 6) imgs.push(im)
+    }
+    return imgs
+  }, [product])
+  const galleryLabels = useMemo(
+    () => [
+      ...galleryPhotos.map((_, i) => (i === 0 ? 'Front' : `Photo ${i + 1}`)),
+      ...SLIDE_LABELS.slice(galleryPhotos.length > 0 ? 1 : 0),
+    ],
+    [galleryPhotos],
+  )
+  const prevSlide = () => setSlide((s) => (s - 1 + galleryLabels.length) % galleryLabels.length)
+  const nextSlide = () => setSlide((s) => (s + 1) % galleryLabels.length)
 
   /* --- buy box state (mirrors ProductDialog) ------------------------- */
   const schema: DetailField[] = Array.isArray(product.detailsSchema) ? product.detailsSchema : []
@@ -988,8 +1034,10 @@ export default function ProductDetailPage({
                     aria-label="Image thumbnails"
                     className="flex shrink-0 gap-2 overflow-x-auto pb-1 sm:w-[112px] sm:flex-col sm:overflow-visible sm:pb-0"
                   >
-                    {SLIDE_LABELS.map((label, i) => {
-                      const ThumbIcon = THUMB_ICONS[i]
+                    {galleryLabels.map((label, i) => {
+                      const isPhoto = i < galleryPhotos.length
+                      const composedIdx = galleryPhotos.length > 0 ? i - galleryPhotos.length + 1 : i
+                      const ThumbIcon = isPhoto ? null : (THUMB_ICONS[composedIdx] ?? Box)
                       const isActive = slide === i
                       return (
                         <button
@@ -1011,15 +1059,21 @@ export default function ProductDetailPage({
                               isActive ? 'bg-brand/15 text-brand' : 'bg-white/[0.06] text-white/60',
                             )}
                           >
-                            {i === 0 && product.image ? (
-                              <img src={product.image} alt="" className="size-full object-cover" />
+                            {isPhoto ? (
+                              <img
+                                src={galleryPhotos[i]}
+                                alt=""
+                                className="size-full object-cover"
+                              />
                             ) : i === 0 ? (
                               <ProductIcon
                                 name={product.icon}
                                 className={cn('size-5', TILE_ACCENTS[product.category]?.icon)}
                               />
                             ) : (
-                              <ThumbIcon className="size-4.5" aria-hidden="true" />
+                              ThumbIcon ? (
+                                <ThumbIcon className="size-4.5" aria-hidden="true" />
+                              ) : null
                             )}
                           </span>
                           <span
@@ -1049,7 +1103,7 @@ export default function ProductDetailPage({
                             transition={{ duration: reduce ? 0 : 0.32, ease: 'easeOut' }}
                           >
                             <div className="size-full transition-transform duration-300 group-hover:scale-105">
-                              <GallerySlide product={product} slide={slide} />
+                              <GallerySlide product={product} slide={slide} photos={galleryPhotos} />
                             </div>
                           </motion.div>
                         </AnimatePresence>
@@ -1074,12 +1128,12 @@ export default function ProductDetailPage({
 
                         {/* Counter */}
                         <span className="glass-chip absolute right-3 top-3 z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums text-white">
-                          {slide + 1} / {SLIDE_LABELS.length}
+                          {slide + 1} / {galleryLabels.length}
                         </span>
 
                         {/* Dot indicators */}
                         <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
-                          {SLIDE_LABELS.map((label, i) => (
+                          {galleryLabels.map((label, i) => (
                             <button
                               key={label}
                               type="button"

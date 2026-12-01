@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Boxes, ChevronDown, Loader2, PackageOpen, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
+import { Boxes, ChevronDown, ImagePlus, Loader2, PackageOpen, Pencil, Plus, Settings2, Star, Trash2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/empty-state'
 import { EASE_OUT, Reveal, Reveal3D, Stagger, StaggerItem, Tilt3D } from '@/components/shared/reveal'
@@ -67,6 +67,7 @@ interface Product {
   compareAt: number | null
   icon: string
   image?: string | null
+  images?: string[]
   detailsSchema?: DetailField[] | null
   features: string[]
   active: boolean
@@ -84,6 +85,7 @@ interface FormState {
   compareAtRupees: string
   icon: string
   image: string
+  images: string[]
   features: string[]
   active: boolean
   stock: string
@@ -97,9 +99,29 @@ const EMPTY_FORM: FormState = {
   compareAtRupees: '',
   icon: 'qr-code',
   image: '',
+  images: [],
   features: [],
   active: true,
   stock: '999',
+}
+
+const MAX_PHOTOS = 8
+
+/** Reads a File and returns a resized JPEG data URL (max 900px, q0.82). */
+async function fileToDataUrl(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file)
+  const max = 900
+  const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
+  const w = Math.max(1, Math.round(bitmap.width * scale))
+  const h = Math.max(1, Math.round(bitmap.height * scale))
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas unavailable')
+  ctx.drawImage(bitmap, 0, 0, w, h)
+  bitmap.close()
+  return canvas.toDataURL('image/jpeg', 0.82)
 }
 
 export default function ProductsView() {
@@ -120,6 +142,58 @@ export default function ProductsView() {
   const [schemaRows, setSchemaRows] = useState<DetailField[]>([])
   const [optionDrafts, setOptionDrafts] = useState<string[]>([])
   const [schemaOpen, setSchemaOpen] = useState(false)
+
+  // Photo manager: URL draft + upload progress.
+  const [photoUrlDraft, setPhotoUrlDraft] = useState('')
+  const [uploadingPhotos, setUploadingPhotos] = useState(false)
+
+  function addPhotoUrl() {
+    const url = photoUrlDraft.trim()
+    if (!url || form.images.length >= MAX_PHOTOS) return
+    setForm((f) => ({ ...f, images: [...f.images, url] }))
+    setPhotoUrlDraft('')
+  }
+
+  function removePhoto(idx: number) {
+    setForm((f) => ({ ...f, images: f.images.filter((_, i) => i !== idx) }))
+  }
+
+  function makeCover(idx: number) {
+    setForm((f) => {
+      const next = [...f.images]
+      const [picked] = next.splice(idx, 1)
+      return { ...f, images: [picked, ...next] }
+    })
+  }
+
+  async function handlePhotoFiles(files: FileList | null) {
+    if (!files || files.length === 0) return
+    const room = MAX_PHOTOS - form.images.length
+    if (room <= 0) {
+      toast.error(`Maximum ${MAX_PHOTOS} photos per product`)
+      return
+    }
+    const list = Array.from(files).slice(0, room)
+    if (files.length > room) toast.info(`Only the first ${room} photo(s) were added`)
+    setUploadingPhotos(true)
+    try {
+      const added: string[] = []
+      for (const file of list) {
+        if (!file.type.startsWith('image/')) continue
+        try {
+          added.push(await fileToDataUrl(file))
+        } catch {
+          toast.error(`${file.name} could not be read as an image`)
+        }
+      }
+      if (added.length > 0) {
+        setForm((f) => ({ ...f, images: [...f.images, ...added].slice(0, MAX_PHOTOS) }))
+        toast.success(`${added.length} photo${added.length === 1 ? '' : 's'} added`)
+      }
+    } finally {
+      setUploadingPhotos(false)
+    }
+  }
 
   const products = data?.products ?? []
   const activeCount = useMemo(() => products.filter((p) => p.active).length, [products])
@@ -145,6 +219,7 @@ export default function ProductsView() {
       compareAtRupees: p.compareAt != null ? String(p.compareAt / 100) : '',
       icon: p.icon,
       image: p.image ?? '',
+      images: (p.images ?? []).slice(0, MAX_PHOTOS),
       features: [...p.features],
       active: p.active,
       stock: String(p.stock),
@@ -235,6 +310,8 @@ export default function ProductsView() {
       return
     }
     setSaving(true)
+    // Primary photo (first of the gallery) doubles as the card image.
+    const primary = form.images[0] ?? form.image.trim() ?? ''
     const payload = {
       name: form.name.trim(),
       description: form.description.trim(),
@@ -243,7 +320,8 @@ export default function ProductsView() {
       compareAt:
         form.compareAtRupees.trim() === '' ? null : Math.round(Number(form.compareAtRupees) * 100),
       icon: form.icon.trim() || 'qr-code',
-      image: form.image.trim() || null,
+      image: primary || null,
+      images: form.images,
       features: form.features,
       detailsSchema,
       active: form.active,
@@ -494,37 +572,108 @@ export default function ProductsView() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="p-image">Image URL</Label>
+            <div className="space-y-2">
+              <Label>Product photos ({form.images.length}/{MAX_PHOTOS})</Label>
+              <p className="text-xs text-ink-soft">
+                Upload from your device or paste web URLs. The first photo is the storefront cover; drag order is not needed - use "Make cover".
+              </p>
+              {/* Upload + URL row */}
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  className={cn(
+                    'liquid-btn liquid-btn-ghost h-10 cursor-pointer px-4 text-sm',
+                    form.images.length >= MAX_PHOTOS && 'pointer-events-none opacity-50',
+                  )}
+                >
+                  <Upload className="h-4 w-4" aria-hidden />
+                  Upload photos
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    disabled={form.images.length >= MAX_PHOTOS || uploadingPhotos}
+                    onChange={(e) => {
+                      void handlePhotoFiles(e.target.files)
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+                {uploadingPhotos ? (
+                  <span className="flex items-center gap-1.5 text-xs text-ink-soft">
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden /> Optimising photos...
+                  </span>
+                ) : null}
+              </div>
               <div className="flex gap-2">
                 <Input
                   id="p-image"
-                  value={form.image}
-                  onChange={(e) => setForm((f) => ({ ...f, image: e.target.value }))}
-                  placeholder="/products/kids-wrist-band.png"
+                  value={photoUrlDraft}
+                  onChange={(e) => setPhotoUrlDraft(e.target.value)}
+                  placeholder="...or paste an image URL and press Add"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      addPhotoUrl()
+                    }
+                  }}
                 />
-                {form.image ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10 shrink-0"
-                    onClick={() => setForm((f) => ({ ...f, image: '' }))}
-                  >
-                    <X className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Clear
-                  </Button>
-                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10 shrink-0"
+                  disabled={!photoUrlDraft.trim() || form.images.length >= MAX_PHOTOS}
+                  onClick={addPhotoUrl}
+                >
+                  <ImagePlus className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Add
+                </Button>
               </div>
-              {form.image.trim() ? (
-                <div className="flex items-center gap-2.5 rounded-lg border border-line bg-muted/30 p-2">
-                  {/* Admin-entered local path - plain img on purpose */}
-                  <img
-                    src={form.image}
-                    alt={`${form.name || 'Product'} preview`}
-                    className="h-14 w-14 rounded-md border border-line object-cover"
-                  />
-                  <p className="text-xs text-ink-soft">Live preview - shown on the storefront product card.</p>
+              {/* Gallery preview grid */}
+              {form.images.length > 0 ? (
+                <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                  {form.images.map((src, i) => (
+                    <li
+                      key={`${i}-${src.slice(-16)}`}
+                      className={cn(
+                        'group relative overflow-hidden rounded-xl border bg-muted/30 p-1.5 transition-all',
+                        i === 0 ? 'border-brand/60 shadow-[0_0_18px_-6px_rgba(20,217,194,0.55)]' : 'border-line hover:border-brand/40',
+                      )}
+                    >
+                      <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-background">
+                        <img src={src} alt={`${form.name || 'Product'} photo ${i + 1}`} className="size-full object-cover" />
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between gap-1">
+                        {i === 0 ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-brand">
+                            <Star className="size-3" aria-hidden /> Cover
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => makeCover(i)}
+                            className="text-[10px] font-semibold text-ink-soft transition-colors hover:text-brand"
+                          >
+                            Make cover
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          aria-label={`Remove photo ${i + 1}`}
+                          onClick={() => removePhoto(i)}
+                          className="flex size-6 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-red-500/10 hover:text-red-600"
+                        >
+                          <Trash2 className="size-3.5" aria-hidden />
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-line bg-muted/20 p-3 text-xs text-ink-soft">
+                  <ImagePlus className="size-4 shrink-0 text-brand" aria-hidden />
+                  No photos yet - the storefront card will show the product icon until you add one.
                 </div>
-              ) : null}
+              )}
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">

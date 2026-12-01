@@ -19,6 +19,17 @@ export interface DetailField {
 
 const FIELD_TYPES: DetailFieldType[] = ['text', 'tel', 'number', 'select', 'textarea', 'date']
 
+/** Parse the stored gallery JSON into a clean list of image sources. */
+function parseProductImages(raw: string | null | undefined): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw || '[]')
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((v): v is string => typeof v === 'string' && v.length > 4).slice(0, 8)
+  } catch {
+    return []
+  }
+}
+
 /** Defensive parse of a product's detailsSchema JSON into normalized DetailField entries. */
 function parseDetailFields(raw: string | null | undefined): DetailField[] {
   try {
@@ -70,6 +81,7 @@ export async function GET(req: NextRequest) {
       ...p,
       features: JSON.parse(p.features || '[]'),
       detailsSchema: parseDetailFields(p.detailsSchema),
+      images: parseProductImages(p.images),
     })),
   })
 }
@@ -82,6 +94,7 @@ const CREATE = z.object({
   compareAt: z.number().int().min(0).max(10_000_000).nullable().optional(),
   icon: z.string().max(30).optional(),
   image: z.string().max(500000).optional(),
+  images: z.array(z.string().max(600000)).max(8).optional().default([]),
   features: z.array(z.string().max(80)).max(8).optional().default([]),
   detailsSchema: DETAILS_SCHEMA.optional(),
   active: z.boolean().optional().default(true),
@@ -112,6 +125,7 @@ export async function POST(req: NextRequest) {
       price: d.price,
       compareAt: d.compareAt ?? null,
       image: d.image ?? null,
+      images: JSON.stringify(d.images ?? []),
       icon: d.icon || 'qr-code',
       features: JSON.stringify(d.features),
       detailsSchema: JSON.stringify(d.detailsSchema ?? []),
@@ -122,7 +136,7 @@ export async function POST(req: NextRequest) {
   })
   await audit({ actor: admin, action: 'PRODUCT_CREATED', target: product.name, detail: { price: product.price } })
   return ok(
-    { product: { ...product, features: JSON.parse(product.features), detailsSchema: parseDetailFields(product.detailsSchema) } },
+    { product: { ...product, features: JSON.parse(product.features), detailsSchema: parseDetailFields(product.detailsSchema), images: parseProductImages(product.images) } },
     201,
   )
 }
@@ -135,6 +149,7 @@ const PATCH_SCHEMA = z.object({
   compareAt: z.number().int().min(0).nullable().optional(),
   icon: z.string().max(30).optional(),
   image: z.string().max(500000).nullable().optional(),
+  images: z.array(z.string().max(600000)).max(8).optional(),
   features: z.array(z.string().max(80)).max(8).optional(),
   detailsSchema: DETAILS_SCHEMA.optional(),
   active: z.boolean().optional(),
@@ -149,7 +164,7 @@ export async function PATCH(req: NextRequest) {
   if (error) return error
   const parsed = await parseBody(req, PATCH_SCHEMA)
   if (parsed.error) return parsed.error
-  const { id, features, detailsSchema, image, stock, stockDelta, reason, ...rest } = parsed.data
+  const { id, features, detailsSchema, image, images, stock, stockDelta, reason, ...rest } = parsed.data
   const product = await db.product.findUnique({ where: { id } })
   if (!product) return fail('Product not found', 404)
 
@@ -168,6 +183,7 @@ export async function PATCH(req: NextRequest) {
       ...(features ? { features: JSON.stringify(features) } : {}),
       ...(detailsSchema ? { detailsSchema: JSON.stringify(detailsSchema) } : {}),
       ...(image !== undefined ? { image } : {}),
+      ...(images !== undefined ? { images: JSON.stringify(images) } : {}),
       ...(stockTo !== null ? { stock: stockTo } : {}),
     },
   })

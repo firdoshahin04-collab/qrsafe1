@@ -6,7 +6,8 @@ import { ArrowRight, BellRing, ChevronDown, Fingerprint, LayoutDashboard, MapPin
 import HeroScene from './hero-scene'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { EASE_OUT, Tilt3D } from '@/components/shared/reveal'
-import { Float3D, Marquee3D, Orbit3D, ScrollZoom } from '@/components/shared/scroll-3d'
+import { Float3D, Marquee3D, ScrollZoom } from '@/components/shared/scroll-3d'
+import WebGlScene from '@/components/three/webgl-scene'
 import { useAppStore } from '@/store/app-store'
 import { CountUp } from '@/components/shared/counter'
 
@@ -36,17 +37,18 @@ export default function Hero() {
   const openAuth = useAppStore((s) => s.openAuth)
   const openDashboard = useAppStore((s) => s.openDashboard)
 
-  // Cinematic scroll exit: the whole hero sinks back into deep space,
-  // fading and de-blurring as the next section rises over it.
+  // Cinematic scroll exit: the whole hero lifts UP and away with the page
+  // (never drifts down over the content below), fading fast enough that the
+  // next section's text is always fully readable.
   const sectionRef = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ['start start', 'end start'],
   })
-  const exitY = useTransform(scrollYProgress, [0, 1], [0, 90])
+  const exitY = useTransform(scrollYProgress, [0, 1], [0, -110])
   const exitScale = useTransform(scrollYProgress, [0, 1], [1, 0.94])
-  const exitOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0])
-  const exitBlur = useTransform(scrollYProgress, [0, 0.65], ['blur(0px)', 'blur(12px)'])
+  const exitOpacity = useTransform(scrollYProgress, [0, 0.38], [1, 0])
+  const exitBlur = useTransform(scrollYProgress, [0, 0.45], ['blur(0px)', 'blur(10px)'])
   const sceneY = useTransform(scrollYProgress, [0, 1], [0, -70])
 
   const enter = (delay: number) => ({
@@ -233,18 +235,15 @@ export default function Hero() {
               {/* Holographic rings + deep glow behind the device */}
               <div
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 -z-10 size-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/15 blur-[90px]"
+                className="absolute left-1/2 top-1/2 -z-20 size-[24rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/15 blur-[90px]"
               />
               <div
                 aria-hidden="true"
-                className="absolute left-1/2 top-1/2 -z-10 size-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet/10 blur-[110px]"
+                className="absolute left-1/2 top-1/2 -z-20 size-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet/10 blur-[110px]"
               />
-              <Orbit3D
-                size={420}
-                rings={3}
-                duration={16}
-                className="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2"
-              />
+              {/* Real WebGL stage: three.js holographic QR slab, orbit rings,
+                  glass shards and particles behind the device mockup. */}
+              <WebGlScene className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 sm:h-[40rem] sm:w-[40rem]" />
 
               {/* Floating holographic status chips */}
               <Float3D

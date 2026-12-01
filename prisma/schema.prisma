@@ -427,7 +427,8 @@ model Product {
   category      String // PERSONAL | LOST_ITEM | FAMILY | EMERGENCY_CARD | SENIOR | CHILD | CUSTOM
   price         Int // paise (INR minor units)
   compareAt     Int?
-  image         String? // data URL or icon key
+  image         String? // data URL or icon key (primary/legacy photo)
+  images        String   @default("[]") // json: full photo gallery (data URLs / URLs)
   icon          String   @default("qr-code")
   features      String   @default("[]") // json
   detailsSchema String   @default("[]") // json: customization form fields per product
