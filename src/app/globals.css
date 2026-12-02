@@ -285,9 +285,10 @@
 }
 
 .surface-glass {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.88);
+  /* PERF: no backdrop-filter. Live blur on scrolling surfaces was the top
+     cause of the site-wide "blurriness while scrolling" report. Layered
+     translucency + shadows keep the glass look without the smear. */
   border: 1px solid rgba(227, 232, 234, 0.9);
 }
 
@@ -384,21 +385,19 @@ html.fx-mode ::selection {
 }
 
 /* Dark glass surfaces.
-   PERF: backdrop-filter is intentionally NOT used on .glass / .glass-chip.
-   Dozens of live blur surfaces forced every scroll frame to recomposite the
-   whole page (the "blurriness while scrolling" + lag the owner reported).
-   Depth is kept via translucency, inset highlights and shadows instead.
-   Real blur remains ONLY on the few surfaces that truly need it: the fixed
-   navbar, dialogs and the mobile signup bar (.glass-strong). */
+   PERF: backdrop-filter is intentionally NOT used on ANY scrolling glass
+   (.glass, .glass-chip, .glass-strong). Dozens of live blur surfaces forced
+   every scroll frame to recomposite the whole page - the site-wide
+   "blurriness while scrolling" + lag the owner reported. Depth comes from
+   translucency, inset highlights and shadows instead. Real blur remains ONLY
+   inside modal dialogs ([role="dialog"]), which never scroll underneath. */
 .glass {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 50px -24px rgba(0, 0, 0, 0.7);
 }
 .glass-strong {
-  background: rgba(13, 22, 38, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(13, 22, 38, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px -28px rgba(0, 0, 0, 0.8);
 }
@@ -581,12 +580,23 @@ html.a11y-high-contrast .text-ink-soft {
 
 /* FX-mode utility remaps (kept at file end; uses :is() to survive minification). */
 html.fx-mode :is(.text-ink) { color: #eaf1f5 !important; }
-html.fx-mode :is(.text-ink-soft) { color: #94a4b5 !important; }
+html.fx-mode :is(.text-ink-soft) { color: #9fb2c5 !important; }
 html.fx-mode :is(.border-line) { border-color: rgba(255, 255, 255, 0.09) !important; }
 html.fx-mode :is(.bg-mint) { background-color: rgba(20, 217, 194, 0.12) !important; }
 html.fx-mode :is(.text-brand-strong) { color: #14d9c2 !important; }
 html.fx-mode :is([class*="bg-white/85"], [class*="bg-white/80"], [class*="bg-white/75"], [class*="bg-white/70"], [class*="bg-white/60"], [class*="bg-white/90"]) { background-color: rgba(13, 22, 38, 0.72) !important; }
 html.fx-mode :is(.bg-ink) { background-color: #0c1524 !important; }
+
+/* Defensive visibility floor for admin/console sidebars (owner-reported
+   "options exist but are invisible"): in night glass the sidebar panel is
+   translucent, so every nav item gets a guaranteed readable colour + hover
+   fill no matter which utility classes drift onto it. */
+html.fx-mode aside.liquid-glass button:not(.bg-gradient-to-r) { color: #a9bccf; }
+html.fx-mode aside.liquid-glass button:not(.bg-gradient-to-r):hover { background: rgba(255, 255, 255, 0.09); color: #eaf1f5; }
+html.fx-mode aside.liquid-glass p { color: #8fa3b8; }
+html.fx-mode aside.liquid-glass .text-brand { color: #14d9c2 !important; }
+html:not(.fx-mode) aside.liquid-glass button:not(.bg-gradient-to-r) { color: #3c4a5e; }
+html:not(.fx-mode) aside.liquid-glass button:not(.bg-gradient-to-r):hover { background: rgba(13, 22, 38, 0.06); color: #101b2b; }
 
 /* ===========================================================================
    APP FX — glass treatment for the application views (dashboard / admin /
@@ -732,16 +742,17 @@ html:not(.fx-mode) .mkt-root :is(.text-glow-teal, .text-glow-violet) { text-shad
 /* --- 1. Navbar readability fix ------------------------------------------------
    The floating navbar previously used a very translucent glass, so page text
    scrolling underneath visually mixed with the QRSafe wordmark. Solidify it
-   once scrolled so overlapping words never happen again. */
+   once scrolled so overlapping words never happen again. NOTE: no
+   backdrop-filter here either - the navbar scrolls WITH the page, and live
+   blur under a scrolling element is exactly what produced the owner's
+   "blurish/blurness while scrolling" complaint on phones and laptops. */
 header nav.glass-strong {
-  background: rgba(13, 22, 38, 0.92) !important;
-  backdrop-filter: blur(20px) saturate(1.4) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.4) !important;
+  background: rgba(13, 22, 38, 0.96) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 50px -22px rgba(0, 0, 0, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 html:not(.fx-mode) header nav.glass-strong {
-  background: rgba(255, 255, 255, 0.93) !important;
+  background: rgba(255, 255, 255, 0.97) !important;
   border-color: rgba(13, 22, 38, 0.1);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 18px 50px -24px rgba(13, 22, 38, 0.24);
 }
@@ -757,8 +768,8 @@ html:not(.fx-mode) header nav.glass-strong {
   opacity: 0;
   transform: translateY(22px) scale(0.985);
   transition:
-    opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   transition-delay: var(--fxa-delay, 0ms);
 }
 .fxa[data-fxa-variant="left"]  { transform: translate(-34px, 6px) perspective(1100px) rotateY(8deg); }
@@ -777,27 +788,31 @@ html:not(.fx-mode) header nav.glass-strong {
 }
 html.a11y-reduced-motion .fxa { opacity: 1; transform: none; transition: none; }
 
-/* --- 3. Global 3D hover for card-like surfaces in app content areas ------------ */
-main :is(.bg-card, [class*="bg-white/"][class*="rounded"]) {
-  transition:
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.45s;
-}
-main :is(.bg-card):hover {
-  transform: translateY(-3px);
-  border-color: rgba(20, 217, 194, 0.35);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 0 30px -8px rgba(20, 217, 194, 0.18),
-    0 24px 52px -28px rgba(0, 0, 0, 0.5);
-}
-html:not(.fx-mode) main :is(.bg-card):hover {
-  border-color: rgba(18, 184, 166, 0.4);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 0 28px -10px rgba(18, 184, 166, 0.25),
-    0 22px 46px -26px rgba(13, 22, 38, 0.25);
+/* --- 3. Global 3D hover for card-like surfaces in app content areas ------------
+   Hover lift is desktop-pointer ONLY (hover:hover + fine pointer) and lifts
+   via box-shadow/border, NOT transform: a translateY hover on the card edge
+   made the card dodge the cursor (hover -> unhover -> hover loop = permanent
+   bobbing), and on touch the first tap stuck the card in a lifted state. */
+@media (hover: hover) and (pointer: fine) {
+  main :is(.bg-card, [class*="bg-white/"][class*="rounded"]) {
+    transition:
+      box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.45s;
+  }
+  main :is(.bg-card):hover {
+    border-color: rgba(20, 217, 194, 0.35);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 30px -8px rgba(20, 217, 194, 0.18),
+      0 24px 52px -28px rgba(0, 0, 0, 0.5);
+  }
+  html:not(.fx-mode) main :is(.bg-card):hover {
+    border-color: rgba(18, 184, 166, 0.4);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 0 28px -10px rgba(18, 184, 166, 0.25),
+      0 22px 46px -26px rgba(13, 22, 38, 0.25);
+  }
 }
 
 /* --- 4. Deeper glass for tables, inputs and dialogs (both themes) -------------- */
@@ -807,6 +822,9 @@ html.fx-mode :is(input, textarea, select) {
   background: rgba(255, 255, 255, 0.055);
   border-color: rgba(255, 255, 255, 0.14);
   color: #eaf1f5;
+  /* Native pickers (datetime-local calendar icon, select dropdown) must
+     render in dark scheme or their glyphs vanish on the dark glass input. */
+  color-scheme: dark;
 }
 html.fx-mode :is(input)::placeholder, html.fx-mode :is(textarea)::placeholder { color: #7488a0; }
 html.fx-mode :is(input:focus, textarea:focus, select:focus) {
@@ -967,12 +985,11 @@ main [data-slot="button"]:hover {
    small screens so the 3D experience stays fast, plus touch-specific fixes.
    =========================================================================== */
 
-/* Phones: NO backdrop-filter anywhere except the fixed navbar / dialogs /
-   mobile signup bar (a fistful of surfaces). Live blur on scrolling content
-   was the single biggest source of the "blurriness while scrolling" and lag
-   the owner reported on mid-range Androids. Translucency + shadows keep the
-   glass look. */
-html[data-device='mobile'] :is(.bg-card, .glass, .glass-chip, .liquid-glass, .liquid-chip, .liquid-btn-primary, .liquid-btn-ghost, .mkt-ticker, .surface-glass) {
+/* Phones: NO backdrop-filter anywhere (including .glass-strong fixed bars).
+   Live blur on scrolling content was the single biggest source of the
+   "blurriness while scrolling" and lag the owner reported on mid-range
+   Androids. Translucency + shadows keep the glass look. */
+html[data-device='mobile'] :is(.bg-card, .glass, .glass-chip, .glass-strong, .liquid-glass, .liquid-chip, .liquid-btn-primary, .liquid-btn-ghost, .mkt-ticker, .surface-glass) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -987,15 +1004,15 @@ html[data-device='mobile'] .fxa[data-fxa-variant="right"],
 html[data-device='mobile'] .fxa[data-fxa-variant="flip"],
 html[data-device='mobile'] .fxa[data-fxa-variant="zoom"],
 html[data-device='mobile'] .fxa[data-fxa-variant="drop"] {
-  transform: translateY(18px) !important;
-  transition-duration: 0.3s !important;
+  transform: translateY(16px) !important;
+  transition-duration: 0.22s !important;
 }
 html[data-device='mobile'] .fxa.fxa-in {
   transform: translateY(0) !important;
 }
 /* Phones: hover-driven 3D tilt transforms are meaningless without a pointer. */
 @media (hover: none) {
-  .fxa { transition-duration: 0.34s; }
+  .fxa { transition-duration: 0.26s; }
 }
 
 /* Touch devices: sticky-hover transforms never make sense - keep taps stable. */

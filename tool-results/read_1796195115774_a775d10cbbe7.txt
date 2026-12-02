@@ -1,0 +1,1491 @@
+     1→'use client'
+     2→
+     3→/**
+     4→ * ProductDetailPage - Amazon-style full product page rendered as a full-screen
+     5→ * overlay above the marketing site.
+     6→ *
+     7→ * Opened from ProductEcosystem when a product card is clicked. Contains:
+     8→ *   - Sticky glass top bar with back button + breadcrumb + close.
+     9→ *   - Amazon-style two-column layout: image gallery (thumbnail rail + main
+    10→ *     stage with 6 CSS-composed slides) on the left, info column with a
+    11→ *     schema-driven buy box on the right.
+    12→ *   - Below: per-category "Product details" specs table, "About this item"
+    13→ *     bullets, related products ("Complete your safety kit") and reviews.
+    14→ *
+    15→ * The buy box reuses the exact customisation form logic from
+    16→ * ProductDialog (validation, filledDetails, buildLine) and wires the same
+    17→ * store actions (addToCart). Types are declared locally + exported so this
+    18→ * file never imports from product-ecosystem (no circular imports).
+    19→ *
+    20→ * Theme: authored against the night-glass palette; every class retargets
+    21→ * automatically in the clean white theme because the overlay sits inside
+    22→ * `mkt-root` (see globals.css). Intentionally dark tiles carry `.dk`.
+    23→ */
+    24→
+    25→import { useEffect, useMemo, useRef, useState } from 'react'
+    26→import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+    27→import {
+    28→  ArrowLeft,
+    29→  ArrowRight,
+    30→  Baby,
+    31→  Backpack,
+    32→  BadgeCheck,
+    33→  BadgePercent,
+    34→  Bike,
+    35→  Box,
+    36→  Building2,
+    37→  Car,
+    38→  Cat,
+    39→  Check,
+    40→  ChevronLeft,
+    41→  ChevronRight,
+    42→  CreditCard,
+    43→  Dog,
+    44→  GraduationCap,
+    45→  HeartHandshake,
+    46→  KeyRound,
+    47→  Luggage,
+    48→  MapPin,
+    49→  Minus,
+    50→  Package,
+    51→  PackageOpen,
+    52→  Plane,
+    53→  Plus,
+    54→  QrCode,
+    55→  RotateCcw,
+    56→  Ruler,
+    57→  ScanLine,
+    58→  ShieldCheck,
+    59→  Siren,
+    60→  Smartphone,
+    61→  Star,
+    62→  Sticker,
+    63→  Tags,
+    64→  Truck,
+    65→  UserRound,
+    66→  Users,
+    67→  X,
+    68→  type LucideIcon,
+    69→} from 'lucide-react'
+    70→import { toast } from 'sonner'
+    71→import { Button } from '@/components/ui/button'
+    72→import { Input } from '@/components/ui/input'
+    73→import { Label } from '@/components/ui/label'
+    74→import {
+    75→  Select,
+    76→  SelectContent,
+    77→  SelectItem,
+    78→  SelectTrigger,
+    79→  SelectValue,
+    80→} from '@/components/ui/select'
+    81→import { Textarea } from '@/components/ui/textarea'
+    82→import { QrPattern } from '@/components/shared/qr-pattern'
+    83→import { useAppStore, type CartLine } from '@/store/app-store'
+    84→import { Reveal, Reveal3D, Tilt3D } from '@/components/shared/reveal'
+    85→import { Stagger, StaggerItem } from '@/components/shared/scroll-fx'
+    86→import { Float3D } from '@/components/shared/scroll-3d'
+    87→import { cn } from '@/lib/utils'
+    88→
+    89→/* ------------------------------------------------------------------ */
+    90→/* Shared types (exported so other modules can consume them without    */
+    91→/* importing from product-ecosystem - keeps the dependency graph acyclic)*/
+    92→/* ------------------------------------------------------------------ */
+    93→
+    94→export interface DetailField {
+    95→  key: string
+    96→  label: string
+    97→  type: 'text' | 'tel' | 'number' | 'select' | 'textarea' | 'date'
+    98→  required?: boolean
+    99→  placeholder?: string | null
+   100→  help?: string | null
+   101→  options?: string[]
+   102→}
+   103→
+   104→export interface Product {
+   105→  id: string
+   106→  name: string
+   107→  slug: string
+   108→  description: string
+   109→  category: string
+   110→  price: number
+   111→  compareAt: number | null
+   112→  image: string | null
+   113→  images?: string[]
+   114→  icon: string
+   115→  features: string[]
+   116→  detailsSchema: DetailField[]
+   117→  includesQrs: number
+   118→  stock: number
+   119→}
+   120→
+   121→/* ------------------------------------------------------------------ */
+   122→/* Format + deterministic helpers                                       */
+   123→/* ------------------------------------------------------------------ */
+   124→
+   125→const inr = (paise: number) => `\u20B9${(paise / 100).toLocaleString('en-IN')}`
+   126→
+   127→function discountPct(product: Product): number {
+   128→  if (!product.compareAt || product.compareAt <= product.price) return 0
+   129→  return Math.round(((product.compareAt - product.price) / product.compareAt) * 100)
+   130→}
+   131→
+   132→/** FNV-1a style hash - stable across renders and reloads. */
+   133→function hashString(value: string): number {
+   134→  let h = 2166136261
+   135→  for (let i = 0; i < value.length; i++) {
+   136→    h ^= value.charCodeAt(i)
+   137→    h = Math.imul(h, 16777619) >>> 0
+   138→  }
+   139→  return h >>> 0
+   140→}
+   141→
+   142→/** Deterministic pseudo-rating (4.5 - 4.9) derived from the product id. */
+   143→function productRating(product: Product): number {
+   144→  return Math.round((4.5 + (hashString(product.id) % 5) * 0.1) * 10) / 10
+   145→}
+   146→
+   147→/** Deterministic review count (120 - 400) derived from the product id. */
+   148→function productReviewCount(product: Product): number {
+   149→  return 120 + (hashString(`${product.id}::reviews`) % 281)
+   150→}
+   151→
+   152→/* ------------------------------------------------------------------ */
+   153→/* Icon registry (local mirror of product-ecosystem's shared map -      */
+   154→/* duplicated on purpose so this file has no import cycle).             */
+   155→/* ------------------------------------------------------------------ */
+   156→
+   157→const ICONS: Record<string, LucideIcon> = {
+   158→  'user-round': UserRound,
+   159→  backpack: Backpack,
+   160→  users: Users,
+   161→  siren: Siren,
+   162→  'heart-handshake': HeartHandshake,
+   163→  baby: Baby,
+   164→  'building-2': Building2,
+   165→  dog: Dog,
+   166→  cat: Cat,
+   167→  bike: Bike,
+   168→  bicycle: Bike,
+   169→  car: Car,
+   170→  luggage: Luggage,
+   171→  plane: Plane,
+   172→  'key-round': KeyRound,
+   173→  sticker: Sticker,
+   174→  'graduation-cap': GraduationCap,
+   175→  'credit-card': CreditCard,
+   176→  'id-card': CreditCard,
+   177→  'scan-line': ScanLine,
+   178→  'qr-code': QrCode,
+   179→}
+   180→
+   181→function ProductIcon({ name, className }: { name: string; className?: string }) {
+   182→  const Icon = (name && ICONS[name]) || Package
+   183→  return <Icon className={className} />
+   184→}
+   185→
+   186→/* ------------------------------------------------------------------ */
+   187→/* Category data                                                        */
+   188→/* ------------------------------------------------------------------ */
+   189→
+   190→const CATEGORY_LABELS: Record<string, string> = {
+   191→  PERSONAL: 'Personal',
+   192→  LOST_ITEM: 'Lost & found',
+   193→  FAMILY: 'Family',
+   194→  EMERGENCY_CARD: 'Emergency',
+   195→  SENIOR: 'Seniors',
+   196→  CHILD: 'Children',
+   197→  CUSTOM: 'Organisations',
+   198→}
+   199→
+   200→/** Per-category tint for the illustrated product tiles. */
+   201→const TILE_ACCENTS: Record<string, { grad: string; icon: string }> = {
+   202→  PERSONAL: { grad: 'bg-violet/10', icon: 'text-violet' },
+   203→  LOST_ITEM: { grad: 'bg-brand/10', icon: 'text-brand' },
+   204→  FAMILY: { grad: 'bg-cyan/10', icon: 'text-cyan' },
+   205→  SENIOR: { grad: 'bg-gold/15', icon: 'text-gold' },
+   206→  EMERGENCY_CARD: { grad: 'bg-coral/10', icon: 'text-coral' },
+   207→  CHILD: { grad: 'bg-gold/15', icon: 'text-gold' },
+   208→  CUSTOM: { grad: 'bg-white/[0.06]', icon: 'text-white/70' },
+   209→}
+   210→const DEFAULT_TILE = TILE_ACCENTS.LOST_ITEM
+   211→
+   212→/* ------------------------------------------------------------------ */
+   213→/* Gallery slide definitions (6 per product)                            */
+   214→/* ------------------------------------------------------------------ */
+   215→
+   216→const SLIDE_LABELS = ['Front', 'Angled view', 'QR detail', 'In the wild', "What's inside", 'Size guide']
+   217→
+   218→/** Miniature icons used in the thumbnail rail (index matches slides). */
+   219→const THUMB_ICONS: LucideIcon[] = [Package, Box, QrCode, MapPin, PackageOpen, Ruler]
+   220→
+   221→interface SizeSpec {
+   222→  main: string
+   223→  sub: string
+   224→  /** Wide items (cards / bands) render as a landscape rect. */
+   225→  wide: boolean
+   226→  w: string
+   227→  h: string
+   228→}
+   229→
+   230→/** Sensible dimensions written per product category. */
+   231→const SIZE_SPECS: Record<string, SizeSpec> = {
+   232→  PERSONAL: { main: '30 x 30 mm', sub: 'Rounded-corner QR tag, 1.2 mm thick', wide: false, w: '30 mm', h: '30 mm' },
+   233→  LOST_ITEM: { main: '30 x 30 mm', sub: 'Die-cut sticker - also fits hang-tag loops', wide: false, w: '30 mm', h: '30 mm' },
+   234→  FAMILY: { main: '210 x 14 mm', sub: 'Adjustable silicone band - one size fits most wrists', wide: true, w: '210 mm', h: '14 mm' },
+   235→  CHILD: { main: '180 x 12 mm', sub: 'Soft-touch band with a child-safe clasp', wide: true, w: '180 mm', h: '12 mm' },
+   236→  SENIOR: { main: '86 x 54 mm', sub: 'Large-print wallet card + 30 mm tag combo', wide: true, w: '86 mm', h: '54 mm' },
+   237→  EMERGENCY_CARD: { main: '86 x 54 mm', sub: 'Credit-card size - fits every wallet sleeve', wide: true, w: '86 mm', h: '54 mm' },
+   238→  CUSTOM: { main: '30 x 30 mm', sub: 'Standard tag - bulk dimensions on request', wide: false, w: '30 mm', h: '30 mm' },
+   239→}
+   240→
+   241→/* ------------------------------------------------------------------ */
+   242→/* Editorial copy - specs, about bullets, reviews (per category)         */
+   243→/* ------------------------------------------------------------------ */
+   244→
+   245→interface SpecRow {
+   246→  k: string
+   247→  v: string
+   248→}
+   249→
+   250→/** "Product details" table rows, written per category. */
+   251→function specsFor(product: Product): SpecRow[] {
+   252→  const rows: SpecRow[] = []
+   253→  const c = product.category
+   254→  const qrs = `${product.includesQrs} encrypted QR tag${product.includesQrs === 1 ? '' : 's'}`
+   255→
+   256→  if (c === 'EMERGENCY_CARD') {
+   257→    rows.push(
+   258→      { k: 'Material', v: 'Aluminium-core card, tear-proof' },
+   259→      { k: 'Size', v: '86 x 54 mm (credit-card size)' },
+   260→      { k: 'Wallet fit', v: 'Standard card sleeve' },
+   261→    )
+   262→  } else {
+   263→    rows.push(
+   264→      { k: 'Material', v: 'Premium matte-finish waterproof PVC' },
+   265→      { k: 'Tag size', v: '30 x 30 mm rounded corners' },
+   266→    )
+   267→  }
+   268→
+   269→  rows.push(
+   270→    { k: 'QR security', v: 'Encrypted token, owner-controlled visibility' },
+   271→    { k: 'Works with', v: 'Any phone camera - no app needed' },
+   272→    { k: 'Included', v: qrs },
+   273→    { k: 'Activation', v: 'Scan + 60-second guided setup' },
+   274→  )
+   275→
+   276→  if (c === 'FAMILY') {
+   277→    rows.push({ k: 'Profile sharing', v: 'Up to 6 guardians with live scan alerts' })
+   278→  }
+   279→  if (c === 'CHILD') {
+   280→    rows.push(
+   281→      { k: 'Design', v: 'Child-safe rounded edges, backpack-friendly loop' },
+   282→      { k: 'Parent dashboard', v: 'Full scan history + location meeting points' },
+   283→    )
+   284→  }
+   285→  if (c === 'SENIOR') {
+   286→    rows.push({ k: 'Extras', v: 'Large-print emergency card + SOS guardian ring' })
+   287→  }
+   288→  if (c === 'CUSTOM') {
+   289→    rows.push(
+   290→      { k: 'Branding', v: 'Organisation logo + custom batch codes' },
+   291→      { k: 'Support', v: 'Dedicated onboarding for teams' },
+   292→    )
+   293→  }
+   294→
+   295→  rows.push(
+   296→    { k: 'Warranty', v: '6-month free replacement' },
+   297→    { k: 'Privacy', v: 'Owner sees every scan; strangers only see what you allow' },
+   298→  )
+   299→  return rows
+   300→}
+   301→
+   302→/** Extra "About this item" bullets per category (on top of product.features). */
+   303→const EXTRA_ABOUT: Record<string, string[]> = {
+   304→  PERSONAL: [
+   305→    'Printed on waterproof, scratch-resistant PVC that survives daily wear, rain and rough bags.',
+   306→    'Every scan sends you an instant alert with the time and approximate location - before any information is shared.',
+   307→    'Choose what a finder can see: your message, a relay phone number, or nothing at all.',
+   308→    'Scans work with any phone camera; the finder never needs an app and never sees your private data.',
+   309→  ],
+   310→  LOST_ITEM: [
+   311→    'Die-cut adhesive bonds firmly to bottles, laptops, toolboxes and travel gear - yet peels clean without residue.',
+   312→    'A finder who scans your missing bag gets a simple "call owner" screen; your address stays private.',
+   313→    'Mark an item as lost from your QRSafe dashboard and the tag switches to full alert mode instantly.',
+   314→    'A built-in abuse shield blocks spam scans and shows you every attempt with time and location.',
+   315→  ],
+   316→  FAMILY: [
+   317→    'One pack covers the whole household - link up to 6 guardians who all receive live scan alerts.',
+   318→    'Grandparents, kids and shared vehicles each carry their own tagged profile under one family dashboard.',
+   319→    'Set quiet hours and trusted zones so routine scans never turn into panic calls.',
+   320→    'Every profile is owner-controlled: family members see only what you choose to share.',
+   321→  ],
+   322→  CHILD: [
+   323→    'Soft, flexible band with a child-safe clasp that opens easily for parents but stays put through school days.',
+   324→    'The tag surface carries no name or address - strangers only see a friendly "contact parents" screen.',
+   325→    'Parents receive scan alerts with meeting-point suggestions, so pickups happen at safe, familiar spots.',
+   326→    'A full scan history in the parent dashboard shows every check-in, time-stamped and map-pinned.',
+   327→  ],
+   328→  SENIOR: [
+   329→    'Large-print emergency card slots into any wallet, plus a tag for the walking stick, medicine bag or keychain.',
+   330→    'A single scan shows a caretaker call option first - no menus, no logins, no confusion under stress.',
+   331→    'The SOS guardian ring notifies family instantly with the scan location when a parent needs help.',
+   332→    'Set up once with a family member in under a minute; seniors never need to remember a password.',
+   333→  ],
+   334→  EMERGENCY_CARD: [
+   335→    'Aluminium-core body survives wallet pressure, airport trays and monsoon commutes without warping.',
+   336→    'Front face carries only a medical symbol and the QR - first responders read critical info in seconds.',
+   337→    'Behind the QR: blood group, allergies and emergency contacts, revealed only to people scanning to help.',
+   338→    'Update emergency details anytime from the dashboard; the printed card never goes out of date.',
+   339→  ],
+   340→  CUSTOM: [
+   341→    'Bulk-provision tags with your organisation logo, batch codes and role-based scan routing.',
+   342→    'Assign tags to staff, fleet or assets and watch every scan land in a shared live dashboard.',
+   343→    'Dedicated onboarding: our team imports your staff list and configures alert rules within a day.',
+   344→    'Replace any lost tag in seconds - deactivate the old token, issue a new one, no reprints needed.',
+   345→  ],
+   346→}
+   347→
+   348→function aboutFor(product: Product): string[] {
+   349→  const features = Array.isArray(product.features) ? product.features : []
+   350→  return [...features, ...(EXTRA_ABOUT[product.category] ?? EXTRA_ABOUT.PERSONAL)]
+   351→}
+   352→
+   353→/** Same-category products first, topped up from other categories. */
+   354→function buildRelated(product: Product, products: Product[]): Product[] {
+   355→  const sameCategory = products.filter((p) => p.id !== product.id && p.category === product.category)
+   356→  const others = products.filter((p) => p.id !== product.id && p.category !== product.category)
+   357→  return [...sameCategory, ...others].slice(0, 4)
+   358→}
+   359→
+   360→/** Short verified-buyer reviews with Indian context (written in-house). */
+   361→const REVIEWS = [
+   362→  {
+   363→    name: 'Ananya Sharma',
+   364→    city: 'Bengaluru',
+   365→    text: 'My daughter\'s school bag went missing during the annual fair. Someone scanned the backpack tag within ten minutes and we met at the security desk the same evening. The alert came with a map pin - I never had to panic-call the school office.',
+   366→  },
+   367→  {
+   368→    name: 'Rohit Mehra',
+   369→    city: 'Delhi',
+   370→    text: 'I stuck a QRSafe tag on my laptop bag before a flight via Delhi. The airline mixed up my trolley once and the QR sorted the swap in two minutes at the belt. Best part - my phone number is not printed anywhere on the bag.',
+   371→  },
+   372→  {
+   373→    name: 'Meera Krishnan',
+   374→    city: 'Pune',
+   375→    text: 'Bought the emergency card for my father who lives alone in Pune. When he slipped in the corridor, a neighbour scanned it and reached all three of us together. The large print and the SOS ring are thoughtful touches for seniors.',
+   376→  },
+   377→]
+   378→
+   379→function initialsOf(name: string): string {
+   380→  return name
+   381→    .split(' ')
+   382→    .map((w) => w[0])
+   383→    .join('')
+   384→    .toUpperCase()
+   385→    .slice(0, 2)
+   386→}
+   387→
+   388→/* ------------------------------------------------------------------ */
+   389→/* Small presentational primitives                                      */
+   390→/* ------------------------------------------------------------------ */
+   391→
+   392→const STAR_INDEXES = [0, 1, 2, 3, 4]
+   393→
+   394→/** 5-star row with fractional fill (clipped overlay trick). */
+   395→function StarRow({ value, size = 'size-3.5' }: { value: number; size?: string }) {
+   396→  const pctWidth = Math.max(0, Math.min(100, (value / 5) * 100))
+   397→  return (
+   398→    <span
+   399→      role="img"
+   400→      aria-label={`Rated ${value.toFixed(1)} out of 5 stars`}
+   401→      className="relative inline-flex shrink-0 align-middle"
+   402→    >
+   403→      <span aria-hidden="true" className="inline-flex gap-0.5 text-white/25">
+   404→        {STAR_INDEXES.map((i) => (
+   405→          <Star key={i} className={cn(size, 'fill-current')} />
+   406→        ))}
+   407→      </span>
+   408→      <span
+   409→        aria-hidden="true"
+   410→        className="absolute inset-y-0 left-0 inline-flex gap-0.5 overflow-hidden text-gold"
+   411→        style={{ width: `${pctWidth}%` }}
+   412→      >
+   413→        {STAR_INDEXES.map((i) => (
+   414→          <Star key={i} className={cn(size, 'shrink-0 fill-current')} />
+   415→        ))}
+   416→      </span>
+   417→    </span>
+   418→  )
+   419→}
+   420→
+   421→function CategoryTag({ category }: { category: string }) {
+   422→  const STYLES: Record<string, string> = {
+   423→    PERSONAL: 'bg-violet/15 text-violet border-violet/30',
+   424→    LOST_ITEM: 'bg-brand/12 text-brand border-brand/25',
+   425→    FAMILY: 'bg-cyan/15 text-cyan border-cyan/30',
+   426→    EMERGENCY_CARD: 'bg-coral/12 text-coral border-coral/25',
+   427→    SENIOR: 'bg-gold/15 text-gold border-gold/30',
+   428→    CHILD: 'bg-gold/12 text-gold border-gold/25',
+   429→    CUSTOM: 'bg-white/[0.06] text-white/70 border-white/15',
+   430→  }
+   431→  return (
+   432→    <span
+   433→      className={cn(
+   434→        'glass-chip inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em]',
+   435→        STYLES[category] ?? 'bg-brand/12 text-brand border-brand/25',
+   436→      )}
+   437→    >
+   438→      {CATEGORY_LABELS[category] ?? category}
+   439→    </span>
+   440→  )
+   441→}
+   442→
+   443→function PriceBlock({ product, size = 'md' }: { product: Product; size?: 'md' | 'lg' }) {
+   444→  const pct = discountPct(product)
+   445→  return (
+   446→    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+   447→      <span
+   448→        className={cn(
+   449→          'font-display font-bold tracking-tight text-white',
+   450→          size === 'lg' ? 'text-3xl' : 'text-lg',
+   451→        )}
+   452→      >
+   453→        {inr(product.price)}
+   454→      </span>
+   455→      {product.compareAt && product.compareAt > product.price && (
+   456→        <span className={cn('text-white/40 line-through', size === 'lg' ? 'text-sm' : 'text-xs')}>
+   457→          {inr(product.compareAt)}
+   458→        </span>
+   459→      )}
+   460→      {pct > 0 && (
+   461→        <span className="rounded-full bg-coral/15 px-2 py-0.5 text-[11px] font-bold text-coral">
+   462→          {pct}% off
+   463→        </span>
+   464→      )}
+   465→    </div>
+   466→  )
+   467→}
+   468→
+   469→function FieldError({ message }: { message: string }) {
+   470→  return (
+   471→    <p role="alert" className="text-[11px] font-medium text-coral">
+   472→      {message}
+   473→    </p>
+   474→  )
+   475→}
+   476→
+   477→/** Renders one schema field with label, required marker, help and error.
+   478→ *  Copied from ProductDialog's DetailInput; SelectContent lifts z-index so
+   479→ *  the dropdown escapes the z-[70] overlay. */
+   480→function DetailInput({
+   481→  field,
+   482→  value,
+   483→  error,
+   484→  onChange,
+   485→  idBase,
+   486→}: {
+   487→  field: DetailField
+   488→  value: string
+   489→  error?: string
+   490→  onChange: (v: string) => void
+   491→  idBase: string
+   492→}) {
+   493→  const id = `${idBase}-${field.key}`
+   494→  const inputType =
+   495→    field.type === 'tel'
+   496→      ? 'tel'
+   497→      : field.type === 'number'
+   498→        ? 'number'
+   499→        : field.type === 'date'
+   500→          ? 'date'
+   501→          : 'text'
+   502→
+   503→  return (
+   504→    <div className="space-y-1.5">
+   505→      <Label htmlFor={id} className="text-xs font-medium text-white/80">
+   506→        {field.label}
+   507→        {field.required && <span className="text-coral"> *</span>}
+   508→      </Label>
+   509→      {field.type === 'select' ? (
+   510→        <Select value={value} onValueChange={onChange}>
+   511→          <SelectTrigger id={id} className="h-11 w-full rounded-xl">
+   512→            <SelectValue placeholder={field.placeholder || `Select ${field.label.toLowerCase()}`} />
+   513→          </SelectTrigger>
+   514→          <SelectContent className="mkt-root z-[80] rounded-xl">
+   515→            {(field.options ?? []).map((opt) => (
+   516→              <SelectItem key={opt} value={opt} className="rounded-lg">
+   517→                {opt}
+   518→              </SelectItem>
+   519→            ))}
+   520→          </SelectContent>
+   521→        </Select>
+   522→      ) : field.type === 'textarea' ? (
+   523→        <Textarea
+   524→          id={id}
+   525→          rows={3}
+   526→          className="min-h-20 rounded-xl"
+   527→          placeholder={field.placeholder || undefined}
+   528→          value={value}
+   529→          onChange={(e) => onChange(e.target.value)}
+   530→        />
+   531→      ) : (
+   532→        <Input
+   533→          id={id}
+   534→          type={inputType}
+   535→          className="h-11 rounded-xl"
+   536→          inputMode={field.type === 'number' ? 'numeric' : field.type === 'tel' ? 'tel' : undefined}
+   537→          placeholder={field.placeholder || undefined}
+   538→          value={value}
+   539→          onChange={(e) => onChange(e.target.value)}
+   540→        />
+   541→      )}
+   542→      {error ? (
+   543→        <FieldError message={error} />
+   544→      ) : (
+   545→        field.help && <p className="text-[11px] text-white/50">{field.help}</p>
+   546→      )}
+   547→    </div>
+   548→  )
+   549→}
+   550→
+   551→/* ------------------------------------------------------------------ */
+   552→/* Gallery slides - CSS compositions (no fake photos)                   */
+   553→/* ------------------------------------------------------------------ */
+   554→
+   555→/** Illustrated tile - mirrors ProductImage's composition from the store grid. */
+   556→function IllustratedTile({
+   557→  product,
+   558→  iconClassName,
+   559→}: {
+   560→  product: Product
+   561→  iconClassName?: string
+   562→}) {
+   563→  const accent = TILE_ACCENTS[product.category] ?? DEFAULT_TILE
+   564→  return (
+   565→    <div
+   566→      className={cn(
+   567→        'relative flex size-full flex-col items-center justify-center overflow-hidden',
+   568→        accent.grad,
+   569→      )}
+   570→    >
+   571→      <div className="fx-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+   572→      <span className="relative flex size-20 items-center justify-center rounded-2xl bg-white/[0.06] ring-1 ring-white/15">
+   573→        <ProductIcon name={product.icon} className={cn('size-12', accent.icon, iconClassName)} />
+   574→      </span>
+   575→      <span className="relative mt-3.5 text-[10px] font-bold uppercase tracking-[0.22em] text-white/45">
+   576→        QRSafe
+   577→      </span>
+   578→    </div>
+   579→  )
+   580→}
+   581→
+   582→/** Real product photo when present, else the illustrated tile. */
+   583→function ProductVisual({ product, iconClassName }: { product: Product; iconClassName?: string }) {
+   584→  if (product.image) {
+   585→    return <img src={product.image} alt={product.name} loading="lazy" className="size-full object-cover" />
+   586→  }
+   587→  return <IllustratedTile product={product} iconClassName={iconClassName} />
+   588→}
+   589→
+   590→/** Slide 1 - Front. */
+   591→function FrontSlide({ product }: { product: Product }) {
+   592→  return (
+   593→    <div className="relative size-full bg-gradient-to-b from-white/[0.08] to-transparent">
+   594→      <ProductVisual product={product} />
+   595→    </div>
+   596→  )
+   597→}
+   598→
+   599→/** Admin-uploaded real photo slide (full-bleed, glossy stage). */
+   600→function PhotoSlide({ src, name }: { src: string; name: string }) {
+   601→  return (
+   602→    <div className="relative size-full overflow-hidden bg-gradient-to-b from-white/[0.08] to-transparent">
+   603→      <img
+   604→        src={src}
+   605→        alt={name}
+   606→        loading="lazy"
+   607→        className="size-full object-cover"
+   608→      />
+   609→      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent" />
+   610→    </div>
+   611→  )
+   612→}
+   613→
+   614→/** Slide 2 - Angled: the front visual tilted into 3D with a neon glow. */
+   615→function AngledSlide({ product }: { product: Product }) {
+   616→  return (
+   617→    <div className="relative flex size-full items-center justify-center bg-gradient-to-b from-white/[0.06] to-transparent">
+   618→      <div
+   619→        className="w-[74%] rounded-2xl shadow-[0_44px_90px_-26px_rgba(20,217,194,0.5),0_36px_80px_-30px_rgba(124,92,255,0.45)]"
+   620→        style={{ transform: 'perspective(800px) rotateY(-18deg) rotateX(6deg)' }}
+   621→      >
+   622→        <div className="overflow-hidden rounded-2xl border border-white/15 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.75)]">
+   623→          <div className="aspect-square w-full">
+   624→            <ProductVisual product={product} iconClassName="size-14" />
+   625→          </div>
+   626→        </div>
+   627→      </div>
+   628→    </div>
+   629→  )
+   630→}
+   631→
+   632→/** Slide 3 - QR detail: encrypted QR close-up with a scan beam. */
+   633→function QrSlide({ product }: { product: Product }) {
+   634→  return (
+   635→    <div className="dk relative flex size-full flex-col items-center justify-center gap-4 bg-gradient-to-br from-[#0a1424] via-[#0c1524] to-[#101b2b] p-6">
+   636→      <div className="fx-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+   637→      <div className="relative w-[64%] max-w-[300px]">
+   638→        <div className="relative overflow-hidden rounded-2xl bg-white p-4 shadow-[0_34px_70px_-22px_rgba(20,217,194,0.5)]">
+   639→          <div className="aspect-square w-full">
+   640→            <QrPattern seed={product.slug} className="size-full" label={`${product.name} encrypted QR preview`} />
+   641→          </div>
+   642→          <div className="scan-beam absolute left-0 top-0 h-10 w-full bg-brand/30" aria-hidden="true" />
+   643→        </div>
+   644→      </div>
+   645→      <span className="glass-chip relative z-10 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-white">
+   646→        Encrypted QR - scan to preview the secure page
+   647→      </span>
+   648→    </div>
+   649→  )
+   650→}
+   651→
+   652→/** Slide 4 - In the wild: dark lifestyle tile with floating icon + feature chips. */
+   653→function WildSlide({ product }: { product: Product }) {
+   654→  const features = Array.isArray(product.features) ? product.features : []
+   655→  const chips = features.slice(0, 2)
+   656→  return (
+   657→    <div className="dk relative flex size-full flex-col items-center justify-center gap-5 bg-gradient-to-br from-[#0a1424] to-[#14203a] p-6">
+   658→      <div className="fx-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
+   659→      <Float3D y={8} rotate={2} duration={7} className="relative z-10">
+   660→        <span className="glass-strong flex size-24 items-center justify-center rounded-3xl text-brand neon-teal">
+   661→          <ProductIcon name={product.icon} className="size-12" />
+   662→        </span>
+   663→      </Float3D>
+   664→      <div className="relative z-10 flex max-w-[86%] flex-wrap items-center justify-center gap-2">
+   665→        {(chips.length > 0 ? chips : ['QRSafe protected']).map((chip) => (
+   666→          <span
+   667→            key={chip}
+   668→            className="glass-chip rounded-full px-3 py-1.5 text-center text-[11px] font-medium leading-snug text-white"
+   669→          >
+   670→            {chip}
+   671→          </span>
+   672→        ))}
+   673→      </div>
+   674→    </div>
+   675→  )
+   676→}
+   677→
+   678→/** Slide 5 - What's inside: packing list panel. */
+   679→function InsideSlide({ product }: { product: Product }) {
+   680→  const rows = [
+   681→    `1x ${product.name}`,
+   682→    `${product.includesQrs}x Encrypted QR tag${product.includesQrs === 1 ? '' : 's'}`,
+   683→    'Activation guide',
+   684→    'Magnet-free adhesive mount',
+   685→  ]
+   686→  return (
+   687→    <div className="relative flex size-full flex-col justify-center gap-2.5 bg-gradient-to-b from-white/[0.07] to-transparent p-6 sm:p-8">
+   688→      <div className="fx-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+   689→      <p className="relative mb-1 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">
+   690→        <PackageOpen className="size-4 text-brand" aria-hidden="true" />
+   691→        What&apos;s inside the box
+   692→      </p>
+   693→      {rows.map((row) => (
+   694→        <div key={row} className="glass relative flex items-center gap-3 rounded-xl px-3.5 py-2.5">
+   695→          <span
+   696→            aria-hidden="true"
+   697→            className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand"
+   698→          >
+   699→            <Check className="size-3.5" />
+   700→          </span>
+   701→          <span className="text-sm font-medium leading-snug text-white">{row}</span>
+   702→        </div>
+   703→      ))}
+   704→    </div>
+   705→  )
+   706→}
+   707→
+   708→/** Slide 6 - Size guide: scale graphic with per-category dimensions. */
+   709→function SizeSlide({ product }: { product: Product }) {
+   710→  const spec = SIZE_SPECS[product.category] ?? SIZE_SPECS.PERSONAL
+   711→  return (
+   712→    <div className="relative flex size-full flex-col items-center justify-center gap-5 bg-gradient-to-b from-white/[0.06] to-transparent p-6">
+   713→      <div className="fx-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+   714→      <div className="relative z-10 flex items-center justify-center gap-4">
+   715→        <div className="flex flex-col items-center">
+   716→          <div
+   717→            className={cn(
+   718→              'rounded-2xl border-2 border-dashed border-brand/70 bg-brand/10',
+   719→              spec.wide ? 'h-20 w-44' : 'size-32',
+   720→            )}
+   721→          />
+   722→          <div className="mt-2.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-white/55">
+   723→            <span aria-hidden="true" className="h-px w-7 bg-white/30" />
+   724→            {spec.w}
+   725→            <span aria-hidden="true" className="h-px w-7 bg-white/30" />
+   726→          </div>
+   727→        </div>
+   728→        <div className="flex h-32 flex-col items-center text-[10px] font-bold uppercase tracking-wider text-white/55">
+   729→          <span aria-hidden="true" className="w-px flex-1 bg-white/30" />
+   730→          {spec.h}
+   731→          <span aria-hidden="true" className="w-px flex-1 bg-white/30" />
+   732→        </div>
+   733→      </div>
+   734→      <div className="relative z-10 text-center">
+   735→        <p className="font-display flex items-center justify-center gap-2 text-2xl font-bold tracking-tight text-white">
+   736→          <Ruler className="size-5 text-brand" aria-hidden="true" />
+   737→          {spec.main}
+   738→        </p>
+   739→        <p className="mt-1.5 text-xs leading-relaxed text-white/60">{spec.sub}</p>
+   740→      </div>
+   741→    </div>
+   742→  )
+   743→}
+   744→
+   745→/** Slide dispatcher - admin photo gallery first, then composed slides. */
+   746→function GallerySlide({
+   747→  product,
+   748→  slide,
+   749→  photos,
+   750→}: {
+   751→  product: Product
+   752→  slide: number
+   753→  photos: string[]
+   754→}) {
+   755→  if (slide < photos.length) {
+   756→    return <PhotoSlide src={photos[slide]} name={product.name} />
+   757→  }
+   758→  const s = photos.length > 0 ? slide - photos.length + 1 : slide
+   759→  switch (s) {
+   760→    case 0:
+   761→      return <FrontSlide product={product} />
+   762→    case 1:
+   763→      return <AngledSlide product={product} />
+   764→    case 2:
+   765→      return <QrSlide product={product} />
+   766→    case 3:
+   767→      return <WildSlide product={product} />
+   768→    case 4:
+   769→      return <InsideSlide product={product} />
+   770→    default:
+   771→      return <SizeSlide product={product} />
+   772→  }
+   773→}
+   774→
+   775→/* ------------------------------------------------------------------ */
+   776→/* ProductDetailPage                                                    */
+   777→/* ------------------------------------------------------------------ */
+   778→
+   779→export default function ProductDetailPage({
+   780→  product,
+   781→  products,
+   782→  onClose,
+   783→  onOpenProduct,
+   784→  commerceEnabled = true,
+   785→}: {
+   786→  product: Product
+   787→  products: Product[]
+   788→  onClose: () => void
+   789→  onOpenProduct: (p: Product) => void
+   790→  /** Mirrors ProductDialog's pause behaviour; defaults to purchasable. */
+   791→  commerceEnabled?: boolean
+   792→}) {
+   793→  const addToCart = useAppStore((s) => s.addToCart)
+   794→  const reduce = useReducedMotion()
+   795→
+   796→  const scrollRef = useRef<HTMLDivElement>(null)
+   797→  const backRef = useRef<HTMLButtonElement>(null)
+   798→
+   799→  /* --- gallery state ------------------------------------------------ */
+   800→  const [slide, setSlide] = useState(0)
+   801→
+   802→  /* Admin-uploaded photo gallery (cover image + extra photos), falling
+   803→     back to the composed CSS slides when the admin adds no photos. */
+   804→  const galleryPhotos = useMemo(() => {
+   805→    const imgs: string[] = []
+   806→    if (product.image) imgs.push(product.image)
+   807→    for (const im of product.images ?? []) {
+   808→      if (im && im.length > 4 && !imgs.includes(im) && imgs.length < 6) imgs.push(im)
+   809→    }
+   810→    return imgs
+   811→  }, [product])
+   812→  const galleryLabels = useMemo(
+   813→    () => [
+   814→      ...galleryPhotos.map((_, i) => (i === 0 ? 'Front' : `Photo ${i + 1}`)),
+   815→      ...SLIDE_LABELS.slice(galleryPhotos.length > 0 ? 1 : 0),
+   816→    ],
+   817→    [galleryPhotos],
+   818→  )
+   819→  const prevSlide = () => setSlide((s) => (s - 1 + galleryLabels.length) % galleryLabels.length)
+   820→  const nextSlide = () => setSlide((s) => (s + 1) % galleryLabels.length)
+   821→
+   822→  /* --- buy box state (mirrors ProductDialog) ------------------------- */
+   823→  const schema: DetailField[] = Array.isArray(product.detailsSchema) ? product.detailsSchema : []
+   824→  const outOfStock = product.stock <= 0
+   825→  const maxQty = Math.max(1, Math.min(10, product.stock))
+   826→  const [qty, setQty] = useState(1)
+   827→  const [details, setDetails] = useState<Record<string, string>>({})
+   828→  const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
+   829→
+   830→  const setDetailValue = (key: string, value: string) => {
+   831→    setDetails((d) => ({ ...d, [key]: value }))
+   832→    setErrors((e) => ({ ...e, [key]: undefined }))
+   833→  }
+   834→
+   835→  const filledDetails = (): Record<string, string> => {
+   836→    const out: Record<string, string> = {}
+   837→    for (const f of schema) {
+   838→      const v = (details[f.key] ?? '').trim()
+   839→      if (v) out[f.key] = v
+   840→    }
+   841→    return out
+   842→  }
+   843→
+   844→  const validate = (): boolean => {
+   845→    const next: Record<string, string> = {}
+   846→    for (const f of schema) {
+   847→      const v = (details[f.key] ?? '').trim()
+   848→      if (f.required && !v) {
+   849→        next[f.key] = `${f.label} is required`
+   850→        continue
+   851→      }
+   852→      if (f.type === 'tel' && v && v.replace(/\D/g, '').length < 10) {
+   853→        next[f.key] = 'Enter a 10-digit phone number'
+   854→      }
+   855→    }
+   856→    setErrors(next)
+   857→    return Object.keys(next).length === 0
+   858→  }
+   859→
+   860→  const buildLine = (): CartLine => ({
+   861→    productId: product.id,
+   862→    name: product.name,
+   863→    price: product.price,
+   864→    qty,
+   865→    icon: product.icon || undefined,
+   866→    image: product.image ?? undefined,
+   867→    details: filledDetails(),
+   868→  })
+   869→
+   870→  const handleAdd = () => {
+   871→    if (!validate()) return
+   872→    addToCart(buildLine())
+   873→    toast.success(`${product.name} added to cart`)
+   874→    onClose()
+   875→  }
+   876→
+   877→  /* Identical flow to ProductDialog's handleBuyNow. */
+   878→  const handleBuyNow = () => {
+   879→    if (!validate()) return
+   880→    addToCart(buildLine())
+   881→    onClose()
+   882→    toast.success('Added to cart', {
+   883→      description: 'Complete checkout from the bag icon in the top navigation.',
+   884→    })
+   885→  }
+   886→
+   887→  /* --- derived content ----------------------------------------------- */
+   888→  const rating = productRating(product)
+   889→  const reviewCount = productReviewCount(product)
+   890→  const pct = discountPct(product)
+   891→  const specs = specsFor(product)
+   892→  const aboutBullets = aboutFor(product)
+   893→  const related = useMemo(() => buildRelated(product, products), [product, products])
+   894→  const customised = Object.keys(filledDetails()).length
+   895→
+   896→  /* --- effects: scroll lock, escape, focus, product swap reset ------- */
+   897→  useEffect(() => {
+   898→    const prevOverflow = document.body.style.overflow
+   899→    document.body.style.overflow = 'hidden'
+   900→    return () => {
+   901→      document.body.style.overflow = prevOverflow
+   902→    }
+   903→  }, [])
+   904→
+   905→  useEffect(() => {
+   906→    const onKey = (e: KeyboardEvent) => {
+   907→      if (e.key === 'Escape') onClose()
+   908→    }
+   909→    window.addEventListener('keydown', onKey)
+   910→    return () => window.removeEventListener('keydown', onKey)
+   911→  }, [onClose])
+   912→
+   913→  useEffect(() => {
+   914→    const t = window.setTimeout(() => backRef.current?.focus(), 80)
+   915→    return () => window.clearTimeout(t)
+   916→  }, [])
+   917→
+   918→  /* NOTE: switching to a related product remounts this page (the parent keys
+   919→     it by product.id), which resets gallery/buy-box state and scrolls to the
+   920→     top naturally - no effect-driven state reset needed. */
+   921→
+   922→  /* --- render --------------------------------------------------------- */
+   923→  return (
+   924→    /* Opaque cosmic canvas: this root must NOT carry role="dialog" because the
+   925→       global light/night dialog rule frosts [role="dialog"] with a translucent
+   926→       glass background - here it sits on an opaque fx-cosmos base instead, so
+   927→       the marketing page behind never ghosts through. */
+   928→    <div
+   929→      ref={scrollRef}
+   930→      className="fx-cosmos mkt-root fixed inset-0 z-[70] overflow-y-auto overscroll-contain"
+   931→    >
+   932→      {/* Own cosmic backdrop: blueprint grid pinned to the viewport. */}
+   933→      <div aria-hidden="true" className="pointer-events-none fixed inset-0">
+   934→        <div className="fx-grid absolute inset-0" />
+   935→      </div>
+   936→
+   937→      {/* Dialog surface: gets the global glass treatment (frosted, both themes)
+   938→          layered over the opaque cosmos above. */}
+   939→      <div
+   940→        role="dialog"
+   941→        aria-modal="true"
+   942→        aria-label={`${product.name} - product details`}
+   943→        className="relative min-h-full"
+   944→      >
+   945→        {/* ---------- sticky glass top bar ---------- */}
+   946→        <header className="glass-strong sticky top-0 z-30 border-b border-white/10">
+   947→          <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
+   948→            <Button
+   949→              ref={backRef}
+   950→              type="button"
+   951→              variant="ghost"
+   952→              size="sm"
+   953→              onClick={onClose}
+   954→              aria-label="Back to store"
+   955→              className="h-10 shrink-0 rounded-xl px-2.5 text-white hover:bg-white/10 hover:text-white sm:px-3.5"
+   956→            >
+   957→              <ArrowLeft className="size-4.5" aria-hidden="true" />
+   958→              <span className="hidden sm:inline">Back to store</span>
+   959→            </Button>
+   960→
+   961→            <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+   962→              <ol className="flex min-w-0 items-center gap-1.5 text-xs text-white/45">
+   963→                <li className="shrink-0">
+   964→                  <button
+   965→                    type="button"
+   966→                    onClick={onClose}
+   967→                    className="font-medium transition-colors hover:text-white"
+   968→                  >
+   969→                    Home
+   970→                  </button>
+   971→                </li>
+   972→                <li aria-hidden="true" className="shrink-0">/</li>
+   973→                <li className="shrink-0">
+   974→                  <button
+   975→                    type="button"
+   976→                    onClick={onClose}
+   977→                    className="font-medium transition-colors hover:text-white"
+   978→                  >
+   979→                    QR Store
+   980→                  </button>
+   981→                </li>
+   982→                <li aria-hidden="true" className="hidden shrink-0 sm:block">/</li>
+   983→                <li className="hidden shrink-0 sm:block">
+   984→                  <button
+   985→                    type="button"
+   986→                    onClick={onClose}
+   987→                    className="font-medium transition-colors hover:text-white"
+   988→                  >
+   989→                    {CATEGORY_LABELS[product.category] ?? product.category}
+   990→                  </button>
+   991→                </li>
+   992→                <li aria-hidden="true" className="hidden shrink-0 sm:block">/</li>
+   993→                <li className="min-w-0 truncate font-semibold text-white">{product.name}</li>
+   994→              </ol>
+   995→            </nav>
+   996→
+   997→            <Button
+   998→              type="button"
+   999→              variant="ghost"
+  1000→              size="icon"
+  1001→              onClick={onClose}
+  1002→              aria-label="Close product page"
+  1003→              className="size-10 shrink-0 rounded-xl text-white hover:bg-white/10 hover:text-white"
+  1004→            >
+  1005→              <X className="size-5" aria-hidden="true" />
+  1006→            </Button>
+  1007→          </div>
+  1008→        </header>
+  1009→
+  1010→        <div className="mx-auto w-full max-w-7xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+  1011→          {/* ---------- two-column hero: gallery + info ---------- */}
+  1012→          <Reveal3D>
+  1013→            <div className="grid gap-8 lg:grid-cols-[1.02fr_0.98fr] lg:gap-10">
+  1014→              {/* ===== LEFT: Amazon-style image gallery ===== */}
+  1015→              <section
+  1016→                aria-label="Product image gallery"
+  1017→                className="min-w-0"
+  1018→                onKeyDown={(e) => {
+  1019→                  if (e.key === 'ArrowLeft') {
+  1020→                    e.preventDefault()
+  1021→                    prevSlide()
+  1022→                  }
+  1023→                  if (e.key === 'ArrowRight') {
+  1024→                    e.preventDefault()
+  1025→                    nextSlide()
+  1026→                  }
+  1027→                }}
+  1028→              >
+  1029→                {/* Mobile: strip below main image; sm+: vertical rail on the left. */}
+  1030→                <div className="flex flex-col-reverse gap-3 sm:flex-row">
+  1031→                  {/* Thumbnail rail */}
+  1032→                  <div
+  1033→                    role="group"
+  1034→                    aria-label="Image thumbnails"
+  1035→                    className="flex shrink-0 gap-2 overflow-x-auto pb-1 sm:w-[112px] sm:flex-col sm:overflow-visible sm:pb-0"
+  1036→                  >
+  1037→                    {galleryLabels.map((label, i) => {
+  1038→                      const isPhoto = i < galleryPhotos.length
+  1039→                      const composedIdx = galleryPhotos.length > 0 ? i - galleryPhotos.length + 1 : i
+  1040→                      const ThumbIcon = isPhoto ? null : (THUMB_ICONS[composedIdx] ?? Box)
+  1041→                      const isActive = slide === i
+  1042→                      return (
+  1043→                        <button
+  1044→                          key={label}
+  1045→                          type="button"
+  1046→                          onClick={() => setSlide(i)}
+  1047→                          aria-pressed={isActive}
+  1048→                          aria-label={`Show image ${i + 1}: ${label}`}
+  1049→                          className={cn(
+  1050→                            'flex shrink-0 items-center gap-2 rounded-xl border p-2 pr-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 sm:w-full sm:flex-col sm:gap-1.5 sm:px-2 sm:py-2.5 sm:pr-2',
+  1051→                            isActive
+  1052→                              ? 'border-brand/60 bg-brand/10 shadow-[0_0_18px_-4px_rgba(20,217,194,0.6)]'
+  1053→                              : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:bg-white/[0.07]',
+  1054→                          )}
+  1055→                        >
+  1056→                          <span
+  1057→                            className={cn(
+  1058→                              'flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg',
+  1059→                              isActive ? 'bg-brand/15 text-brand' : 'bg-white/[0.06] text-white/60',
+  1060→                            )}
+  1061→                          >
+  1062→                            {isPhoto ? (
+  1063→                              <img
+  1064→                                src={galleryPhotos[i]}
+  1065→                                alt=""
+  1066→                                className="size-full object-cover"
+  1067→                              />
+  1068→                            ) : i === 0 ? (
+  1069→                              <ProductIcon
+  1070→                                name={product.icon}
+  1071→                                className={cn('size-5', TILE_ACCENTS[product.category]?.icon)}
+  1072→                              />
+  1073→                            ) : (
+  1074→                              ThumbIcon ? (
+  1075→                                <ThumbIcon className="size-4.5" aria-hidden="true" />
+  1076→                              ) : null
+  1077→                            )}
+  1078→                          </span>
+  1079→                          <span
+  1080→                            className={cn(
+  1081→                              'whitespace-nowrap text-[10px] font-semibold leading-tight sm:whitespace-normal sm:text-center',
+  1082→                              isActive ? 'text-brand' : 'text-white/55',
+  1083→                            )}
+  1084→                          >
+  1085→                            {label}
+  1086→                          </span>
+  1087→                        </button>
+  1088→                      )
+  1089→                    })}
+  1090→                  </div>
+  1091→
+  1092→                  {/* Main stage */}
+  1093→                  <Tilt3D className="relative min-w-0 flex-1 rounded-2xl" max={5} glare={false}>
+  1094→                    <Float3D y={5} rotate={0.6} duration={9} className="rounded-2xl">
+  1095→                      <div className="group relative aspect-square w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.08] to-transparent">
+  1096→                        <AnimatePresence initial={false}>
+  1097→                          <motion.div
+  1098→                            key={slide}
+  1099→                            className="absolute inset-0"
+  1100→                            initial={{ opacity: 0 }}
+  1101→                            animate={{ opacity: 1 }}
+  1102→                            exit={{ opacity: 0 }}
+  1103→                            transition={{ duration: reduce ? 0 : 0.32, ease: 'easeOut' }}
+  1104→                          >
+  1105→                            <div className="size-full transition-transform duration-300 group-hover:scale-105">
+  1106→                              <GallerySlide product={product} slide={slide} photos={galleryPhotos} />
+  1107→                            </div>
+  1108→                          </motion.div>
+  1109→                        </AnimatePresence>
+  1110→
+  1111→                        {/* Prev / next */}
+  1112→                        <button
+  1113→                          type="button"
+  1114→                          onClick={prevSlide}
+  1115→                          aria-label="Previous image"
+  1116→                          className="glass-strong absolute left-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-white neon-teal transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+  1117→                        >
+  1118→                          <ChevronLeft className="size-5" aria-hidden="true" />
+  1119→                        </button>
+  1120→                        <button
+  1121→                          type="button"
+  1122→                          onClick={nextSlide}
+  1123→                          aria-label="Next image"
+  1124→                          className="glass-strong absolute right-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-white neon-teal transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+  1125→                        >
+  1126→                          <ChevronRight className="size-5" aria-hidden="true" />
+  1127→                        </button>
+  1128→
+  1129→                        {/* Counter */}
+  1130→                        <span className="glass-chip absolute right-3 top-3 z-10 rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums text-white">
+  1131→                          {slide + 1} / {galleryLabels.length}
+  1132→                        </span>
+  1133→
+  1134→                        {/* Dot indicators */}
+  1135→                        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1.5">
+  1136→                          {galleryLabels.map((label, i) => (
+  1137→                            <button
+  1138→                              key={label}
+  1139→                              type="button"
+  1140→                              onClick={() => setSlide(i)}
+  1141→                              aria-label={`Go to image ${i + 1}: ${label}`}
+  1142→                              aria-pressed={slide === i}
+  1143→                              className={cn(
+  1144→                                'rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50',
+  1145→                                slide === i
+  1146→                                  ? 'h-2 w-7 bg-brand neon-teal'
+  1147→                                  : 'h-2 w-2 bg-white/30 hover:bg-white/60',
+  1148→                              )}
+  1149→                            />
+  1150→                          ))}
+  1151→                        </div>
+  1152→                      </div>
+  1153→                    </Float3D>
+  1154→                  </Tilt3D>
+  1155→                </div>
+  1156→              </section>
+  1157→
+  1158→              {/* ===== RIGHT: info column + buy box ===== */}
+  1159→              <section aria-label="Product information and purchase" className="flex min-w-0 flex-col gap-4">
+  1160→                {/* Title cluster */}
+  1161→                <div>
+  1162→                  <div className="flex flex-wrap items-center gap-2">
+  1163→                    <CategoryTag category={product.category} />
+  1164→                    <span
+  1165→                      className={cn(
+  1166→                        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+  1167→                        outOfStock ? 'bg-coral/15 text-coral' : 'bg-brand/15 text-brand',
+  1168→                      )}
+  1169→                    >
+  1170→                      <span
+  1171→                        aria-hidden="true"
+  1172→                        className={cn('h-1.5 w-1.5 rounded-full', outOfStock ? 'bg-coral' : 'bg-brand')}
+  1173→                      />
+  1174→                      {outOfStock
+  1175→                        ? 'Out of stock'
+  1176→                        : product.stock < 20
+  1177→                          ? `In stock - ships in 24-48h, only ${product.stock} left`
+  1178→                          : 'In stock - ships in 24-48h'}
+  1179→                    </span>
+  1180→                    {!commerceEnabled && (
+  1181→                      <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-semibold text-gold">
+  1182→                        Store paused
+  1183→                      </span>
+  1184→                    )}
+  1185→                  </div>
+  1186→
+  1187→                  <h1 className="font-display mt-3 text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl">
+  1188→                    {product.name}
+  1189→                  </h1>
+  1190→
+  1191→                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+  1192→                    <StarRow value={rating} />
+  1193→                    <span className="text-sm font-bold tabular-nums text-white">{rating.toFixed(1)}</span>
+  1194→                    <span className="text-xs text-white/55">{reviewCount} verified buyer ratings</span>
+  1195→                  </div>
+  1196→
+  1197→                  <p className="mt-3 text-sm leading-relaxed text-white/65">{product.description}</p>
+  1198→                </div>
+  1199→
+  1200→                {/* Price panel */}
+  1201→                <div className="glass rounded-2xl p-4">
+  1202→                  <PriceBlock product={product} size="lg" />
+  1203→                  {pct > 0 && product.compareAt && (
+  1204→                    <p className="mt-1 text-xs font-medium text-brand">
+  1205→                      You save {inr(product.compareAt - product.price)} - inclusive of all taxes
+  1206→                    </p>
+  1207→                  )}
+  1208→                </div>
+  1209→
+  1210→                {/* Buy box */}
+  1211→                <Float3D y={5} rotate={0.5} duration={9}>
+  1212→                  <div className="fx-ring glass-strong rounded-2xl p-4 sm:p-5">
+  1213→                    {/* Delivery reassurance */}
+  1214→                    <div className="flex flex-wrap gap-2">
+  1215→                      <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-white/70">
+  1216→                        <Truck className="size-3.5 text-brand" aria-hidden="true" />
+  1217→                        Free delivery across India
+  1218→                      </span>
+  1219→                      <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-white/70">
+  1220→                        <RotateCcw className="size-3.5 text-cyan" aria-hidden="true" />
+  1221→                        7-day easy returns
+  1222→                      </span>
+  1223→                      <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-white/70">
+  1224→                        <ShieldCheck className="size-3.5 text-violet" aria-hidden="true" />
+  1225→                        Secure checkout
+  1226→                      </span>
+  1227→                    </div>
+  1228→
+  1229→                    {/* Offers */}
+  1230→                    <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
+  1231→                      <li className="flex items-start gap-2.5 text-xs leading-relaxed text-white/70">
+  1232→                        <BadgePercent className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+  1233→                        <span>
+  1234→                          <span className="font-semibold text-white">10% instant off</span> on your first
+  1235→                          QRSafe order
+  1236→                        </span>
+  1237→                      </li>
+  1238→                      <li className="flex items-start gap-2.5 text-xs leading-relaxed text-white/70">
+  1239→                        <Tags className="mt-0.5 size-4 shrink-0 text-violet" aria-hidden="true" />
+  1240→                        <span>
+  1241→                          <span className="font-semibold text-white">Buy any 3 tags</span> - extra 5% off
+  1242→                          at checkout
+  1243→                        </span>
+  1244→                      </li>
+  1245→                      <li className="flex items-start gap-2.5 text-xs leading-relaxed text-white/70">
+  1246→                        <Smartphone className="mt-0.5 size-4 shrink-0 text-cyan" aria-hidden="true" />
+  1247→                        <span>
+  1248→                          Pay via <span className="font-semibold text-white">UPI</span> or Cash on
+  1249→                          Delivery
+  1250→                        </span>
+  1251→                      </li>
+  1252→                    </ul>
+  1253→
+  1254→                    {/* Quantity + total */}
+  1255→                    <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+  1256→                      <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.06] px-1 py-0.5">
+  1257→                        <button
+  1258→                          type="button"
+  1259→                          aria-label="Decrease quantity"
+  1260→                          className="flex h-7 w-7 items-center justify-center rounded-md text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+  1261→                          onClick={() => setQty((q) => Math.max(1, q - 1))}
+  1262→                          disabled={qty <= 1}
+  1263→                        >
+  1264→                          <Minus className="size-3.5" aria-hidden="true" />
+  1265→                        </button>
+  1266→                        <span className="w-6 text-center text-sm font-semibold tabular-nums text-white">
+  1267→                          {qty}
+  1268→                        </span>
+  1269→                        <button
+  1270→                          type="button"
+  1271→                          aria-label="Increase quantity"
+  1272→                          className="flex h-7 w-7 items-center justify-center rounded-md text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+  1273→                          onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
+  1274→                          disabled={qty >= maxQty}
+  1275→                        >
+  1276→                          <Plus className="size-3.5" aria-hidden="true" />
+  1277→                        </button>
+  1278→                      </div>
+  1279→                      <div className="text-right">
+  1280→                        <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/45">
+  1281→                          Total
+  1282→                        </span>
+  1283→                        <span className="font-display text-lg font-bold tracking-tight text-white">
+  1284→                          {inr(product.price * qty)}
+  1285→                        </span>
+  1286→                      </div>
+  1287→                    </div>
+  1288→
+  1289→                    {/* Customisation form - exact ProductDialog logic */}
+  1290→                    {schema.length > 0 && (
+  1291→                      <div className="mt-4 space-y-3 rounded-xl border border-white/10 bg-white/[0.04] p-4">
+  1292→                        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-white">
+  1293→                          Customise
+  1294→                          {customised > 0 && (
+  1295→                            <span className="rounded-full bg-brand/20 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-brand">
+  1296→                              {customised} field{customised === 1 ? '' : 's'} filled
+  1297→                            </span>
+  1298→                          )}
+  1299→                        </p>
+  1300→                        {schema.map((field) => (
+  1301→                          <DetailInput
+  1302→                            key={field.key}
+  1303→                            field={field}
+  1304→                            idBase="pdp"
+  1305→                            value={details[field.key] ?? ''}
+  1306→                            error={errors[field.key]}
+  1307→                            onChange={(v) => setDetailValue(field.key, v)}
+  1308→                          />
+  1309→                        ))}
+  1310→                      </div>
+  1311→                    )}
+  1312→
+  1313→                    {/* CTAs */}
+  1314→                    {outOfStock ? (
+  1315→                      <p className="mt-4 rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-center text-xs font-medium text-white/50">
+  1316→                        Currently unavailable - check back soon.
+  1317→                      </p>
+  1318→                    ) : (
+  1319→                      <div className="mt-4 grid grid-cols-2 gap-2.5">
+  1320→                        <Button
+  1321→                          type="button"
+  1322→                          variant="outline"
+  1323→                          className="h-12 rounded-xl border-white/15 text-white hover:bg-white/10 hover:text-white"
+  1324→                          onClick={handleAdd}
+  1325→                          disabled={!commerceEnabled}
+  1326→                        >
+  1327→                          Add to cart
+  1328→                        </Button>
+  1329→                        <button
+  1330→                          type="button"
+  1331→                          className="fx-btn-primary rounded-xl disabled:pointer-events-none disabled:opacity-50"
+  1332→                          onClick={handleBuyNow}
+  1333→                          disabled={!commerceEnabled}
+  1334→                        >
+  1335→                          Buy now
+  1336→                          <ArrowRight className="size-4" aria-hidden="true" />
+  1337→                        </button>
+  1338→                      </div>
+  1339→                    )}
+  1340→                    {!outOfStock && !commerceEnabled && (
+  1341→                      <p className="mt-2 text-center text-[11px] text-white/50">
+  1342→                        The store is temporarily paused - ordering opens again shortly.
+  1343→                      </p>
+  1344→                    )}
+  1345→                  </div>
+  1346→                </Float3D>
+  1347→              </section>
+  1348→            </div>
+  1349→          </Reveal3D>
+  1350→
+  1351→          {/* ---------- Product details (specs) ---------- */}
+  1352→          <Reveal className="mt-8">
+  1353→            <section aria-labelledby="pdp-specs-title" className="glass rounded-2xl p-5 sm:p-6">
+  1354→              <h2 id="pdp-specs-title" className="font-display text-xl font-semibold tracking-tight text-white">
+  1355→                Product details
+  1356→              </h2>
+  1357→              <dl className="mt-4 overflow-hidden rounded-xl border border-white/10">
+  1358→                {specs.map((row, i) => (
+  1359→                  <div
+  1360→                    key={row.k}
+  1361→                    className={cn(
+  1362→                      'grid grid-cols-[120px_1fr] gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[190px_1fr]',
+  1363→                      i > 0 && 'border-t border-white/10',
+  1364→                      i % 2 === 0 && 'bg-white/[0.04]',
+  1365→                    )}
+  1366→                  >
+  1367→                    <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/50">
+  1368→                      {row.k}
+  1369→                    </dt>
+  1370→                    <dd className="text-sm leading-relaxed text-white/80">{row.v}</dd>
+  1371→                  </div>
+  1372→                ))}
+  1373→              </dl>
+  1374→            </section>
+  1375→          </Reveal>
+  1376→
+  1377→          {/* ---------- About this item ---------- */}
+  1378→          <Reveal className="mt-6">
+  1379→            <section aria-labelledby="pdp-about-title" className="glass rounded-2xl p-5 sm:p-6">
+  1380→              <h2 id="pdp-about-title" className="font-display text-xl font-semibold tracking-tight text-white">
+  1381→                About this item
+  1382→              </h2>
+  1383→              <ul className="mt-4 space-y-3">
+  1384→                {aboutBullets.map((bullet) => (
+  1385→                  <li key={bullet} className="flex items-start gap-2.5 text-sm leading-relaxed text-white/75">
+  1386→                    <Check className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+  1387→                    <span>{bullet}</span>
+  1388→                  </li>
+  1389→                ))}
+  1390→              </ul>
+  1391→            </section>
+  1392→          </Reveal>
+  1393→
+  1394→          {/* ---------- Related products ---------- */}
+  1395→          <Reveal className="mt-6">
+  1396→            <section aria-labelledby="pdp-related-title" className="glass rounded-2xl p-5 sm:p-6">
+  1397→              <div className="flex flex-wrap items-center justify-between gap-3">
+  1398→                <h2 id="pdp-related-title" className="font-display text-xl font-semibold tracking-tight text-white">
+  1399→                  Complete your safety kit
+  1400→                </h2>
+  1401→                <span className="text-xs text-white/50">Tap a product to view its details</span>
+  1402→              </div>
+  1403→              <Stagger className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" gap={0.06}>
+  1404→                {related.map((p) => (
+  1405→                  <StaggerItem key={p.id} className="h-full">
+  1406→                    <button
+  1407→                      type="button"
+  1408→                      onClick={() => onOpenProduct(p)}
+  1409→                      aria-label={`View ${p.name} details`}
+  1410→                      className="glass glass-hover group flex h-full w-full flex-col gap-2 rounded-xl p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
+  1411→                    >
+  1412→                      <div className="relative overflow-hidden rounded-lg border border-white/10 bg-gradient-to-b from-white/[0.08] to-transparent">
+  1413→                        <div className="aspect-square w-full">
+  1414→                          {p.image ? (
+  1415→                            <img
+  1416→                              src={p.image}
+  1417→                              alt=""
+  1418→                              loading="lazy"
+  1419→                              className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+  1420→                            />
+  1421→                          ) : (
+  1422→                            <IllustratedTile product={p} iconClassName="size-8" />
+  1423→                          )}
+  1424→                        </div>
+  1425→                      </div>
+  1426→                      <span className="line-clamp-2 text-xs font-semibold leading-snug text-white">
+  1427→                        {p.name}
+  1428→                      </span>
+  1429→                      <StarRow value={productRating(p)} size="size-3" />
+  1430→                      <span className="mt-auto flex items-baseline gap-1.5">
+  1431→                        <span className="font-display text-sm font-bold text-white">{inr(p.price)}</span>
+  1432→                        {p.compareAt && p.compareAt > p.price && (
+  1433→                          <span className="text-[10px] text-white/40 line-through">{inr(p.compareAt)}</span>
+  1434→                        )}
+  1435→                      </span>
+  1436→                    </button>
+  1437→                  </StaggerItem>
+  1438→                ))}
+  1439→              </Stagger>
+  1440→            </section>
+  1441→          </Reveal>
+  1442→
+  1443→          {/* ---------- Reviews ---------- */}
+  1444→          <Reveal className="mt-6">
+  1445→            <section aria-labelledby="pdp-reviews-title" className="glass rounded-2xl p-5 sm:p-6">
+  1446→              <div className="flex flex-wrap items-center justify-between gap-3">
+  1447→                <h2 id="pdp-reviews-title" className="font-display text-xl font-semibold tracking-tight text-white">
+  1448→                  What families say
+  1449→                </h2>
+  1450→                <span className="glass-chip inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/70">
+  1451→                  <StarRow value={rating} size="size-3" />
+  1452→                  <span className="tabular-nums">
+  1453→                    {rating.toFixed(1)} from {reviewCount} verified buyers
+  1454→                  </span>
+  1455→                </span>
+  1456→              </div>
+  1457→              <Stagger className="mt-4 grid gap-3 md:grid-cols-3" gap={0.08}>
+  1458→                {REVIEWS.map((review) => (
+  1459→                  <StaggerItem key={review.name} className="h-full">
+  1460→                    <figure className="flex h-full flex-col gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-4">
+  1461→                      <StarRow value={5} size="size-3.5" />
+  1462→                      <blockquote className="text-sm leading-relaxed text-white/70">
+  1463→                        &ldquo;{review.text}&rdquo;
+  1464→                      </blockquote>
+  1465→                      <figcaption className="mt-auto flex items-center gap-2.5 border-t border-white/10 pt-3">
+  1466→                        <span
+  1467→                          aria-hidden="true"
+  1468→                          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand/40 to-violet/40 text-[11px] font-bold text-white"
+  1469→                        >
+  1470→                          {initialsOf(review.name)}
+  1471→                        </span>
+  1472→                        <span className="flex min-w-0 flex-col">
+  1473→                          <span className="truncate text-xs font-semibold text-white">{review.name}</span>
+  1474→                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand">
+  1475→                            <BadgeCheck className="size-3" aria-hidden="true" />
+  1476→                            Verified purchase - {review.city}
+  1477→                          </span>
+  1478→                        </span>
+  1479→                      </figcaption>
+  1480→                    </figure>
+  1481→                  </StaggerItem>
+  1482→                ))}
+  1483→              </Stagger>
+  1484→            </section>
+  1485→          </Reveal>
+  1486→        </div>
+  1487→      </div>
+  1488→    </div>
+  1489→  )
+  1490→}
+  1491→

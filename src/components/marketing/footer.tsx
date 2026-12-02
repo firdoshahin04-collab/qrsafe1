@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { apiGet } from '@/lib/use-api'
+import { apiGet, apiPost } from '@/lib/use-api'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { Stagger, StaggerItem } from '@/components/shared/scroll-fx'
@@ -260,16 +260,33 @@ export default function Footer() {
 function NewsletterForm() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  const subscribe = () => {
+  // REAL subscription: files a support ticket of category NEWSLETTER so the
+  // team actually receives the address (the old code faked success with a
+  // toast and never sent anything).
+  const subscribe = async () => {
     const clean = email.trim()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
       setError('Enter a valid email address')
       return
     }
     setError(null)
-    setEmail('')
-    toast.success('Subscribed! Watch your inbox for updates.')
+    setBusy(true)
+    try {
+      await apiPost('/api/support', {
+        subject: 'Newsletter subscription',
+        email: clean,
+        message: `Please add ${clean} to the QRSafe newsletter list.`,
+        category: 'NEWSLETTER',
+      })
+      setEmail('')
+      toast.success('Subscribed! Watch your inbox for updates.')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not subscribe. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -294,8 +311,12 @@ function NewsletterForm() {
           className="h-11 flex-1"
           autoComplete="email"
         />
-        <button type="submit" className="fx-btn-primary h-11 shrink-0 px-5">
-          <Send className="size-4" />
+        <button type="submit" disabled={busy} className="fx-btn-primary h-11 shrink-0 px-5 disabled:opacity-60">
+          {busy ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Send className="size-4" aria-hidden="true" />
+          )}
           Subscribe
         </button>
       </div>
@@ -472,7 +493,7 @@ function TrackOrderDialog({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'absolute left-0 top-0.5 flex size-[15px] items-center justify-center rounded-full border-2 bg-[#0a1424]',
+                        'absolute left-0 top-0.5 flex size-[15px] items-center justify-center rounded-full border-2 bg-[#0a1424] dk',
                         i === 0 ? 'border-brand' : 'border-white/20',
                       )}
                     >

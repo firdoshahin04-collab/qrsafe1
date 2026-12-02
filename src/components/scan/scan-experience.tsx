@@ -418,6 +418,11 @@ export default function ScanExperience({ token }: { token: string }) {
       </main>
     )
   } else if (error) {
+    // Show the SERVER's reason when we have one ("QR not recognised",
+    // "Too many attempts"...) instead of always blaming the connection -
+    // a finder scanning a revoked/invalid tag used to retry into the same
+    // 404 forever. Retry is offered only for transient-looking failures.
+    const terminal = /recognise|not found|revoked|expired|no longer/i.test(error)
     body = (
       <main className="flex flex-1 items-center justify-center px-5">
         <Reveal3D className="w-full max-w-sm">
@@ -425,10 +430,14 @@ export default function ScanExperience({ token }: { token: string }) {
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10">
               <TriangleAlert className="h-7 w-7 text-red-600" aria-hidden />
             </div>
-            <p className="font-medium leading-relaxed text-ink">{t.couldNotLoad}</p>
-            <button onClick={refresh} className="liquid-btn liquid-btn-primary mt-6 min-h-12 px-6 text-sm">
-              <RotateCcw className="h-4 w-4" aria-hidden /> {t.retry}
-            </button>
+            <p className="font-medium leading-relaxed text-ink">{terminal ? error : t.couldNotLoad}</p>
+            {!terminal ? (
+              <button onClick={refresh} className="liquid-btn liquid-btn-primary mt-6 min-h-12 px-6 text-sm">
+                <RotateCcw className="h-4 w-4" aria-hidden /> {t.retry}
+              </button>
+            ) : (
+              <p className="mt-4 text-xs text-ink-soft">Please contact the owner of this QR tag.</p>
+            )}
           </div>
         </Reveal3D>
       </main>
@@ -498,7 +507,13 @@ function ScanHeader({ host, t, onExit }: { host?: string; t: Copy; onExit: () =>
         </span>
         {host ? (
           <p className="mt-1.5 truncate pl-1 text-[11px] text-ink-soft">
-            {t.verifiedHost}: <span className="font-medium text-ink">{host}</span>
+            {/* Trust check: the label is only "verified" when the scanned host
+                equals the host actually serving this page (strips port). A
+                cloned/phished page can no longer bless its own domain. */}
+            {host.replace(/:\d+$/, '') === window.location.host
+              ? `${t.verifiedHost}: `
+              : 'Serving domain: '}
+            <span className="font-medium text-ink">{host}</span>
           </p>
         ) : null}
       </div>
@@ -821,6 +836,16 @@ function ReportForm({
   async function submit(e: FormEvent) {
     e.preventDefault()
     setFormError(null)
+    // At least ONE piece of information is required - previously a finder
+    // could submit a completely empty report, creating junk recovery cases
+    // and sending the owner a notification with nothing in it.
+    const hasMessage = message.trim().length > 0
+    const hasPlace = placeFound.trim().length > 0
+    const hasContact = reporterContact.trim().length > 0
+    if (!hasMessage && !hasPlace && !hasContact && !photo) {
+      setFormError('Add a message, the place where you found it, or a photo before sending.')
+      return
+    }
     setSubmitting(true)
     try {
       const iso = foundAt ? new Date(foundAt) : null

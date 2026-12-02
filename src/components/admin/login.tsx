@@ -109,6 +109,10 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
         setCode('')
         setPassword('')
         setError({ kind: 'generic', message })
+      } else if (/locked/i.test(message)) {
+        // Rate-limit lockouts during the MFA step were previously styled as
+        // "invalid credentials" (red) - they are amber timed lockouts.
+        setError({ kind: 'locked', message })
       } else {
         setError({ kind: 'invalid', message })
       }
@@ -235,7 +239,7 @@ export default function AdminLogin({ onAuthenticated }: { onAuthenticated: () =>
                   id="admin-email"
                   type="email"
                   autoComplete="email"
-                  placeholder="admin@qrsafe.in"
+                  placeholder="Enter admin email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="h-11"

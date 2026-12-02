@@ -7,7 +7,6 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
-  useSpring,
 } from 'framer-motion'
 import {
   ArrowRight,
@@ -120,9 +119,8 @@ export default function Navbar() {
   const setUser = useAppStore((s) => s.setUser)
   const user = useAppStore((s) => s.user)
 
-  const { scrollY, scrollYProgress } = useScroll()
+  const { scrollY } = useScroll()
   useMotionValueEvent(scrollY, 'change', (v) => setScrolled(v > 40))
-  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 26, mass: 0.4 })
 
   // Site-wide announcement banner (admin controlled via Settings).
   useEffect(() => {
@@ -197,16 +195,19 @@ export default function Navbar() {
           className="glass-strong mx-auto mb-2 flex w-full max-w-7xl items-center gap-2.5 rounded-xl px-3.5 py-2 text-white neon-teal"
         >
           <Megaphone className="size-4 shrink-0" aria-hidden="true" />
-          <p className="min-w-0 flex-1 truncate text-xs font-semibold sm:text-[13px]">
+          <p
+            className="min-w-0 flex-1 line-clamp-2 text-xs font-semibold sm:text-[13px]"
+            title={announcement}
+          >
             {announcement}
           </p>
           <button
             type="button"
             onClick={dismissBanner}
             aria-label="Dismiss announcement"
-            className="flex size-6 shrink-0 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
-            <X className="size-3.5" />
+            <X className="size-4" />
           </button>
         </div>
       )}
@@ -334,7 +335,10 @@ export default function Navbar() {
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="mkt-root w-[86%] max-w-xs border-line p-0">
+            <SheetContent
+              side="right"
+              className="mkt-root max-h-[100dvh] w-[86%] max-w-xs overflow-y-auto border-line p-0 thin-scroll"
+            >
               <SheetHeader className="border-b border-line px-5 py-4 text-left">
                 <SheetTitle asChild>
                   <div>
@@ -417,14 +421,9 @@ export default function Navbar() {
           </Sheet>
         </div>
       </motion.nav>
-      {/* Vibrant page-scroll progress bar hugging the nav bottom edge */}
-      <div className="mx-auto h-[3px] w-full max-w-7xl overflow-hidden rounded-full">
-        <motion.div
-          aria-hidden="true"
-          style={{ scaleX: progress }}
-          className="scroll-progress h-full w-full rounded-full"
-        />
-      </div>
+      {/* NOTE: the page-scroll progress bar lives ONCE as a fixed overlay
+          (marketing-site ScrollProgress). A second bar hugging the nav edge
+          rendered duplicate progress indicators - removed. */}
     </header>
   )
 }
@@ -484,6 +483,16 @@ function CartMenu() {
   const openAuth = useAppStore((s) => s.openAuth)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
+  // Cart is restored from localStorage on the client only; gating the badge
+  // behind `mounted` keeps SSR markup identical and kills the hydration
+  // mismatch flicker for visitors with saved carts.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    // rAF keeps this out of the synchronous-effect setState anti-pattern and
+    // guarantees the first client render matches the SSR markup.
+    const id = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
   const count = cart.reduce((acc, l) => acc + l.qty, 0)
 
   const handleCheckout = () => {
@@ -508,7 +517,7 @@ function CartMenu() {
           >
             <ShoppingBag className="size-5" />
             <AnimatePresence>
-              {count > 0 && (
+              {mounted && count > 0 && (
                 <motion.span
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
@@ -598,10 +607,10 @@ function CartLineRow({
           <button
             type="button"
             aria-label={`Remove ${line.name} from cart`}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-danger-soft hover:bg-danger-soft/10"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-danger-soft hover:bg-danger-soft/10"
             onClick={() => removeFromCart(line.productId, line.details)}
           >
-            <Trash2 className="size-3.5" />
+            <Trash2 className="size-4" />
           </button>
         </div>
         <div className="mt-1 flex items-center justify-between gap-2">
@@ -609,10 +618,11 @@ function CartLineRow({
             <button
               type="button"
               aria-label={`Decrease quantity of ${line.name}`}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-ink-soft hover:bg-secondary"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-ink-soft hover:bg-secondary disabled:opacity-40 disabled:hover:bg-transparent"
+              disabled={line.qty <= 1}
               onClick={() => updateCartQty(line.productId, line.qty - 1, line.details)}
             >
-              <Minus className="size-3" />
+              <Minus className="size-3.5" />
             </button>
             <span className="w-5 text-center text-xs font-semibold text-ink">
               {line.qty}
@@ -620,10 +630,10 @@ function CartLineRow({
             <button
               type="button"
               aria-label={`Increase quantity of ${line.name}`}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-ink-soft hover:bg-secondary"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-ink-soft hover:bg-secondary"
               onClick={() => updateCartQty(line.productId, line.qty + 1, line.details)}
             >
-              <Plus className="size-3" />
+              <Plus className="size-3.5" />
             </button>
           </div>
           <span className="font-display text-xs font-bold text-ink">

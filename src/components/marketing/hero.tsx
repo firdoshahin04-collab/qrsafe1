@@ -257,7 +257,7 @@ export default function Hero() {
                 </div>
                 <div
                   aria-hidden="true"
-                  className="glass-strong absolute bottom-6 left-0 flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white neon-violet sm:-left-2 sm:bottom-20"
+                  className="glass-strong absolute bottom-6 left-0 hidden items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white neon-violet sm:-left-2 sm:bottom-20 sm:flex"
                 >
                   <BellRing className="size-4 text-violet" />
                   Family notified

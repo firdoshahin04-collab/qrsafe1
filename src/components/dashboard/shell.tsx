@@ -286,7 +286,8 @@ export function DashboardShell({
   const markAllRead = async () => {
     try {
       await apiPatch('/api/notifications', { all: true })
-      notifications.refresh()
+      // notifyChanged() ALSO triggers notifications.refresh() through its
+      // listener - calling both fetched the same list twice per click.
       notifyChanged()
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not mark notifications read')

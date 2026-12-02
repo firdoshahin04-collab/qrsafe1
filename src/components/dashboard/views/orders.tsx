@@ -445,7 +445,20 @@ function JourneyStage({
   const percent = Math.round(fillPercent)
   const lastEvent = events.length > 0 ? events[events.length - 1] : null
   const lastUpdate = fmtEventDate(lastEvent?.createdAt ?? fallbackTime)
-  const eta = delivered ? 'Delivered' : cancelled ? 'Cancelled' : '2-4 days'
+  // ETA derived from the latest event (+3 days) - the old hardcoded "2-4 days"
+  // kept advertising an unrealistic window even for shipments a week old.
+  const eta = delivered
+    ? 'Delivered'
+    : cancelled
+      ? 'Cancelled'
+      : lastEvent
+        ? (() => {
+            const etaDate = new Date(lastEvent.createdAt)
+            etaDate.setDate(etaDate.getDate() + 3)
+            const days = Math.ceil((etaDate.getTime() - Date.now()) / 86400000)
+            return days > 0 ? `${days} day${days === 1 ? '' : 's'}` : 'Arriving soon'
+          })()
+        : '2-4 days'
   const dashColor = cancelled ? 'rgba(230, 91, 101, 0.75)' : 'rgba(122, 144, 168, 0.85)'
 
   // Confetti burst geometry for the DELIVERED celebration — random directions
@@ -1214,7 +1227,7 @@ export default function OrdersView() {
 
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
-      ) : loading ? (
+      ) : loading && !data ? (
         <ListSkeleton rows={3} />
       ) : orders.length === 0 ? (
         <EmptyState
@@ -1267,7 +1280,7 @@ export default function OrdersView() {
                         <Button
                           variant="outline"
                           className="liquid-btn liquid-btn-ghost h-11 gap-2 text-xs"
-                          onClick={() => setRefundTarget(o)}
+                          onClick={() => { setRefundTarget(o); setMessage('') }}
                         >
                           <LifeBuoy className="size-4" aria-hidden /> Request refund
                         </Button>

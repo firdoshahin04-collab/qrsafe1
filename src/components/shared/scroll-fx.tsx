@@ -95,7 +95,7 @@ export function WordReveal({
       data-fxa-scope="off"
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: '-48px' }}
+      viewport={{ once: true, margin: '-32px' }}
       transition={{ staggerChildren: stagger, delayChildren: delay }}
     >
       {words.map((w, i) => (
@@ -104,7 +104,7 @@ export function WordReveal({
             className={cn('inline-block', wordClassName)}
             variants={{
               hidden: { opacity: 0, y: '0.85em', rotate: 2 },
-              show: { opacity: 1, y: 0, rotate: 0, transition: { duration: 0.4, ease: EASE_OUT } },
+              show: { opacity: 1, y: 0, rotate: 0, transition: { duration: 0.32, ease: EASE_OUT } },
             }}
           >
             {w}
@@ -133,14 +133,15 @@ export function ScrollScale({
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ['start end', 'center center'],
+    // Finish early so fast scrolling never catches this block half-scaled.
+    offset: ['start end', 'start 0.45'],
   })
   const scale = useTransform(scrollYProgress, [0, 1], [from, 1])
   const y = useTransform(scrollYProgress, [0, 1], [24, 0])
-  const opacity = useTransform(scrollYProgress, [0, 0.3], [0.6, 1])
-  // Snappy springs: fast scrollers must NEVER catch panels half-sized.
-  const springScale = useSpring(scale, { stiffness: 420, damping: 36, mass: 0.3 })
-  const springY = useSpring(y, { stiffness: 420, damping: 36, mass: 0.3 })
+  const opacity = useTransform(scrollYProgress, [0, 0.25], [0.6, 1])
+  // Ultra-snappy springs: fast scrollers must NEVER catch panels half-sized.
+  const springScale = useSpring(scale, { stiffness: 780, damping: 48, mass: 0.22 })
+  const springY = useSpring(y, { stiffness: 780, damping: 48, mass: 0.22 })
 
   return (
     <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
@@ -174,8 +175,8 @@ export function ClipReveal({
       className={className}
       initial={{ clipPath: 'inset(16% 10% 16% 10% round 28px)', opacity: 0.4 }}
       whileInView={{ clipPath: 'inset(0% 0% 0% 0% round 28px)', opacity: 1 }}
-      viewport={{ once: true, margin: '-72px' }}
-      transition={{ duration: 0.9, ease: EASE_OUT }}
+      viewport={{ once: true, margin: '-48px' }}
+      transition={{ duration: 0.6, ease: EASE_OUT }}
     >
       {children}
     </motion.div>
@@ -203,8 +204,8 @@ export function SlideIn({
       data-fxa-scope="off"
       initial={reduce ? false : { opacity: 0, x: from === 'left' ? -48 : 48 }}
       whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true, margin: '-48px' }}
-      transition={{ duration: 0.5, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+      viewport={{ once: true, margin: '-36px' }}
+      transition={{ duration: 0.42, delay: reduce ? 0 : delay, ease: EASE_OUT }}
     >
       {children}
     </motion.div>
@@ -230,7 +231,7 @@ export function Stagger({
       data-fxa-scope="off"
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, margin: '-48px' }}
+      viewport={{ once: true, margin: '-32px' }}
       variants={{
         hidden: {},
         show: { transition: { staggerChildren: reduce ? 0 : gap } },
@@ -261,7 +262,7 @@ export function StaggerItem({
           opacity: 1,
           y: 0,
           scale: 1,
-          transition: { duration: 0.45, ease: EASE_OUT },
+          transition: { duration: 0.34, ease: EASE_OUT },
         },
       }}
     >
@@ -289,7 +290,7 @@ export function ParallaxX({
     offset: ['start end', 'end start'],
   })
   const raw = useTransform(scrollYProgress, [0, 1], [speed, -speed])
-  const x = useSpring(raw, { stiffness: 200, damping: 28, mass: 0.4 })
+  const x = useSpring(raw, { stiffness: 420, damping: 40, mass: 0.28 })
 
   return (
     <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>

@@ -59,11 +59,34 @@ export default function QuickLauncher() {
   const openAuth = useAppStore((s) => s.openAuth)
   const openDashboard = useAppStore((s) => s.openDashboard)
 
-  // Escape closes, click-outside closes, focus stays trapped in the panel.
+  // Escape closes, click-outside closes, focus moves into the panel and is
+  // restored to the orb on close (keyboard/AT users can actually operate it).
+  const orbRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') {
+        setOpen(false)
+        return
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        // Basic focus trap across the focusable items inside the panel.
+        const items = panelRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+        )
+        if (items.length === 0) return
+        const first = items[0]
+        const last = items[items.length - 1]
+        const active = document.activeElement
+        if (e.shiftKey && (active === first || !panelRef.current.contains(active))) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && active === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
     }
     const onDown = (e: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
@@ -72,11 +95,18 @@ export default function QuickLauncher() {
     }
     document.addEventListener('keydown', onKey)
     document.addEventListener('pointerdown', onDown)
+    // Move focus to the first menu item after the entrance animation starts.
+    const t = window.setTimeout(() => {
+      const first = panelRef.current?.querySelector<HTMLElement>('button:not([disabled])')
+      first?.focus()
+    }, 120)
     return () => {
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('pointerdown', onDown)
+      window.clearTimeout(t)
+      orbRef.current?.focus()
     }
-  }, [open])
+  }, [open, setOpen])
 
   const goSection = (id: string) => {
     setOpen(false)
@@ -164,6 +194,7 @@ export default function QuickLauncher() {
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={panelRef}
             role="menu"
             aria-label="Quick access to all QRSafe features"
             initial={reduce ? false : { opacity: 0, y: 18, scale: 0.92, rotateX: -10 }}
@@ -239,6 +270,7 @@ export default function QuickLauncher() {
 
       {/* Launcher orb */}
       <motion.button
+        ref={orbRef}
         type="button"
         aria-label={open ? 'Close quick access launcher' : 'Open quick access launcher'}
         aria-expanded={open}

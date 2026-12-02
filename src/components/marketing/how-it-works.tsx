@@ -1,14 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   motion,
-  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
-  useTransform,
-  type MotionValue,
 } from 'framer-motion'
 import {
   BellRing,
@@ -23,7 +20,7 @@ import {
 import { cn } from '@/lib/utils'
 import { EASE_OUT, Parallax, Reveal3D, Tilt3D } from '@/components/shared/reveal'
 import { Stagger, StaggerItem, WordReveal } from '@/components/shared/scroll-fx'
-import { PerspectiveGrid, ScrollRotate } from '@/components/shared/scroll-3d'
+import { Float3D, PerspectiveGrid, ScrollRotate } from '@/components/shared/scroll-3d'
 
 interface Step {
   n: string
@@ -109,8 +106,8 @@ export default function HowItWorks() {
         </Reveal3D>
 
         {reduce ? null : (
-          <div className="hidden lg:block">
-            <StickyStory />
+          <div className="mt-16 hidden lg:block">
+            <StoryStage />
           </div>
         )}
 
@@ -121,131 +118,100 @@ export default function HowItWorks() {
   )
 }
 
-/** Crossfades one layer in/out across its slice of the scroll progress. */
-function StepLayer({
-  index,
-  count,
-  progress,
-  children,
-}: {
-  index: number
-  count: number
-  progress: MotionValue<number>
-  children: React.ReactNode
-}) {
-  const seg = 1 / count
-  // The first step must be fully visible before any scrolling happens,
-  // otherwise the sticky story opens on a completely blank screen.
-  const first = index === 0
-  const stops = first
-    ? [0, seg - 0.055, seg]
-    : [index * seg, index * seg + 0.055, (index + 1) * seg - 0.055, (index + 1) * seg]
-  const opacity = useTransform(progress, stops, first ? [1, 1, 0] : [0, 1, 1, 0])
-  const y = useTransform(progress, stops, first ? [0, 0, -16] : [16, 0, 0, -16])
-  return (
-    <motion.div style={{ opacity, y }} className="absolute inset-0">
-      {children}
-    </motion.div>
-  )
-}
-
 /**
- * whileInView 3D settle for step content. Deliberately independent from the
- * scroll-linked StepLayer crossfade above - transform/opacity only, and the
- * entrance is skipped entirely when reduced motion is preferred.
+ * StoryStage — the desktop "how it works" stage.
+ *
+ * OWNER BUG FIX ("QRSafe heading gets static and overlays the words below"):
+ * the previous version scroll-jacked ~300vh with `position: sticky`, which
+ * pinned the phone chrome (incl. the QRSafe wordmark) on screen for three
+ * viewport heights and visually collided with the copy beneath it. The stage
+ * now scrolls NATURALLY with the page - no sticky, no scroll-jack, no pin.
+ * The phone mockup instead auto-cycles the six screens on a timer, and the
+ * step list beside it is fully interactive (click any step).
  */
-function StepSettle({ children, className }: { children: React.ReactNode; className?: string }) {
+function StoryStage() {
   const reduce = useReducedMotion()
-  return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, rotateX: 6, y: 18, transformPerspective: 900 }}
-      whileInView={{ opacity: 1, rotateX: 0, y: 0, transformPerspective: 900 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.7, ease: EASE_OUT }}
-    >
-      {children}
-    </motion.div>
-  )
-}
-
-function StickyStory() {
-  const reduce = useReducedMotion()
-  const ref = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start start', 'end end'],
-  })
-  const progressScale = useTransform(scrollYProgress, [0, 1], [0.04, 1])
   const [active, setActive] = useState(0)
 
-  useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    setActive(Math.min(STEPS.length - 1, Math.max(0, Math.floor(v * STEPS.length))))
-  })
+  // Gentle auto-advance; pauses forever under reduced motion.
+  useEffect(() => {
+    if (reduce) return
+    const t = window.setInterval(() => {
+      setActive((a) => (a + 1) % STEPS.length)
+    }, 3400)
+    return () => window.clearInterval(t)
+  }, [reduce])
 
   return (
-    <div ref={ref} className="relative h-[300vh]">
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
-        <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
-          {/* Left: crossfading step copy */}
-          <div>
-            <div className="relative h-56">
-              {STEPS.map((step, i) => (
-                <StepLayer key={step.n} index={i} count={STEPS.length} progress={scrollYProgress}>
-                  <StepSettle>
-                    <div className="flex flex-col gap-4">
-                      {/* Step badge: spring pulse + glow ring each time the step becomes active */}
-                      <motion.span
-                        animate={
-                          reduce
-                            ? undefined
-                            : active === i
-                              ? { scale: [1, 1.12, 1] }
-                              : { scale: 1 }
-                        }
-                        transition={{ duration: 0.55, ease: EASE_OUT }}
-                        className="glass-chip neon-teal relative inline-flex h-11 w-11 items-center justify-center rounded-2xl font-display text-sm font-bold text-brand"
-                      >
-                        <motion.span
-                          aria-hidden="true"
-                          initial={{ opacity: 0 }}
-                          animate={
-                            reduce
-                              ? undefined
-                              : { opacity: active === i ? [0, 0.9, 0] : 0 }
-                          }
-                          transition={{ duration: 0.9, ease: EASE_OUT }}
-                          className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-brand/60"
-                        />
-                        {step.n}
-                      </motion.span>
-                      <h3 className="font-display text-3xl font-semibold tracking-tight text-white">
+    <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
+      {/* Left: interactive step cards (click to jump the phone to that screen) */}
+      <Stagger gap={0.06}>
+        <ol className="relative space-y-3">
+          {STEPS.map((step, i) => {
+            const Icon = STEP_ICONS[i]
+            const isActive = active === i
+            return (
+              <li key={step.n}>
+                <StaggerItem>
+                  <button
+                    type="button"
+                    onClick={() => setActive(i)}
+                    aria-current={isActive ? 'step' : undefined}
+                    className={cn(
+                      'glass glass-hover group relative flex w-full items-start gap-4 rounded-2xl p-4 text-left transition-all duration-300',
+                      isActive
+                        ? 'border-brand/45 bg-brand/10 shadow-[0_0_34px_-10px_rgba(20,217,194,0.5)]'
+                        : 'opacity-80 hover:opacity-100',
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="text-aurora font-display pointer-events-none absolute -top-2 right-3 select-none text-5xl font-bold leading-none opacity-25"
+                    >
+                      {step.n}
+                    </span>
+                    <span
+                      className={cn(
+                        'glass-chip flex size-11 shrink-0 items-center justify-center rounded-xl transition-all duration-300',
+                        isActive ? 'neon-teal text-brand' : 'text-brand/80',
+                      )}
+                    >
+                      <Icon className="size-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold tracking-wider text-brand">
+                          STEP {step.n}
+                        </span>
+                        {isActive ? (
+                          <motion.span
+                            layoutId="story-step-dot"
+                            className="size-1.5 rounded-full bg-brand shadow-[0_0_10px_rgba(20,217,194,0.9)]"
+                          />
+                        ) : null}
+                      </span>
+                      <span className="font-display mt-0.5 block text-lg font-semibold tracking-tight text-white">
                         {step.title}
-                      </h3>
-                      <p className="max-w-md text-base leading-relaxed text-white/60">{step.copy}</p>
-                    </div>
-                  </StepSettle>
-                </StepLayer>
-              ))}
-            </div>
+                      </span>
+                      <span className="mt-1 block text-sm leading-relaxed text-white/60">
+                        {step.copy}
+                      </span>
+                    </span>
+                  </button>
+                </StaggerItem>
+              </li>
+            )
+          })}
+        </ol>
+      </Stagger>
 
-            <div className="mt-8 flex items-center gap-4" aria-hidden="true">
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
-                <motion.div
-                  style={{ scaleX: progressScale }}
-                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand to-cyan"
-                />
-              </div>
-              <span className="font-display text-xs font-semibold tracking-wider text-white/50">
-                {active + 1} / {STEPS.length}
-              </span>
-            </div>
-          </div>
-
-          {/* Right: the phone stays while screens swap */}
-          <div className="flex justify-center">
-            <Tilt3D max={5} glare={false}>
-              <div className="neon-teal dk w-[260px] rounded-[2.5rem] border border-white/15 bg-[#0c1524] p-2 shadow-[0_40px_80px_-34px_rgba(0,0,0,0.85)]">
+      {/* Right: phone mockup that scrolls NATURALLY with the page and cycles
+          its screen on a timer (or when a step is clicked). */}
+      <Reveal3D>
+        <div className="flex justify-center">
+          <Tilt3D max={6} glare={false}>
+            <Float3D y={9} rotate={1.1} duration={7}>
+              <div className="neon-teal dk w-[264px] rounded-[2.5rem] border border-white/15 bg-[#0c1524] p-2 shadow-[0_40px_80px_-34px_rgba(0,0,0,0.85)]">
                 <div className="relative h-[440px] overflow-hidden rounded-[2.15rem] bg-[#0a1424]">
                   <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
                     <span className="text-xs font-bold tracking-tight text-white">
@@ -254,38 +220,49 @@ function StickyStory() {
                     <span className="text-[10px] font-medium text-white/45">Secure preview</span>
                   </div>
                   <div className="absolute inset-x-0 bottom-0 top-[45px]">
-                    {STEPS.map((_, i) => {
-                      const Icon = STEP_ICONS[i]
-                      return (
-                        <StepLayer
-                          key={i}
-                          index={i}
-                          count={STEPS.length}
-                          progress={scrollYProgress}
-                        >
-                          <StepSettle className="h-full">
-                            <PhoneStepScreen index={i} icon={Icon} />
-                          </StepSettle>
-                        </StepLayer>
-                      )
-                    })}
+                    <motion.div
+                      key={active}
+                      initial={reduce ? false : { opacity: 0, x: 30, rotateY: -7, transformPerspective: 800 }}
+                      animate={{ opacity: 1, x: 0, rotateY: 0, transformPerspective: 800 }}
+                      transition={{ duration: 0.45, ease: EASE_OUT }}
+                      className="absolute inset-0"
+                      style={{ transformStyle: 'preserve-3d' }}
+                    >
+                      <PhoneStepScreen index={active} icon={STEP_ICONS[active]} />
+                    </motion.div>
                   </div>
-                  {/* Scroll-synced progress hairline along the bottom edge */}
+                  {/* Animated progress hairline along the bottom edge */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-x-4 bottom-2 h-[3px] overflow-hidden rounded-full bg-white/10"
                   >
                     <motion.div
-                      style={{ scaleX: progressScale }}
+                      animate={{ scaleX: (active + 1) / STEPS.length }}
+                      transition={{ duration: 0.5, ease: EASE_OUT }}
                       className="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand to-cyan"
                     />
                   </div>
                 </div>
               </div>
-            </Tilt3D>
-          </div>
+            </Float3D>
+          </Tilt3D>
         </div>
-      </div>
+        {/* Screen dots */}
+        <div className="mt-6 flex items-center justify-center gap-2" aria-hidden="true">
+          {STEPS.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              tabIndex={-1}
+              onClick={() => setActive(i)}
+              className={cn(
+                'h-1.5 rounded-full transition-all duration-300',
+                active === i ? 'w-6 bg-gradient-to-r from-brand to-cyan' : 'w-1.5 bg-white/20',
+              )}
+            />
+          ))}
+        </div>
+      </Reveal3D>
     </div>
   )
 }

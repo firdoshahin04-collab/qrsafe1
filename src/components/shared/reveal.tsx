@@ -34,8 +34,8 @@ export function Reveal({
       data-fxa-scope="off"
       initial={reduce ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-56px' }}
-      transition={{ duration: 0.45, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.34, delay: reduce ? 0 : delay, ease: EASE_OUT }}
     >
       {children}
     </motion.div>
@@ -67,8 +67,8 @@ export function Reveal3D({
       <motion.div
         initial={reduce ? false : { opacity: 0, rotateX: amount, y: lift, scale: 0.96 }}
         whileInView={{ opacity: 1, rotateX: 0, y: 0, scale: 1 }}
-        viewport={{ once: true, margin: '-64px' }}
-        transition={{ duration: 0.55, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+        viewport={{ once: true, margin: '-48px' }}
+        transition={{ duration: 0.42, delay: reduce ? 0 : delay, ease: EASE_OUT }}
         style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
       >
         {children}
@@ -101,8 +101,8 @@ export function RevealSide({
       <motion.div
         initial={reduce ? false : { opacity: 0, x, rotateY: direction === 'left' ? 10 : -10, scale: 0.97 }}
         whileInView={{ opacity: 1, x: 0, rotateY: 0, scale: 1 }}
-        viewport={{ once: true, margin: '-56px' }}
-        transition={{ duration: 0.5, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={{ duration: 0.4, delay: reduce ? 0 : delay, ease: EASE_OUT }}
         style={reduce ? undefined : { transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
       >
         {children}
@@ -132,8 +132,8 @@ export function Flip3D({
       <motion.div
         initial={reduce ? false : { opacity: 0, rotateY: from, scale: 0.94 }}
         whileInView={{ opacity: 1, rotateY: 0, scale: 1 }}
-        viewport={{ once: true, margin: '-56px' }}
-        transition={{ duration: 0.55, delay: reduce ? 0 : delay, ease: EASE_OUT }}
+        viewport={{ once: true, margin: '-40px' }}
+        transition={{ duration: 0.42, delay: reduce ? 0 : delay, ease: EASE_OUT }}
         style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
       >
         {children}
@@ -165,7 +165,7 @@ export function Stagger({
       data-fxa-scope="off"
       initial={reduce ? false : 'hidden'}
       whileInView="show"
-      viewport={{ once: true, margin: '-48px' }}
+      viewport={{ once: true, margin: '-36px' }}
       variants={{
         hidden: {},
         show: { transition: { staggerChildren: reduce ? 0 : step, delayChildren: reduce ? 0 : firstDelay } },
@@ -182,7 +182,7 @@ const staggerItemVariants = {
     opacity: 1,
     y: 0,
     scale: 1,
-    transition: { duration: 0.4, ease: EASE_OUT },
+    transition: { duration: 0.32, ease: EASE_OUT },
   },
 }
 
@@ -289,7 +289,7 @@ export function Parallax({
     offset: ['start end', 'end start'],
   })
   const raw = useTransform(scrollYProgress, [0, 1], [speed, -speed])
-  const y = useSpring(raw, { stiffness: 200, damping: 28, mass: 0.4 })
+  const y = useSpring(raw, { stiffness: 460, damping: 42, mass: 0.28 })
 
   return (
     <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>

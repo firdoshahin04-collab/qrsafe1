@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "1) No small white QR-code card in the scene, and nothing overlaps a phone mockup (there's no phone mockup visible).\n2) Yes — top banner text \"…on all safe…\" is truncated, and the floating QR button covers the word \"sees\" (showing \"sees\" partially as \"see+\").\n3) No horizontal overflow; all content fits within the viewport.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796195275,
+  "id": "202612021507512f5cbcb76d5b4c00",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202612021507512f5cbcb76d5b4c00",
+  "usage": {
+    "completion_tokens": 84,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "prompt_tokens": 524,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 608
+  }
+}

@@ -86,10 +86,11 @@ export function AutoFx({ scopeSelector = 'main' }: { scopeSelector?: string }) {
           }
         }
       },
-      // Trigger well BEFORE the card is visible: the 0.34s entrance then
-      // finishes before the card reaches the centre of the screen, so fast
-      // scrollers never catch half-animated / half-sized cards.
-      { rootMargin: '0px 0px 14% 0px', threshold: 0.02 },
+      // Trigger well BEFORE the card is visible (28% of viewport height): the
+      // 0.26s entrance then finishes before the card even reaches the lower
+      // third of the screen, so fast scrollers never catch half-animated cards
+      // (owner complaint: "me scroll kar leta hu phir bhi product chote hote hai").
+      { rootMargin: '0px 0px 28% 0px', threshold: 0.01 },
     )
 
     let variantIndex = 0
@@ -113,7 +114,7 @@ export function AutoFx({ scopeSelector = 'main' }: { scopeSelector?: string }) {
             }
           }
         }
-        const delay = Math.min(siblingIndex * 40, 160)
+        const delay = Math.min(siblingIndex * 30, 110)
         el.setAttribute('data-fxa', '')
         el.setAttribute('data-fxa-variant', VARIANT_CYCLE[variantIndex % VARIANT_CYCLE.length])
         el.style.setProperty('--fxa-delay', `${delay}ms`)

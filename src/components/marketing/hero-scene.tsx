@@ -18,7 +18,6 @@ import {
   Wifi,
 } from 'lucide-react'
 import { useRef } from 'react'
-import { useApi } from '@/lib/use-api'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { RealQrImage, useDemoQr } from '@/components/shared/demo-qr'
 import { Float3D } from '@/components/shared/scroll-3d'
@@ -40,8 +39,10 @@ interface DemoQr {
 export default function HeroScene() {
   const reduce = useReducedMotion()
   const sceneRef = useRef<HTMLDivElement>(null)
+  // Single shared fetch (module-cached inside useDemoQr) - the old separate
+  // useApi call here duplicated the request AND missed the ?origin= param.
   const { data: liveQr, png: qrImage } = useDemoQr()
-  const { data } = useApi<DemoQr>('/api/public/demo-qr')
+  const data = liveQr
 
   // Mouse parallax -> gentle spring rotation of the whole scene.
   const mx = useMotionValue(0)
@@ -79,14 +80,15 @@ export default function HeroScene() {
   const motion3d = reduce ? {} : { rotateX, rotateY }
 
   return (
-    <div
-      ref={sceneRef}
-      className="relative mx-auto h-[440px] w-full max-w-[540px] select-none sm:h-[560px]"
-      style={{ perspective: 1200 }}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      aria-hidden="false"
-    >
+    <div className="relative mx-auto w-full max-w-[540px] select-none">
+      <div
+        ref={sceneRef}
+        className="relative h-[440px] sm:h-[560px]"
+        style={{ perspective: 1200 }}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        aria-hidden="true"
+      >
       {/* Teal nebula glow behind the device */}
       <div
         aria-hidden="true"
@@ -194,11 +196,13 @@ export default function HeroScene() {
 
         {/* QR identity tag - REAL scannable QR on printed-paper card with
             company details (like the physical insert shipped with every tag).
-            On phones it tucks to the lower-left so it never covers the
-            device screen (owner-reported "QR cut in half" fix). */}
+            MOBILE (owner-reported "QR cut in half" + overlap bug): the absolute
+            card used to collide with the phone screen and the floating chips.
+            It is now a natural-flow block UNDER the phone (never overlapping);
+            desktop keeps the floating 3D collage. */}
         <motion.div
           style={reduce ? undefined : { y: tagY, rotate: tagRotate, z: 70 }}
-          className="absolute -left-2 top-56 sm:left-2 sm:top-44"
+          className="absolute -left-2 top-56 hidden sm:left-2 sm:top-44 sm:block"
         >
           <Float3D y={6} rotate={1.2} duration={7}>
             <div className="fx-border-glow w-[150px] rounded-2xl p-px shadow-[0_24px_48px_-20px_rgba(0,0,0,0.75)]">
@@ -234,6 +238,39 @@ export default function HeroScene() {
 
       {/* Soft realistic shadow under the phone */}
       <div className="pointer-events-none absolute bottom-3 left-1/2 -ml-28 h-9 w-56 rounded-[50%] bg-black/60 blur-2xl" />
+      </div>
+
+      {/* Mobile: the tag flows UNDER the phone (outside the fixed-height scene
+          box) - full-size QR, zero overlap with the device or the chips. */}
+      <div className="relative mt-6 sm:hidden">
+        <div className="fx-border-glow mx-auto w-[170px] rounded-2xl p-px shadow-[0_24px_48px_-20px_rgba(0,0,0,0.75)]">
+          <div className="dk rounded-[15px] bg-[#0a1424] p-3">
+            <div className="qr-paper relative overflow-hidden rounded-xl p-2">
+              <RealQrImage png={qrImage} className="aspect-square w-full" />
+              {!reduce && (
+                <div className="scan-beam absolute left-0 top-0 h-7 w-full bg-brand/40" />
+              )}
+            </div>
+            <div className="mt-2.5 flex items-center gap-1.5">
+              <BrandMark className="h-4 w-4 text-brand" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-white">
+                QRSafe
+              </span>
+            </div>
+            {liveQr?.mode === 'company' ? (
+              <div className="mt-1 space-y-0.5 border-t border-white/10 pt-1.5 text-[8.5px] leading-tight text-white/60">
+                <p className="font-semibold text-white/85">Scan to connect with QRSafe</p>
+                <p>{liveQr.company?.site} · {liveQr.company?.email}</p>
+                <p className="text-white/40">{liveQr.company?.madeIn} · Real scannable QR</p>
+              </div>
+            ) : (
+              <p className="mt-0.5 text-[10px] leading-snug text-white/50">
+                Scan to help return this item
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

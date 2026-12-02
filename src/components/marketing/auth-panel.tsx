@@ -711,9 +711,13 @@ function ResetForm({
 
 function DemoHint({ onUseDemo }: { onUseDemo: () => void }) {
   const setEmailAndFill = () => {
-    const emailInput = document.getElementById('si-email') as HTMLInputElement | null
-    const pwInput = document.getElementById('si-password') as HTMLInputElement | null
-    if (emailInput && pwInput) {
+    // Switch to the Sign-in tab FIRST (onUseDemo may change the active mode,
+    // which re-renders the form), then fill the inputs once they exist.
+    onUseDemo()
+    requestAnimationFrame(() => {
+      const emailInput = document.getElementById('si-email') as HTMLInputElement | null
+      const pwInput = document.getElementById('si-password') as HTMLInputElement | null
+      if (!emailInput || !pwInput) return
       const setter = Object.getOwnPropertyDescriptor(
         window.HTMLInputElement.prototype,
         'value',
@@ -722,8 +726,8 @@ function DemoHint({ onUseDemo }: { onUseDemo: () => void }) {
       emailInput.dispatchEvent(new Event('input', { bubbles: true }))
       setter?.call(pwInput, 'Demo@12345')
       pwInput.dispatchEvent(new Event('input', { bubbles: true }))
-    }
-    onUseDemo()
+      pwInput.focus()
+    })
   }
 
   return (

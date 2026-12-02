@@ -124,12 +124,15 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
     setSigningOut(true)
     try {
       await apiDelete('/api/admin/auth/login')
-      clearSessionToken()
-      signOut()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not sign out')
+      // Expired/invalid session: the server may 401 this call. The local
+      // sign-out MUST still happen (previously a 401 trapped the admin on a
+      // dead console with no way back to the login screen).
+      toast.error(e instanceof Error ? e.message : 'Could not sign out cleanly')
     } finally {
+      clearSessionToken()
       setSigningOut(false)
+      signOut()
     }
   }
 

@@ -170,14 +170,33 @@ async function main() {
     await db.systemSetting.upsert({ where: { key }, update: {}, create: { key, value } })
   }
 
-  // ---------------- ADMIN ACCOUNTS (generated credentials) ----------------
-  const admins: Array<{ email: string; name: string; role: string }> = [
-    { email: 'admin@qrsafe.in', name: 'Platform Owner', role: 'SUPER_ADMIN' },
+  // ---------------- ADMIN ACCOUNTS (owner credentials) ----------------
+  // The platform owner's login (owner-requested fixed credentials). Re-seeding
+  // keeps this account's password unless the email row is missing.
+  const OWNER_EMAIL = 'mdkamrealam858788@gmail.com'
+  const OWNER_PASSWORD = 'Danish@8587'
+  const ownerExists = await db.adminUser.findUnique({ where: { email: OWNER_EMAIL } })
+  if (!ownerExists) {
+    await db.adminUser.create({
+      data: {
+        email: OWNER_EMAIL,
+        passwordHash: await bcrypt.hash(OWNER_PASSWORD, 12),
+        name: 'Platform Owner',
+        role: 'SUPER_ADMIN',
+      },
+    })
+  }
+  // Optional staff desks (generated credentials, only when missing).
+  const staff: Array<{ email: string; name: string; role: string }> = [
     { email: 'orders@qrsafe.in', name: 'Order Desk', role: 'ORDER_MANAGER' },
     { email: 'support@qrsafe.in', name: 'Support Desk', role: 'CUSTOMER_SUPPORT' },
   ]
-  const credLines: string[] = ['QRSafe admin credentials (LOCAL DEMO ONLY - rotate before any real deployment)', '']
-  for (const a of admins) {
+  const credLines: string[] = [
+    'QRSafe admin credentials (LOCAL DEMO ONLY - rotate before any real deployment)',
+    '',
+    `${OWNER_EMAIL} | ${OWNER_PASSWORD} | role: SUPER_ADMIN (platform owner - fixed credentials)`,
+  ]
+  for (const a of staff) {
     const exists = await db.adminUser.findUnique({ where: { email: a.email } })
     if (exists) {
       credLines.push(`${a.email} - already provisioned (password unchanged)`)

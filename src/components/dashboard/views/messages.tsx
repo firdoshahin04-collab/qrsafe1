@@ -37,7 +37,7 @@ export default function MessagesView({ nav }: { nav: DashboardNav }) {
 
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
-      ) : loading ? (
+      ) : loading && !data ? (
         <Reveal y={14}>
           <ListSkeleton rows={4} />
         </Reveal>

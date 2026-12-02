@@ -112,10 +112,20 @@ export default function FeatureHub() {
         {/* Featured 3D asset panel */}
         <Reveal3D lift={44} className="mt-12">
           <Tilt3D max={5} className="rounded-[1.75rem]">
-            <button
-              type="button"
+            {/* Interactive tile with rich content (3D components render real
+                <div>s inside), so this is a div with role="button" instead of
+                a <button> - valid HTML, still keyboard operable. */}
+            <div
+              role="button"
+              tabIndex={0}
               onClick={() => scrollToId('how-it-works')}
-              className="fx-aurora glass fx-tile group relative block w-full overflow-hidden rounded-[1.75rem] p-px text-left"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  scrollToId('how-it-works')
+                }
+              }}
+              className="fx-aurora glass fx-tile group relative block w-full cursor-pointer overflow-hidden rounded-[1.75rem] p-px text-left"
               aria-label="See how scanning works"
             >
               <div className="relative grid items-center gap-6 rounded-[1.7rem] p-6 sm:grid-cols-[1fr_auto] sm:p-8">
@@ -199,7 +209,7 @@ export default function FeatureHub() {
                   </Float3D>
                 </div>
               </div>
-            </button>
+            </div>
           </Tilt3D>
         </Reveal3D>
 

@@ -218,16 +218,21 @@ export default function StaffView() {
                     {isSuperAdmin ? (
                       <Select
                         value={s.role}
+                        disabled={s.id === admin.id}
                         onValueChange={(role) =>
                           patchStaff(s.id, { action: 'set_role', role }, `${s.email} is now ${ROLE_LABEL_FALLBACK[role] ?? role}`)
                         }
                       >
-                        <SelectTrigger className="h-8 w-44 text-xs" aria-label={`Role for ${s.email}`}>
+                        <SelectTrigger
+                          className="h-8 w-44 text-xs"
+                          aria-label={`Role for ${s.email}`}
+                          title={s.id === admin.id ? 'You cannot change your own role' : undefined}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {data.availableRoles.map((r) => (
-                            <SelectItem key={r} value={r}>
+                            <SelectItem key={r} value={r} disabled={s.id === admin.id}>
                               {ROLE_LABEL_FALLBACK[r] ?? r}
                             </SelectItem>
                           ))}

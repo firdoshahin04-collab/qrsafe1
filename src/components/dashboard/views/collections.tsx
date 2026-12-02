@@ -126,8 +126,11 @@ export default function CollectionsView({ nav }: { nav: DashboardNav }) {
     const swapWith = dir === 'up' ? idx - 1 : idx + 1
     if (swapWith < 0 || swapWith >= cols.length) return
     try {
-      await apiPatch('/api/collections', { id: cols[idx].id, sort: idx })
-      await apiPatch('/api/collections', { id: cols[swapWith].id, sort: swapWith })
+      // SWAP the two stored sort values. The previous code wrote the ARRAY
+      // INDEX back (sort: idx), which for dense 0,1,2... lists wrote the
+      // exact value each row already had - the arrows were a silent no-op.
+      await apiPatch('/api/collections', { id: cols[idx].id, sort: cols[swapWith].sort ?? swapWith })
+      await apiPatch('/api/collections', { id: cols[swapWith].id, sort: cols[idx].sort ?? idx })
       refresh()
     } catch (e) {
       showErr(e)

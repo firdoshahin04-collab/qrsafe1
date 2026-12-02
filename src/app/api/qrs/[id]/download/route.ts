@@ -3,31 +3,16 @@ import QRCode from 'qrcode'
 import { db } from '@/lib/db'
 import { fail, requireUser } from '@/lib/api'
 import { decrypt } from '@/lib/crypto'
+import { buildScanUrl, resolvePublicOrigin } from '@/lib/public-origin'
 
 /**
  * QR image download (PNG / SVG) for the OWNER only.
  * Raw bearer token is decrypted server-side and never logged.
  * URL encodes {origin}/?scan=<token> so real phones open the scan page.
+ * The public origin is resolved via src/lib/public-origin.ts (client-supplied
+ * origin first, proxy headers second, req.url last) so a QR can NEVER encode
+ * a localhost address again.
  */
-/**
- * Resolves the PUBLIC origin that gets encoded into the QR image.
- *
- * Owner-reported bug: downloaded QRs encoded `http://localhost:3000/?scan=…`
- * because behind the gateway `req.url` carries the server-internal host.
- * A phone scanning such a QR can never reach localhost. We therefore prefer
- * the proxy headers (x-forwarded-proto / x-forwarded-host set by the public
- * gateway) and only fall back to req.url when they are missing or local.
- */
-function resolvePublicOrigin(req: NextRequest): string {
-  const proto = req.headers.get('x-forwarded-proto')
-  const forwardedHost = req.headers.get('x-forwarded-host')
-  const host = forwardedHost ?? req.headers.get('host')
-  const isLocal = (h: string) => /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:\d+)?$/i.test(h)
-  if (host && !isLocal(host)) {
-    return `${proto && proto !== '' ? proto.split(',')[0].trim() : 'https'}://${host}`
-  }
-  return new URL(req.url).origin
-}
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireUser(req)
@@ -38,8 +23,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (qr.status === 'REVOKED') return fail('This identity is revoked - the QR no longer resolves.', 400)
 
   const rawToken = decrypt(qr.encToken)
-  const origin = resolvePublicOrigin(req)
-  const scanUrl = `${origin}/?scan=${rawToken}`
+  // The BROWSER sends its own window.location.origin (?origin=) via
+  // authDownload - that is the host the owner is actually browsing, so the
+  // encoded URL is guaranteed scannable from any phone (never localhost).
+  const clientOrigin = new URL(req.url).searchParams.get('origin')
+  const origin = resolvePublicOrigin(req, clientOrigin)
+  const scanUrl = buildScanUrl(origin, rawToken)
   const format = new URL(req.url).searchParams.get('format') === 'svg' ? 'svg' : 'png'
   const label = qr.publicName || qr.name
 

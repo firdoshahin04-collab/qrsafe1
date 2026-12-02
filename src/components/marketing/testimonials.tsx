@@ -104,6 +104,7 @@ function Stars() {
   return (
     <div
       className="flex items-center gap-0.5 drop-shadow-[0_0_6px_rgba(250,204,21,0.55)]"
+      role="img"
       aria-label="5 out of 5 stars"
     >
       {Array.from({ length: 5 }).map((_, i) => (

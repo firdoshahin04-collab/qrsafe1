@@ -66,7 +66,9 @@ export default function SupportView() {
   }, [tickets, selectedId])
 
   const sendReply = async () => {
-    if (!selected || !reply.trim()) return
+    // `busy` guard: Enter in the input ALSO fired sendReply while the button
+    // was disabled, so Enter-Enter double-posted the same reply.
+    if (busy || !selected || !reply.trim()) return
     setBusy(true)
     try {
       await apiPost(`/api/support/${selected.id}`, { content: reply.trim() })
@@ -119,7 +121,7 @@ export default function SupportView() {
 
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
-      ) : loading ? (
+      ) : loading && !data ? (
         <ListSkeleton rows={4} />
       ) : tickets.length === 0 ? (
         <EmptyState

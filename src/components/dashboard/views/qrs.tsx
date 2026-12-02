@@ -171,6 +171,12 @@ export default function QrsView({
   }, [debouncedQ, status, purpose, sort])
 
   const { data, error, loading, refresh } = useApi<QrsPayload>(url)
+  // Selection must follow the FILTERED list: when the query/status changes,
+  // invisible rows previously stayed selected and the bulk bar kept acting
+  // on identities that were no longer on screen.
+  useEffect(() => {
+    setSelected(new Set())
+  }, [url])
   const collections = useApi<CollectionsPayload>('/api/collections')
   const qrs = data?.qrs ?? []
 
@@ -185,12 +191,17 @@ export default function QrsView({
 
   const allSelected = qrs.length > 0 && qrs.every((r) => selected.has(r.id))
 
+  const [downloadBusyId, setDownloadBusyId] = useState<string | null>(null)
   const downloadQr = async (qr: QrRow, format: 'png' | 'svg') => {
+    if (downloadBusyId) return
+    setDownloadBusyId(qr.id + format)
     try {
       await authDownload(`/api/qrs/${qr.id}/download?format=${format}`, `qrsafe-${qr.ref}.${format}`)
       toast.success(`${format.toUpperCase()} downloaded`)
     } catch (e) {
       showErr(e)
+    } finally {
+      setDownloadBusyId(null)
     }
   }
 
@@ -344,7 +355,7 @@ export default function QrsView({
 
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
-      ) : loading ? (
+      ) : loading && !data ? (
         <Reveal y={14}>
           <ListSkeleton rows={4} />
         </Reveal>
@@ -385,9 +396,9 @@ export default function QrsView({
           <div className="mb-3 flex items-center gap-3">
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-soft">
               <Checkbox
-                checked={allSelected}
+                checked={allSelected ? true : selected.size > 0 ? 'indeterminate' : false}
+                aria-label="Select all visible identities"
                 onCheckedChange={(v) => setSelected(v === true ? new Set(qrs.map((r) => r.id)) : new Set())}
-                aria-label="Select all identities"
               />
               Select all ({qrs.length})
             </label>

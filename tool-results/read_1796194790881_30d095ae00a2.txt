@@ -1,0 +1,1203 @@
+     1→'use client'
+     2→
+     3→import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+     4→import { motion, useReducedMotion } from 'framer-motion'
+     5→import {
+     6→  ArrowLeft,
+     7→  BadgeCheck,
+     8→  CheckCircle2,
+     9→  ExternalLink,
+    10→  HeartPulse,
+    11→  ImageIcon,
+    12→  Info,
+    13→  Loader2,
+    14→  Lock,
+    15→  Mail,
+    16→  MapPin,
+    17→  MessageSquareLock,
+    18→  PauseCircle,
+    19→  Phone,
+    20→  PhoneOff,
+    21→  RotateCcw,
+    22→  Send,
+    23→  ShieldCheck,
+    24→  Sparkles,
+    25→  TriangleAlert,
+    26→  X,
+    27→} from 'lucide-react'
+    28→import { useAppStore } from '@/store/app-store'
+    29→import { apiPost, useApi } from '@/lib/use-api'
+    30→import { cn } from '@/lib/utils'
+    31→import { Reveal3D, RevealSide, Stagger, StaggerItem, EASE_OUT } from '@/components/shared/reveal'
+    32→import { Float3D, GlowDivider, Orbit3D } from '@/components/shared/scroll-3d'
+    33→import { FloatingOrbs } from '@/components/shared/app-fx'
+    34→
+    35→/* ------------------------------------------------------------------ */
+    36→/* Types (mirror of the scan API contract - only approved fields exist) */
+    37→/* ------------------------------------------------------------------ */
+    38→
+    39→interface PublicProfile {
+    40→  ref: string
+    41→  purpose: string
+    42→  purposeLabel?: string
+    43→  theme: string
+    44→  accent: string
+    45→  language: string
+    46→  fields: {
+    47→    publicName?: unknown
+    48→    category?: unknown
+    49→    photo?: unknown
+    50→    description?: unknown
+    51→    language?: unknown
+    52→    instructions?: unknown
+    53→    medicalAlert?: unknown
+    54→  }
+    55→  customFields?: Array<{
+    56→    key: string
+    57→    label: string
+    58→    value: string
+    59→    kind: 'text' | 'textarea' | 'tel' | 'email' | 'url' | 'select' | 'number'
+    60→    section: string
+    61→    channel?: 'call' | 'mail' | 'open'
+    62→  }>
+    63→  actions: Record<string, boolean>
+    64→  domain: { official: boolean; host: string }
+    65→}
+    66→
+    67→interface EmergencyContact {
+    68→  name: string
+    69→  relation: string
+    70→  verified: boolean
+    71→  availability: string
+    72→  maskedPhone: string | null
+    73→}
+    74→
+    75→interface ScanResponse {
+    76→  state: 'ACTIVE' | 'PAUSED' | 'REVOKED' | 'NOT_FOUND'
+    77→  profile?: PublicProfile
+    78→  emergency?: {
+    79→    personName?: string
+    80→    instructions?: string | null
+    81→    medicalAlert?: string | null
+    82→    contacts?: EmergencyContact[]
+    83→  } | null
+    84→  theme?: string
+    85→  language?: string
+    86→  message?: string
+    87→}
+    88→
+    89→/* ------------------------------------------------------------------ */
+    90→/* i18n - a handful of strings, EN / HI                                */
+    91→/* ------------------------------------------------------------------ */
+    92→
+    93→type Lang = 'en' | 'hi'
+    94→
+    95→const STRINGS = {
+    96→  en: {
+    97→    verified: 'QRSafe verified',
+    98→    verifiedHost: 'Verified domain',
+    99→    exit: 'Exit',
+   100→    closeAnytime: 'You can close this page anytime.',
+   101→    thanksTitle: 'Thank you for helping.',
+   102→    thanksSub: 'Someone may be looking for this item.',
+   103→    displayName: 'Display name',
+   104→    ownerInstructions: 'Instructions from the owner',
+   105→    reportFound: 'Report Found Item',
+   106→    messageOwner: 'Message Owner Securely',
+   107→    sendReport: 'Send report',
+   108→    sendMessage: 'Send message',
+   109→    reportSent: 'Report sent securely. The owner has been notified.',
+   110→    messageSent: 'Message sent. Your details stay private.',
+   111→    whatHappened: 'What did you find?',
+   112→    placeFound: 'Where did you find it?',
+   113→    foundAt: 'When did you find it?',
+   114→    yourContact: 'Your contact (optional)',
+   115→    addPhoto: 'Add a photo (optional)',
+   116→    optional: 'optional',
+   117→    emergency: 'Emergency',
+   118→    call: 'Call',
+   119→    message: 'Message',
+   120→    revealApproval: 'Reveal via owner approval',
+   121→    paused: 'This identity is temporarily paused by its owner.',
+   122→    inactive: 'This QR code is no longer active or could not be recognised.',
+   123→    inactiveHint: 'If you believe this is a mistake, contact QRSafe support.',
+   124→    couldNotLoad: 'This page could not be loaded. Check your connection and try again.',
+   125→    retry: 'Try again',
+   126→    verifying: 'Verifying tag…',
+   127→    privacyNote: 'Only what the owner approved is shown. Private details are never exposed.',
+   128→    verifiedContact: 'Verified',
+   129→    back: 'Back',
+   130→    cancel: 'Cancel',
+   131→  },
+   132→  hi: {
+   133→    verified: 'QRSafe सत्यापित',
+   134→    verifiedHost: 'सत्यापित डोमेन',
+   135→    exit: 'बाहर निकलें',
+   136→    closeAnytime: 'आप यह पेज कभी भी बंद कर सकते हैं।',
+   137→    thanksTitle: 'मदद के लिए धन्यवाद।',
+   138→    thanksSub: 'कोई शायद इस चीज़ को ढूंढ रहा है।',
+   139→    displayName: 'प्रदर्शित नाम',
+   140→    ownerInstructions: 'मालिक के निर्देश',
+   141→    reportFound: 'मिलने की सूचना दें',
+   142→    messageOwner: 'मालिक को सुरक्षित संदेश भेजें',
+   143→    sendReport: 'सूचना भेजें',
+   144→    sendMessage: 'संदेश भेजें',
+   145→    reportSent: 'सूचना सुरक्षित भेज दी गई। मालिक को सूचित कर दिया गया है।',
+   146→    messageSent: 'संदेश भेज दिया गया। आपकी जानकारी गोपनीय रहेगी।',
+   147→    whatHappened: 'आपको क्या मिला?',
+   148→    placeFound: 'यह कहाँ मिला?',
+   149→    foundAt: 'कब मिला?',
+   150→    yourContact: 'आपका संपर्क (वैकल्पिक)',
+   151→    addPhoto: 'फ़ोटो जोड़ें (वैकल्पिक)',
+   152→    optional: 'वैकल्पिक',
+   153→    emergency: 'आपातकाल',
+   154→    call: 'कॉल करें',
+   155→    message: 'संदेश',
+   156→    revealApproval: 'मालिक की स्वीकृति से नंबर देखें',
+   157→    paused: 'इस पहचान को मालिक ने अस्थायी रूप से रोका है।',
+   158→    inactive: 'यह QR कोड अब सक्रिय नहीं है या पहचाना नहीं जा सका।',
+   159→    inactiveHint: 'अगर यह गलती लगती है, तो QRSafe सहायता से संपर्क करें।',
+   160→    couldNotLoad: 'यह पेज लोड नहीं हो सका. कनेक्शन जाँचें और फिर कोशिश करें।',
+   161→    retry: 'फिर कोशिश करें',
+   162→    verifying: 'टैग सत्यापित हो रहा है…',
+   163→    privacyNote: 'केवल वही दिखाया जाता है जिसे मालिक ने मंज़ूरी दी है। निजी जानकारी कभी नहीं दिखती।',
+   164→    verifiedContact: 'सत्यापित',
+   165→    back: 'वापस',
+   166→    cancel: 'रद्द करें',
+   167→  },
+   168→}
+   169→
+   170→type Copy = typeof STRINGS.en
+   171→
+   172→/* ------------------------------------------------------------------ */
+   173→/* Small helpers                                                       */
+   174→/* ------------------------------------------------------------------ */
+   175→
+   176→const FALLBACK_ACCENT = '#12B8A6'
+   177→
+   178→/** Section metadata for the systematic scan page layout. */
+   179→const SECTION_META: Record<string, { label: string; Icon: typeof Info }> = {
+   180→  identity: { label: 'Identity', Icon: BadgeCheck },
+   181→  details: { label: 'Details', Icon: Info },
+   182→  contact: { label: 'Contact', Icon: Phone },
+   183→  situation: { label: 'Situation', Icon: MapPin },
+   184→  medical: { label: 'Medical', Icon: HeartPulse },
+   185→  extra: { label: 'Extras', Icon: Sparkles },
+   186→}
+   187→
+   188→function PurposeChip({ purposeLabel, accent }: { purposeLabel?: string; accent: string }) {
+   189→  if (!purposeLabel) return null
+   190→  return (
+   191→    <span
+   192→      className="liquid-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide"
+   193→      style={{ backgroundColor: `${accent}1A`, color: accent }}
+   194→    >
+   195→      <ShieldCheck className="h-3 w-3" aria-hidden /> {purposeLabel}
+   196→    </span>
+   197→  )
+   198→}
+   199→
+   200→/**
+   201→ * Groups server-approved detail fields into neat, icon-led glass sections
+   202→ * with tap-to-call / mail / open shortcuts. Values come ONLY from the
+   203→ * approved payload - nothing else is rendered.
+   204→ */
+   205→function SectionedFields({ customFields, accent }: { customFields?: PublicProfile['customFields']; accent: string }) {
+   206→  const fields = customFields ?? []
+   207→  if (fields.length === 0) return null
+   208→  const grouped: Array<{ key: string; label: string; Icon: typeof Info; items: NonNullable<PublicProfile['customFields']> }> = []
+   209→  for (const f of fields) {
+   210→    const meta = SECTION_META[f.section] ?? { label: 'Details', Icon: Info }
+   211→    let bucket = grouped.find((g) => g.key === f.section)
+   212→    if (!bucket) {
+   213→      bucket = { key: f.section, label: meta.label, Icon: meta.Icon, items: [] }
+   214→      grouped.push(bucket)
+   215→    }
+   216→    bucket.items.push(f)
+   217→  }
+   218→  return (
+   219→    <div className="space-y-4">
+   220→      {grouped.map((g) => (
+   221→        <section key={g.key} className="liquid-glass overflow-hidden rounded-3xl" aria-label={g.label}>
+   222→          <div className="relative flex items-center gap-2 border-b border-line px-4 py-3">
+   223→            <span className="flex h-7 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: `${accent}1A`, color: accent }}>
+   224→              <g.Icon className="h-4 w-4" aria-hidden />
+   225→            </span>
+   226→            <p className="text-xs font-bold uppercase tracking-wide text-ink-soft">{g.label}</p>
+   227→          </div>
+   228→          <dl className="divide-y divide-line">
+   229→            {g.items.map((item) => (
+   230→              <div key={item.key} className="px-4 py-3">
+   231→                <dt className="text-[13px] text-ink-soft">{item.label}</dt>
+   232→                <dd className="mt-1 break-words text-[16px] font-medium leading-snug text-ink">{item.value}</dd>
+   233→                {item.channel === 'call' ? (
+   234→                  <a
+   235→                    href={`tel:${item.value.replace(/[^+\d]/g, '')}`}
+   236→                    className="liquid-btn liquid-btn-primary mt-2.5 min-h-11 px-5 text-sm"
+   237→                    aria-label={`Call ${item.label}`}
+   238→                  >
+   239→                    <Phone className="h-4 w-4" aria-hidden /> Call now
+   240→                  </a>
+   241→                ) : item.channel === 'mail' ? (
+   242→                  <a
+   243→                    href={`mailto:${item.value}`}
+   244→                    className="liquid-btn liquid-btn-ghost mt-2.5 min-h-11 px-5 text-sm"
+   245→                    aria-label={`Email ${item.label}`}
+   246→                  >
+   247→                    <Mail className="h-4 w-4" aria-hidden /> Send email
+   248→                  </a>
+   249→                ) : item.channel === 'open' && /^https?:\/\//i.test(item.value) ? (
+   250→                  <a
+   251→                    href={item.value}
+   252→                    target="_blank"
+   253→                    rel="noopener noreferrer nofollow"
+   254→                    className="liquid-btn liquid-btn-ghost mt-2.5 min-h-11 px-5 text-sm"
+   255→                    aria-label={`Open ${item.label}`}
+   256→                  >
+   257→                    <ExternalLink className="h-4 w-4" aria-hidden /> Open link
+   258→                  </a>
+   259→                ) : null}
+   260→              </div>
+   261→            ))}
+   262→          </dl>
+   263→        </section>
+   264→      ))}
+   265→    </div>
+   266→  )
+   267→}
+   268→
+   269→function safeAccent(accent: string | undefined): string {
+   270→  return accent && /^#[0-9a-fA-F]{3,8}$/.test(accent) ? accent : FALLBACK_ACCENT
+   271→}
+   272→
+   273→/** Accessible themes temporarily raise root-level readability (restored on exit). */
+   274→function useThemeAccessibility(theme: string | undefined) {
+   275→  useEffect(() => {
+   276→    const root = document.documentElement
+   277→    const hadLargeText = root.classList.contains('a11y-large-text')
+   278→    const hadHighContrast = root.classList.contains('a11y-high-contrast')
+   279→    if (theme === 'accessible') root.classList.add('a11y-large-text')
+   280→    if (theme === 'high_contrast') root.classList.add('a11y-high-contrast')
+   281→    return () => {
+   282→      // Only strip what this scan session introduced; user-stored prefs persist.
+   283→      if (!hadLargeText) root.classList.remove('a11y-large-text')
+   284→      if (!hadHighContrast) root.classList.remove('a11y-high-contrast')
+   285→    }
+   286→  }, [theme])
+   287→}
+   288→
+   289→function localDateTimeValue(): string {
+   290→  const d = new Date()
+   291→  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+   292→  return d.toISOString().slice(0, 16)
+   293→}
+   294→
+   295→/** Downscale + re-encode a picked photo to a data URL of at most ~200 KB. */
+   296→async function compressPhoto(file: File): Promise<string> {
+   297→  const dataUrl = await new Promise<string>((resolve, reject) => {
+   298→    const reader = new FileReader()
+   299→    reader.onload = () => resolve(String(reader.result))
+   300→    reader.onerror = () => reject(new Error('Could not read the photo'))
+   301→    reader.readAsDataURL(file)
+   302→  })
+   303→  if (dataUrl.length < 180_000) return dataUrl
+   304→
+   305→  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+   306→    const image = new window.Image()
+   307→    image.onload = () => resolve(image)
+   308→    image.onerror = () => reject(new Error('Could not read the photo'))
+   309→    image.src = dataUrl
+   310→  })
+   311→  const maxDim = 1024
+   312→  const scale = Math.min(1, maxDim / Math.max(img.width, img.height))
+   313→  const canvas = document.createElement('canvas')
+   314→  canvas.width = Math.max(1, Math.round(img.width * scale))
+   315→  canvas.height = Math.max(1, Math.max(1, Math.round(img.height * scale)))
+   316→  const ctx = canvas.getContext('2d')
+   317→  if (!ctx) return dataUrl
+   318→  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+   319→  let quality = 0.8
+   320→  let out = canvas.toDataURL('image/jpeg', quality)
+   321→  while (out.length > 200_000 && quality > 0.3) {
+   322→    quality -= 0.15
+   323→    out = canvas.toDataURL('image/jpeg', quality)
+   324→  }
+   325→  return out
+   326→}
+   327→
+   328→function availabilityLabel(availability: string): { label: string; tone: string } {
+   329→  switch (availability) {
+   330→    case 'AVAILABLE':
+   331→      return { label: 'Available now', tone: 'border-emerald-200 bg-emerald-50 text-emerald-700' }
+   332→    case 'EMERGENCY_ONLY':
+   333→      return { label: 'Emergency only', tone: 'border-amber-200 bg-amber-50 text-amber-700' }
+   334→    default:
+   335→      return {
+   336→        label: availability.replaceAll('_', ' ').toLowerCase(),
+   337→        tone: 'border-line bg-secondary text-ink-soft',
+   338→      }
+   339→  }
+   340→}
+   341→
+   342→/**
+   343→ * Mount-time entrance for above-the-fold chrome. Unlike the scroll Reveal*
+   344→ * components this ALWAYS plays on load, so a short scan page can never leave
+   345→ * content stuck invisible below a whileInView margin. Transform + opacity only.
+   346→ */
+   347→function MountIn({
+   348→  children,
+   349→  className,
+   350→  delay = 0,
+   351→  y = 18,
+   352→}: {
+   353→  children: React.ReactNode
+   354→  className?: string
+   355→  delay?: number
+   356→  y?: number
+   357→}) {
+   358→  const reduce = useReducedMotion()
+   359→  return (
+   360→    <motion.div
+   361→      className={className}
+   362→      data-fxa-scope="off"
+   363→      initial={reduce ? false : { opacity: 0, y }}
+   364→      animate={{ opacity: 1, y: 0 }}
+   365→      transition={{ duration: 0.45, delay, ease: EASE_OUT }}
+   366→    >
+   367→      {children}
+   368→    </motion.div>
+   369→  )
+   370→}
+   371→
+   372→/**
+   373→ * Decorative orbit rings floating behind a glass hero card. Purely
+   374→ * presentational - pointer-events-none and aria-hidden via Orbit3D itself.
+   375→ */
+   376→function HeroOrbits({ className }: { className?: string }) {
+   377→  return (
+   378→    <Orbit3D
+   379→      size={300}
+   380→      rings={2}
+   381→      duration={18}
+   382→      className={cn('pointer-events-none absolute -top-14 left-1/2 -translate-x-1/2 opacity-40', className)}
+   383→    />
+   384→  )
+   385→}
+   386→
+   387→/* ------------------------------------------------------------------ */
+   388→/* Root component                                                      */
+   389→/* ------------------------------------------------------------------ */
+   390→
+   391→export default function ScanExperience({ token }: { token: string }) {
+   392→  const exitScan = useAppStore((s) => s.exitScan)
+   393→  const { data, error, loading, refresh } = useApi<ScanResponse>(`/api/public/scan/${token}`)
+   394→
+   395→  // Language defaults to the owner-approved profile language; the toggle overrides.
+   396→  const source = data?.profile?.language ?? data?.language
+   397→  const serverLang: Lang = source === 'hi' ? 'hi' : 'en'
+   398→  const [langOverride, setLangOverride] = useState<Lang | null>(null)
+   399→  const lang: Lang = langOverride ?? serverLang
+   400→  const t: Copy = STRINGS[lang]
+   401→
+   402→  const theme = data?.profile?.theme ?? data?.theme
+   403→  useThemeAccessibility(theme)
+   404→
+   405→  let body: React.ReactNode
+   406→  if (loading && !data) {
+   407→    body = (
+   408→      <main className="flex flex-1 items-center justify-center px-5">
+   409→        {/* Glass verification card: same silhouette as the result cards, no jarring swap. */}
+   410→        <div
+   411→          className="liquid-glass flex min-h-[240px] w-full max-w-sm flex-col items-center justify-center gap-4 rounded-[28px] px-6 py-10"
+   412→          role="status"
+   413→          aria-label="Loading"
+   414→        >
+   415→          <div className="h-9 w-9 animate-spin rounded-full border-2 border-ink-soft/20 border-t-brand" />
+   416→          <p className="text-sm font-medium text-ink-soft">{t.verifying}</p>
+   417→        </div>
+   418→      </main>
+   419→    )
+   420→  } else if (error) {
+   421→    body = (
+   422→      <main className="flex flex-1 items-center justify-center px-5">
+   423→        <Reveal3D className="w-full max-w-sm">
+   424→          <div className="liquid-glass w-full rounded-[28px] px-6 py-10 text-center">
+   425→            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10">
+   426→              <TriangleAlert className="h-7 w-7 text-red-600" aria-hidden />
+   427→            </div>
+   428→            <p className="font-medium leading-relaxed text-ink">{t.couldNotLoad}</p>
+   429→            <button onClick={refresh} className="liquid-btn liquid-btn-primary mt-6 min-h-12 px-6 text-sm">
+   430→              <RotateCcw className="h-4 w-4" aria-hidden /> {t.retry}
+   431→            </button>
+   432→          </div>
+   433→        </Reveal3D>
+   434→      </main>
+   435→    )
+   436→  } else if (!data) {
+   437→    body = null
+   438→  } else if (data.state === 'ACTIVE' && data.profile && data.profile.purpose === 'EMERGENCY' && data.emergency) {
+   439→    body = (
+   440→      <EmergencyBody
+   441→        t={t}
+   442→        lang={lang}
+   443→        onLangChange={setLangOverride}
+   444→        profile={data.profile}
+   445→        emergency={data.emergency}
+   446→      />
+   447→    )
+   448→  } else if (data.state === 'ACTIVE' && data.profile) {
+   449→    body = <FinderBody t={t} lang={lang} onLangChange={setLangOverride} profile={data.profile} token={token} />
+   450→  } else if (data.state === 'PAUSED') {
+   451→    body = (
+   452→      <StateBody
+   453→        icon={<PauseCircle className="h-9 w-9 text-ink-soft" aria-hidden />}
+   454→        title={t.paused}
+   455→      />
+   456→    )
+   457→  } else {
+   458→    // REVOKED, NOT_FOUND and any unexpected shape look identical (no enumeration).
+   459→    body = (
+   460→      <StateBody
+   461→        icon={<ShieldCheck className="h-9 w-9 text-ink-soft" aria-hidden />}
+   462→        title={t.inactive}
+   463→        description={t.inactiveHint}
+   464→      />
+   465→    )
+   466→  }
+   467→
+   468→  return (
+   469→    // Transparent shell: the app shell's FxBackdrop is the canvas, panels are glass on top.
+   470→    <div className="flex min-h-dvh w-full flex-col">
+   471→      <ScanHeader host={data?.profile?.domain.host} t={t} onExit={exitScan} />
+   472→      {body}
+   473→      <footer className="mt-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 text-center">
+   474→        <p className="text-[11px] leading-relaxed text-ink-soft">{t.closeAnytime}</p>
+   475→      </footer>
+   476→    </div>
+   477→  )
+   478→}
+   479→
+   480→/* ------------------------------------------------------------------ */
+   481→/* Header - domain authenticity + exit (in-app demo affordance)        */
+   482→/* ------------------------------------------------------------------ */
+   483→
+   484→function ScanHeader({ host, t, onExit }: { host?: string; t: Copy; onExit: () => void }) {
+   485→  const reduce = useReducedMotion()
+   486→  return (
+   487→    <motion.header
+   488→      role="banner"
+   489→      className="relative z-10 flex items-start justify-between gap-3 px-4 pb-2 pt-4"
+   490→      initial={reduce ? false : { opacity: 0, y: -16 }}
+   491→      animate={{ opacity: 1, y: 0 }}
+   492→      transition={{ duration: 0.5, ease: EASE_OUT }}
+   493→    >
+   494→      <div className="min-w-0">
+   495→        <span className="liquid-chip inline-flex max-w-full items-center gap-1.5 rounded-full border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+   496→          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+   497→          <span className="truncate">{t.verified}</span>
+   498→        </span>
+   499→        {host ? (
+   500→          <p className="mt-1.5 truncate pl-1 text-[11px] text-ink-soft">
+   501→            {t.verifiedHost}: <span className="font-medium text-ink">{host}</span>
+   502→          </p>
+   503→        ) : null}
+   504→      </div>
+   505→      <button
+   506→        onClick={onExit}
+   507→        className="liquid-chip min-h-11 shrink-0 rounded-full px-4 text-xs font-semibold text-ink-soft transition-colors hover:text-ink"
+   508→        aria-label={t.exit}
+   509→      >
+   510→        {t.exit}
+   511→      </button>
+   512→    </motion.header>
+   513→  )
+   514→}
+   515→
+   516→function LanguageToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => void }) {
+   517→  return (
+   518→    <div className="liquid-chip inline-flex items-center rounded-full p-1" role="group" aria-label="Language">
+   519→      {(['en', 'hi'] as Lang[]).map((l) => (
+   520→        <button
+   521→          key={l}
+   522→          onClick={() => onChange(l)}
+   523→          aria-pressed={lang === l}
+   524→          className={cn(
+   525→            'min-h-11 rounded-full px-4 text-xs font-semibold transition-colors',
+   526→            lang === l ? 'bg-ink text-white' : 'text-ink-soft hover:text-ink'
+   527→          )}
+   528→        >
+   529→          {l === 'en' ? 'EN' : 'हिं'}
+   530→        </button>
+   531→      ))}
+   532→    </div>
+   533→  )
+   534→}
+   535→
+   536→/* ------------------------------------------------------------------ */
+   537→/* Neutral states (PAUSED / REVOKED / NOT_FOUND)                       */
+   538→/* ------------------------------------------------------------------ */
+   539→
+   540→function StateBody({ icon, title, description }: { icon: React.ReactNode; title: string; description?: string }) {
+   541→  return (
+   542→    <main className="flex flex-1 items-center justify-center px-5">
+   543→      <Reveal3D className="w-full max-w-sm">
+   544→        <div className="relative">
+   545→          <HeroOrbits />
+   546→          <div className="liquid-glass relative rounded-[28px] px-6 py-10 text-center">
+   547→            <FloatingOrbs count={3} />
+   548→            <div className="relative">
+   549→              <Float3D y={6} rotate={2.5} duration={7} className="mx-auto mb-5 w-fit">
+   550→                <div className="fx-ring mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-secondary/80">
+   551→                  {icon}
+   552→                </div>
+   553→              </Float3D>
+   554→              <p className="font-display text-lg font-semibold leading-snug text-ink">{title}</p>
+   555→              {description ? <p className="mt-2 text-sm leading-relaxed text-ink-soft">{description}</p> : null}
+   556→            </div>
+   557→          </div>
+   558→        </div>
+   559→      </Reveal3D>
+   560→    </main>
+   561→  )
+   562→}
+   563→
+   564→/* ------------------------------------------------------------------ */
+   565→/* Finder view - LOST_ITEM / PERSONAL                                  */
+   566→/* ------------------------------------------------------------------ */
+   567→
+   568→type Mode = 'idle' | 'report_form' | 'report_done' | 'message_form' | 'message_done'
+   569→
+   570→function FinderBody({
+   571→  t,
+   572→  lang,
+   573→  onLangChange,
+   574→  profile,
+   575→  token,
+   576→}: {
+   577→  t: Copy
+   578→  lang: Lang
+   579→  onLangChange: (l: Lang) => void
+   580→  profile: PublicProfile
+   581→  token: string
+   582→}) {
+   583→  const [mode, setMode] = useState<Mode>('idle')
+   584→  return (
+   585→    <main className="mx-auto w-full max-w-md flex-1 px-4 pb-2 sm:px-5">
+   586→      <div className="flex justify-end pb-1">
+   587→        <MountIn delay={0.05}>
+   588→          <LanguageToggle lang={lang} onChange={onLangChange} />
+   589→        </MountIn>
+   590→      </div>
+   591→
+   592→      {mode === 'report_done' ? (
+   593→        <SuccessCard icon={<CheckCircle2 className="h-10 w-10 text-good" aria-hidden />} text={t.reportSent} />
+   594→      ) : mode === 'message_done' ? (
+   595→        <SuccessCard icon={<CheckCircle2 className="h-10 w-10 text-good" aria-hidden />} text={t.messageSent} />
+   596→      ) : mode === 'report_form' ? (
+   597→        <ReportForm t={t} token={token} onDone={() => setMode('report_done')} onCancel={() => setMode('idle')} />
+   598→      ) : mode === 'message_form' ? (
+   599→        <MessageForm t={t} token={token} onDone={() => setMode('message_done')} onCancel={() => setMode('idle')} />
+   600→      ) : (
+   601→        <FinderHome t={t} profile={profile} onReport={() => setMode('report_form')} onMessage={() => setMode('message_form')} />
+   602→      )}
+   603→    </main>
+   604→  )
+   605→}
+   606→
+   607→/**
+   608→ * The public "stranger scanned a tag" landing: a glass identity card hero
+   609→ * with orbiting rings, then sections flying in from alternating sides.
+   610→ */
+   611→function FinderHome({
+   612→  t,
+   613→  profile,
+   614→  onReport,
+   615→  onMessage,
+   616→}: {
+   617→  t: Copy
+   618→  profile: PublicProfile
+   619→  onReport: () => void
+   620→  onMessage: () => void
+   621→}) {
+   622→  const f = profile.fields
+   623→  const accent = safeAccent(profile.accent)
+   624→  const canReport = profile.actions.foundReport !== false
+   625→  const canMessage = profile.actions.secureMessage === true
+   626→
+   627→  const photo = typeof f.photo === 'string' && f.photo ? f.photo : null
+   628→  const publicName = typeof f.publicName === 'string' && f.publicName ? f.publicName : null
+   629→  const category = typeof f.category === 'string' && f.category ? f.category : null
+   630→  const description = typeof f.description === 'string' && f.description ? f.description : null
+   631→  const medicalAlert = typeof f.medicalAlert === 'string' && f.medicalAlert ? f.medicalAlert : null
+   632→  const instructions = typeof f.instructions === 'string' && f.instructions ? f.instructions : null
+   633→
+   634→  return (
+   635→    <div className="space-y-4">
+   636→      {/* Hero - the identity card */}
+   637→      <Reveal3D lift={40} amount={14}>
+   638→        <div className="relative">
+   639→          <HeroOrbits />
+   640→          <div className="liquid-glass relative rounded-[28px] p-5 sm:p-6">
+   641→            <FloatingOrbs count={4} />
+   642→            <div className="relative">
+   643→              <div className="flex items-start justify-between gap-3">
+   644→                <PurposeChip purposeLabel={profile.purposeLabel} accent={accent} />
+   645→                <Float3D y={6} rotate={2.5} duration={7}>
+   646→                  <span
+   647→                    className="fx-ring flex h-11 w-11 items-center justify-center rounded-full bg-secondary/80 text-brand"
+   648→                    aria-hidden="true"
+   649→                  >
+   650→                    <ShieldCheck className="h-5 w-5" />
+   651→                  </span>
+   652→                </Float3D>
+   653→              </div>
+   654→
+   655→              <h1 className="font-display mt-3 text-[28px] font-semibold leading-tight tracking-tight text-ink">
+   656→                {t.thanksTitle}
+   657→              </h1>
+   658→              <p className="mt-1.5 text-[15px] text-ink-soft">{t.thanksSub}</p>
+   659→
+   660→              {photo ? (
+   661→                <div className="fx-border-glow mt-4 overflow-hidden rounded-3xl p-px">
+   662→                  <img
+   663→                    src={photo}
+   664→                    alt="Item photo shared by the owner"
+   665→                    className="max-h-72 w-full rounded-[calc(1.5rem-1px)] object-cover"
+   666→                  />
+   667→                </div>
+   668→              ) : null}
+   669→
+   670→              {publicName ? (
+   671→                <div className="mt-4">
+   672→                  <InfoRow label={t.displayName} value={publicName} />
+   673→                </div>
+   674→              ) : null}
+   675→
+   676→              {category ? (
+   677→                <span className="liquid-chip mt-4 inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-medium capitalize text-ink">
+   678→                  {category.replaceAll('_', ' ')}
+   679→                </span>
+   680→              ) : null}
+   681→
+   682→              {description ? (
+   683→                <p className="mt-4 break-words text-[15px] leading-relaxed text-ink">{description}</p>
+   684→              ) : null}
+   685→
+   686→              {medicalAlert ? (
+   687→                <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[15px] text-amber-800">
+   688→                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden />
+   689→                  <span className="break-words">{medicalAlert}</span>
+   690→                </div>
+   691→              ) : null}
+   692→            </div>
+   693→          </div>
+   694→        </div>
+   695→      </Reveal3D>
+   696→
+   697→      {/* Owner instructions - flies in from the right */}
+   698→      {instructions ? (
+   699→        <RevealSide direction="right">
+   700→          <section className="liquid-glass rounded-3xl p-4 sm:p-5" aria-label={t.ownerInstructions}>
+   701→            <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.ownerInstructions}</p>
+   702→            <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink">{instructions}</p>
+   703→          </section>
+   704→        </RevealSide>
+   705→      ) : null}
+   706→
+   707→      {/* Owner-approved detail sections - flies in from the left */}
+   708→      {profile.customFields && profile.customFields.length > 0 ? (
+   709→        <RevealSide direction="left">
+   710→          <SectionedFields customFields={profile.customFields} accent={accent} />
+   711→        </RevealSide>
+   712→      ) : null}
+   713→
+   714→      <GlowDivider />
+   715→
+   716→      {/* Actions cascade in */}
+   717→      {canReport || canMessage ? (
+   718→        <Stagger className="space-y-2.5 pt-1">
+   719→          {canReport ? (
+   720→            <StaggerItem>
+   721→              <button
+   722→                onClick={onReport}
+   723→                className="liquid-btn liquid-btn-primary min-h-12 w-full text-base"
+   724→              >
+   725→                <BadgeCheck className="h-5 w-5" aria-hidden /> {t.reportFound}
+   726→              </button>
+   727→            </StaggerItem>
+   728→          ) : null}
+   729→          {canMessage ? (
+   730→            <StaggerItem>
+   731→              <button
+   732→                onClick={onMessage}
+   733→                className="liquid-btn liquid-btn-primary min-h-12 w-full text-base"
+   734→              >
+   735→                <MessageSquareLock className="h-5 w-5" aria-hidden /> {t.messageOwner}
+   736→              </button>
+   737→            </StaggerItem>
+   738→          ) : null}
+   739→        </Stagger>
+   740→      ) : null}
+   741→
+   742→      {/* Static buffers: the privacy note + footer sit below every whileInView
+   743→          block so nothing can be stuck hidden on a one-screen page. */}
+   744→      <p className="pb-2 text-center text-[12px] leading-relaxed text-ink-soft">{t.privacyNote}</p>
+   745→    </div>
+   746→  )
+   747→}
+   748→
+   749→function InfoRow({ label, value }: { label: string; value: string }) {
+   750→  return (
+   751→    <div className="flex items-start justify-between gap-4 rounded-2xl border border-line bg-white/60 px-4 py-3">
+   752→      <span className="shrink-0 text-sm text-ink-soft">{label}</span>
+   753→      <span className="break-words text-right text-[15px] font-medium text-ink">{value}</span>
+   754→    </div>
+   755→  )
+   756→}
+   757→
+   758→function SuccessCard({ icon, text }: { icon: React.ReactNode; text: string }) {
+   759→  return (
+   760→    <div className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
+   761→      <Reveal3D className="w-full max-w-xs">
+   762→        <div className="liquid-glass w-full rounded-[28px] px-6 py-9">
+   763→          <Float3D y={7} rotate={3} duration={6} className="mx-auto w-fit">
+   764→            <div className="fx-ring mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
+   765→              {icon}
+   766→            </div>
+   767→          </Float3D>
+   768→          <GlowDivider className="mt-5" />
+   769→          <p className="mt-4 font-display text-lg font-semibold leading-snug text-ink">{text}</p>
+   770→        </div>
+   771→      </Reveal3D>
+   772→    </div>
+   773→  )
+   774→}
+   775→
+   776→/* ------------------------------------------------------------------ */
+   777→/* Found report form                                                   */
+   778→/* ------------------------------------------------------------------ */
+   779→
+   780→const INPUT_CLASS =
+   781→  'w-full rounded-xl border border-line bg-white/70 px-3.5 text-[15px] text-ink placeholder:text-ink-soft/70 focus:outline-none focus:ring-2 focus:ring-brand/50'
+   782→const TEXTAREA_CLASS =
+   783→  'w-full rounded-xl border border-line bg-white/70 px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-soft/70 focus:outline-none focus:ring-2 focus:ring-brand/50'
+   784→const FORM_ERROR_CLASS = 'rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700'
+   785→
+   786→function ReportForm({
+   787→  t,
+   788→  token,
+   789→  onDone,
+   790→  onCancel,
+   791→}: {
+   792→  t: Copy
+   793→  token: string
+   794→  onDone: () => void
+   795→  onCancel: () => void
+   796→}) {
+   797→  const [message, setMessage] = useState('')
+   798→  const [placeFound, setPlaceFound] = useState('')
+   799→  const [foundAt, setFoundAt] = useState(localDateTimeValue())
+   800→  const [reporterContact, setReporterContact] = useState('')
+   801→  const [photo, setPhoto] = useState<string | null>(null)
+   802→  const [photoBusy, setPhotoBusy] = useState(false)
+   803→  const [submitting, setSubmitting] = useState(false)
+   804→  const [formError, setFormError] = useState<string | null>(null)
+   805→  const fileRef = useRef<HTMLInputElement>(null)
+   806→
+   807→  async function pickPhoto(file: File | undefined) {
+   808→    if (!file) return
+   809→    setPhotoBusy(true)
+   810→    setFormError(null)
+   811→    try {
+   812→      const compressed = await compressPhoto(file)
+   813→      setPhoto(compressed)
+   814→    } catch {
+   815→      setFormError('Could not process that photo. Try another one.')
+   816→    } finally {
+   817→      setPhotoBusy(false)
+   818→    }
+   819→  }
+   820→
+   821→  async function submit(e: FormEvent) {
+   822→    e.preventDefault()
+   823→    setFormError(null)
+   824→    setSubmitting(true)
+   825→    try {
+   826→      const iso = foundAt ? new Date(foundAt) : null
+   827→      await apiPost('/api/public/found-report', {
+   828→        token,
+   829→        message: message.trim() || undefined,
+   830→        placeFound: placeFound.trim() || undefined,
+   831→        foundAt: iso && !Number.isNaN(iso.getTime()) ? iso.toISOString() : undefined,
+   832→        reporterContact: reporterContact.trim() || undefined,
+   833→        photo: photo ?? undefined,
+   834→      })
+   835→      onDone()
+   836→    } catch (err) {
+   837→      setFormError(err instanceof Error ? err.message : 'Sending failed. Please try again.')
+   838→    } finally {
+   839→      setSubmitting(false)
+   840→    }
+   841→  }
+   842→
+   843→  return (
+   844→    <RevealSide direction="right" className="pt-2">
+   845→      <form onSubmit={submit} className="liquid-glass space-y-4 rounded-[28px] p-5" noValidate>
+   846→        <div className="flex items-center gap-3">
+   847→          <button
+   848→            type="button"
+   849→            onClick={onCancel}
+   850→            aria-label={t.back}
+   851→            className="liquid-chip flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft"
+   852→          >
+   853→            <ArrowLeft className="h-4 w-4" aria-hidden />
+   854→          </button>
+   855→          <h2 className="font-display text-lg font-semibold text-ink">{t.reportFound}</h2>
+   856→        </div>
+   857→
+   858→        <div>
+   859→          <label htmlFor="fr-message" className="mb-1.5 block text-sm font-medium text-ink">
+   860→            {t.whatHappened}
+   861→          </label>
+   862→          <textarea
+   863→            id="fr-message"
+   864→            value={message}
+   865→            onChange={(e) => setMessage(e.target.value)}
+   866→            rows={4}
+   867→            maxLength={1000}
+   868→            className={TEXTAREA_CLASS}
+   869→            placeholder="Describe the item and its condition"
+   870→          />
+   871→        </div>
+   872→
+   873→        <div>
+   874→          <label htmlFor="fr-place" className="mb-1.5 block text-sm font-medium text-ink">
+   875→            {t.placeFound}
+   876→          </label>
+   877→          <input
+   878→            id="fr-place"
+   879→            value={placeFound}
+   880→            onChange={(e) => setPlaceFound(e.target.value)}
+   881→            maxLength={200}
+   882→            className={cn(INPUT_CLASS, 'h-12')}
+   883→            placeholder="e.g. Cafe table, Indiranagar"
+   884→          />
+   885→        </div>
+   886→
+   887→        <div>
+   888→          <label htmlFor="fr-time" className="mb-1.5 block text-sm font-medium text-ink">
+   889→            {t.foundAt}
+   890→          </label>
+   891→          <input
+   892→            id="fr-time"
+   893→            type="datetime-local"
+   894→            value={foundAt}
+   895→            onChange={(e) => setFoundAt(e.target.value)}
+   896→            className={cn(INPUT_CLASS, 'h-12')}
+   897→          />
+   898→        </div>
+   899→
+   900→        <div>
+   901→          <label htmlFor="fr-contact" className="mb-1.5 block text-sm font-medium text-ink">
+   902→            {t.yourContact}
+   903→          </label>
+   904→          <input
+   905→            id="fr-contact"
+   906→            value={reporterContact}
+   907→            onChange={(e) => setReporterContact(e.target.value)}
+   908→            maxLength={120}
+   909→            inputMode="text"
+   910→            autoComplete="off"
+   911→            className={cn(INPUT_CLASS, 'h-12')}
+   912→            placeholder="Phone or email (shared only with the owner)"
+   913→          />
+   914→        </div>
+   915→
+   916→        <div>
+   917→          <span className="mb-1.5 block text-sm font-medium text-ink">{t.addPhoto}</span>
+   918→          {photo ? (
+   919→            <div className="flex items-center gap-3 rounded-2xl border border-line bg-white/70 p-2.5">
+   920→              <img src={photo} alt="Attached item photo" className="h-14 w-14 rounded-lg object-cover" />
+   921→              <button
+   922→                type="button"
+   923→                onClick={() => setPhoto(null)}
+   924→                className="ml-auto flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-muted hover:text-ink"
+   925→                aria-label="Remove photo"
+   926→              >
+   927→                <X className="h-4 w-4" aria-hidden />
+   928→              </button>
+   929→            </div>
+   930→          ) : (
+   931→            <button
+   932→              type="button"
+   933→              onClick={() => fileRef.current?.click()}
+   934→              disabled={photoBusy}
+   935→              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-white/60 text-sm font-medium text-ink-soft"
+   936→            >
+   937→              {photoBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ImageIcon className="h-4 w-4" aria-hidden />}
+   938→              {photoBusy ? 'Processing...' : 'Choose a photo'}
+   939→            </button>
+   940→          )}
+   941→          <input
+   942→            ref={fileRef}
+   943→            type="file"
+   944→            accept="image/*"
+   945→            className="hidden"
+   946→            onChange={(e) => pickPhoto(e.target.files?.[0])}
+   947→          />
+   948→        </div>
+   949→
+   950→        {formError ? (
+   951→          <p role="alert" className={FORM_ERROR_CLASS}>
+   952→            {formError}
+   953→          </p>
+   954→        ) : null}
+   955→
+   956→        <button
+   957→          type="submit"
+   958→          disabled={submitting || photoBusy}
+   959→          className="liquid-btn liquid-btn-primary min-h-12 w-full text-base disabled:opacity-60"
+   960→        >
+   961→          {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Send className="h-5 w-5" aria-hidden />}
+   962→          {submitting ? 'Sending...' : t.sendReport}
+   963→        </button>
+   964→      </form>
+   965→    </RevealSide>
+   966→  )
+   967→}
+   968→
+   969→/* ------------------------------------------------------------------ */
+   970→/* Secure message form                                                 */
+   971→/* ------------------------------------------------------------------ */
+   972→
+   973→function MessageForm({
+   974→  t,
+   975→  token,
+   976→  onDone,
+   977→  onCancel,
+   978→}: {
+   979→  t: Copy
+   980→  token: string
+   981→  onDone: () => void
+   982→  onCancel: () => void
+   983→}) {
+   984→  const [message, setMessage] = useState('')
+   985→  const [submitting, setSubmitting] = useState(false)
+   986→  const [formError, setFormError] = useState<string | null>(null)
+   987→
+   988→  async function submit(e: FormEvent) {
+   989→    e.preventDefault()
+   990→    if (!message.trim()) {
+   991→      setFormError('Write a short message first.')
+   992→      return
+   993→    }
+   994→    setFormError(null)
+   995→    setSubmitting(true)
+   996→    try {
+   997→      await apiPost('/api/public/message', { token, message: message.trim() })
+   998→      onDone()
+   999→    } catch (err) {
+  1000→      setFormError(err instanceof Error ? err.message : 'Sending failed. Please try again.')
+  1001→    } finally {
+  1002→      setSubmitting(false)
+  1003→    }
+  1004→  }
+  1005→
+  1006→  return (
+  1007→    <RevealSide direction="left" className="pt-2">
+  1008→      <form onSubmit={submit} className="liquid-glass space-y-4 rounded-[28px] p-5" noValidate>
+  1009→        <div className="flex items-center gap-3">
+  1010→          <button
+  1011→            type="button"
+  1012→            onClick={onCancel}
+  1013→            aria-label={t.back}
+  1014→            className="liquid-chip flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-soft"
+  1015→          >
+  1016→            <ArrowLeft className="h-4 w-4" aria-hidden />
+  1017→          </button>
+  1018→          <h2 className="font-display text-lg font-semibold text-ink">{t.messageOwner}</h2>
+  1019→        </div>
+  1020→        <p className="text-sm leading-relaxed text-ink-soft">
+  1021→          The owner never sees your number unless you choose to share it. Messages are relayed securely.
+  1022→        </p>
+  1023→        <div>
+  1024→          <label htmlFor="sm-message" className="mb-1.5 block text-sm font-medium text-ink">
+  1025→            {t.message}
+  1026→          </label>
+  1027→          <textarea
+  1028→            id="sm-message"
+  1029→            value={message}
+  1030→            onChange={(e) => setMessage(e.target.value)}
+  1031→            rows={5}
+  1032→            maxLength={1000}
+  1033→            className={TEXTAREA_CLASS}
+  1034→            placeholder="Keep it simple - say what you found and how to reach you"
+  1035→          />
+  1036→        </div>
+  1037→        {formError ? (
+  1038→          <p role="alert" className={FORM_ERROR_CLASS}>
+  1039→            {formError}
+  1040→          </p>
+  1041→        ) : null}
+  1042→        <button
+  1043→          type="submit"
+  1044→          disabled={submitting}
+  1045→          className="liquid-btn liquid-btn-primary min-h-12 w-full text-base disabled:opacity-60"
+  1046→        >
+  1047→          {submitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <Send className="h-5 w-5" aria-hidden />}
+  1048→          {submitting ? 'Sending...' : t.sendMessage}
+  1049→        </button>
+  1050→      </form>
+  1051→    </RevealSide>
+  1052→  )
+  1053→}
+  1054→
+  1055→/* ------------------------------------------------------------------ */
+  1056→/* Emergency view - calm, large type, approved contacts only           */
+  1057→/* ------------------------------------------------------------------ */
+  1058→
+  1059→function EmergencyBody({
+  1060→  t,
+  1061→  lang,
+  1062→  onLangChange,
+  1063→  profile,
+  1064→  emergency,
+  1065→}: {
+  1066→  t: Copy
+  1067→  lang: Lang
+  1068→  onLangChange: (l: Lang) => void
+  1069→  profile: PublicProfile
+  1070→  emergency: NonNullable<ScanResponse['emergency']>
+  1071→}) {
+  1072→  const accent = safeAccent(profile.accent)
+  1073→  const contacts = useMemo(() => emergency.contacts ?? [], [emergency.contacts])
+  1074→
+  1075→  return (
+  1076→    <main className="mx-auto w-full max-w-md flex-1 px-4 pb-2 sm:px-5">
+  1077→      <div className="flex justify-end pb-1">
+  1078→        <MountIn delay={0.05}>
+  1079→          <LanguageToggle lang={lang} onChange={onLangChange} />
+  1080→        </MountIn>
+  1081→      </div>
+  1082→
+  1083→      <div className="space-y-4">
+  1084→        {/* Hero - the identity card */}
+  1085→        <Reveal3D lift={40} amount={14}>
+  1086→          <div className="relative">
+  1087→            <HeroOrbits />
+  1088→            <div className="liquid-glass relative rounded-[28px] p-5 sm:p-6">
+  1089→              <FloatingOrbs count={3} />
+  1090→              <div className="relative space-y-4">
+  1091→                <div className="flex flex-wrap items-center gap-2">
+  1092→                  <span className="liquid-chip inline-flex items-center gap-1.5 rounded-full border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-red-700">
+  1093→                    <HeartPulse className="h-3.5 w-3.5" aria-hidden /> {t.emergency}
+  1094→                  </span>
+  1095→                  <PurposeChip purposeLabel={profile.purposeLabel} accent={accent} />
+  1096→                </div>
+  1097→
+  1098→                <h1 className="break-words font-display text-4xl font-semibold leading-tight tracking-tight text-ink">
+  1099→                  {emergency.personName || (typeof profile.fields.publicName === 'string' ? profile.fields.publicName : '')}
+  1100→                </h1>
+  1101→
+  1102→                {emergency.medicalAlert ? (
+  1103→                  <div
+  1104→                    role="alert"
+  1105→                    className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-[16px] text-amber-800"
+  1106→                  >
+  1107→                    <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-warn" aria-hidden />
+  1108→                    <span className="break-words leading-relaxed">{emergency.medicalAlert}</span>
+  1109→                  </div>
+  1110→                ) : null}
+  1111→              </div>
+  1112→            </div>
+  1113→          </div>
+  1114→        </Reveal3D>
+  1115→
+  1116→        {/* Owner instructions - flies in from the left */}
+  1117→        {emergency.instructions ? (
+  1118→          <RevealSide direction="left">
+  1119→            <section className="liquid-glass rounded-3xl p-4 sm:p-5" aria-label={t.ownerInstructions}>
+  1120→              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{t.ownerInstructions}</p>
+  1121→              <p className="mt-2 whitespace-pre-wrap break-words text-[17px] leading-relaxed text-ink">
+  1122→                {emergency.instructions}
+  1123→              </p>
+  1124→            </section>
+  1125→          </RevealSide>
+  1126→        ) : null}
+  1127→
+  1128→        {/* Approved detail sections - blood group, conditions the owner chose to share, etc. */}
+  1129→        {profile.customFields && profile.customFields.length > 0 ? (
+  1130→          <RevealSide direction="right">
+  1131→            <SectionedFields customFields={profile.customFields} accent={accent} />
+  1132→          </RevealSide>
+  1133→        ) : null}
+  1134→
+  1135→        <GlowDivider />
+  1136→
+  1137→        {contacts.length > 0 ? (
+  1138→          <section aria-label="Guardian contacts" className="space-y-2.5">
+  1139→            <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+  1140→              {lang === 'hi' ? 'गार्जियन संपर्क' : 'Guardian contacts'}
+  1141→            </p>
+  1142→            <Stagger className="space-y-2.5">
+  1143→              {contacts.map((c, i) => (
+  1144→                <StaggerItem key={`${c.name}-${i}`}>
+  1145→                  <ContactCard contact={c} t={t} />
+  1146→                </StaggerItem>
+  1147→              ))}
+  1148→            </Stagger>
+  1149→          </section>
+  1150→        ) : null}
+  1151→
+  1152→        {/* Static buffer under every whileInView block (see FinderHome). */}
+  1153→        <p className="pb-2 text-center text-[12px] leading-relaxed text-ink-soft">{t.privacyNote}</p>
+  1154→      </div>
+  1155→    </main>
+  1156→  )
+  1157→}
+  1158→
+  1159→function ContactCard({ contact, t }: { contact: EmergencyContact; t: Copy }) {
+  1160→  const availability = availabilityLabel(contact.availability)
+  1161→  const phone = contact.maskedPhone
+  1162→  const dialable = !!phone && !phone.includes('*')
+  1163→
+  1164→  return (
+  1165→    <div className="liquid-glass rounded-3xl p-4">
+  1166→      <div className="flex items-start justify-between gap-3">
+  1167→        <div className="min-w-0">
+  1168→          <p className="flex flex-wrap items-center gap-2 text-[17px] font-semibold text-ink">
+  1169→            <span className="break-words">{contact.name}</span>
+  1170→            {contact.verified ? (
+  1171→              <span className="liquid-chip inline-flex items-center gap-1 rounded-full border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+  1172→                <ShieldCheck className="h-3 w-3" aria-hidden /> {t.verifiedContact}
+  1173→              </span>
+  1174→            ) : null}
+  1175→          </p>
+  1176→          <p className="mt-0.5 text-sm text-ink-soft">{contact.relation.replaceAll('_', ' ').toLowerCase()}</p>
+  1177→        </div>
+  1178→        <span className={cn('shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium', availability.tone)}>
+  1179→          {availability.label}
+  1180→        </span>
+  1181→      </div>
+  1182→
+  1183→      {dialable ? (
+  1184→        <a
+  1185→          href={`tel:${phone.replaceAll(' ', '')}`}
+  1186→          className="liquid-btn liquid-btn-primary mt-3.5 min-h-12 w-full text-base"
+  1187→          aria-label={`${t.call} ${contact.name}`}
+  1188→        >
+  1189→          <Phone className="h-5 w-5" aria-hidden /> {t.call} {contact.name.split(' ')[0]}
+  1190→        </a>
+  1191→      ) : phone ? (
+  1192→        <div className="liquid-btn liquid-btn-ghost mt-3.5 min-h-12 w-full cursor-default text-sm font-medium">
+  1193→          <PhoneOff className="h-4 w-4" aria-hidden /> {t.revealApproval}
+  1194→        </div>
+  1195→      ) : (
+  1196→        <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-soft">
+  1197→          <Lock className="h-3.5 w-3.5" aria-hidden /> {t.privacyNote}
+  1198→        </p>
+  1199→      )}
+  1200→    </div>
+  1201→  )
+  1202→}
+  1203→

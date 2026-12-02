@@ -1,0 +1,748 @@
+     1→'use client'
+     2→
+     3→import { useEffect, useMemo, useState } from 'react'
+     4→import { IndianRupee, Loader2, Package, Search, Truck, Undo2, X } from 'lucide-react'
+     5→import { toast } from 'sonner'
+     6→import { EmptyState } from '@/components/shared/empty-state'
+     7→import { Reveal, RevealSide, Stagger, StaggerItem } from '@/components/shared/reveal'
+     8→import { Float3D } from '@/components/shared/scroll-3d'
+     9→import { FloatingOrbs } from '@/components/shared/app-fx'
+    10→import { Badge } from '@/components/ui/badge'
+    11→import { Button } from '@/components/ui/button'
+    12→import {
+    13→  Dialog,
+    14→  DialogContent,
+    15→  DialogDescription,
+    16→  DialogFooter,
+    17→  DialogHeader,
+    18→  DialogTitle,
+    19→} from '@/components/ui/dialog'
+    20→import { Input } from '@/components/ui/input'
+    21→import { Label } from '@/components/ui/label'
+    22→import {
+    23→  Select,
+    24→  SelectContent,
+    25→  SelectItem,
+    26→  SelectTrigger,
+    27→  SelectValue,
+    28→} from '@/components/ui/select'
+    29→import {
+    30→  Sheet,
+    31→  SheetContent,
+    32→  SheetDescription,
+    33→  SheetHeader,
+    34→  SheetTitle,
+    35→} from '@/components/ui/sheet'
+    36→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+    37→import { Textarea } from '@/components/ui/textarea'
+    38→import { apiPatch, useApi } from '@/lib/use-api'
+    39→import { cn } from '@/lib/utils'
+    40→import { useAdminSession } from '../context'
+    41→import { AdminPageHeader, ConfirmDialog, fmtDate, fmtINR, LoadError, Pager, TableSkeleton } from '../kit'
+    42→
+    43→interface OrderItemRow {
+    44→  id: string
+    45→  name: string
+    46→  qty: number
+    47→  price: number
+    48→}
+    49→
+    50→interface OrderEvent {
+    51→  status: string
+    52→  note?: string | null
+    53→  createdAt: string
+    54→}
+    55→
+    56→interface OrderRow {
+    57→  id: string
+    58→  ref: string
+    59→  email: string
+    60→  total: number
+    61→  subtotal?: number
+    62→  discount?: number
+    63→  status: string
+    64→  paymentStatus: string
+    65→  paymentMethod: string
+    66→  paymentRef: string | null
+    67→  notes: string | null
+    68→  shipping?: string
+    69→  trackingCode?: string | null
+    70→  carrier?: string | null
+    71→  events?: OrderEvent[]
+    72→  createdAt: string
+    73→  items: OrderItemRow[]
+    74→}
+    75→
+    76→interface OrdersData {
+    77→  orders: OrderRow[]
+    78→  total: number
+    79→  pages: number
+    80→}
+    81→
+    82→interface ShippingInfo {
+    83→  name?: string
+    84→  phone?: string
+    85→  line1?: string
+    86→  line2?: string
+    87→  city?: string
+    88→  state?: string
+    89→  pincode?: string
+    90→}
+    91→
+    92→const ORDER_FLOW = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED'] as const
+    93→
+    94→const CARRIERS = ['BlueDart', 'Delhivery', 'DTDC', 'Ekart', 'India Post', 'XpressBees']
+    95→
+    96→const EVENT_DOT: Record<string, string> = {
+    97→  DELIVERED: 'bg-good',
+    98→  CANCELLED: 'bg-warn',
+    99→}
+   100→
+   101→const ORDER_STATUS_TONE: Record<string, string> = {
+   102→  PLACED: 'text-ink-soft',
+   103→  CONFIRMED: 'text-cyan-700',
+   104→  PACKED: 'text-ink',
+   105→  SHIPPED: 'text-brand-strong',
+   106→  DELIVERED: 'text-emerald-700',
+   107→  CANCELLED: 'text-red-600',
+   108→}
+   109→
+   110→const PAYMENT_TONE: Record<string, string> = {
+   111→  PENDING: 'border-amber-200 bg-amber-50 text-amber-700',
+   112→  PAID: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+   113→  REFUNDED: 'border-slate-200 bg-slate-100 text-slate-600',
+   114→  FAILED: 'border-red-200 bg-red-50 text-red-600',
+   115→}
+   116→
+   117→function parseShipping(raw?: string): ShippingInfo | null {
+   118→  if (!raw) return null
+   119→  try {
+   120→    const parsed = JSON.parse(raw) as ShippingInfo
+   121→    return typeof parsed === 'object' && parsed !== null ? parsed : null
+   122→  } catch {
+   123→    return null
+   124→  }
+   125→}
+   126→
+   127→function statusChip(status: string) {
+   128→  return (
+   129→    <span className={cn('inline-flex items-center gap-1.5 text-xs font-medium', ORDER_STATUS_TONE[status] ?? 'text-ink-soft')}>
+   130→      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+   131→      {status.charAt(0) + status.slice(1).toLowerCase()}
+   132→    </span>
+   133→  )
+   134→}
+   135→
+   136→function paymentChip(ps: string) {
+   137→  return (
+   138→    <Badge variant="outline" className={cn('text-[11px]', PAYMENT_TONE[ps] ?? 'border-line bg-secondary text-ink-soft')}>
+   139→      {ps.charAt(0) + ps.slice(1).toLowerCase()}
+   140→    </Badge>
+   141→  )
+   142→}
+   143→
+   144→function eventTitle(status: string) {
+   145→  return status.charAt(0) + status.slice(1).toLowerCase()
+   146→}
+   147→
+   148→export default function OrdersView() {
+   149→  const { admin } = useAdminSession()
+   150→  const canManage = admin.permissions.includes('orders.manage')
+   151→  const canSetPayment = admin.permissions.includes('payments.manage')
+   152→  const canRefund = admin.permissions.includes('refunds.process')
+   153→
+   154→  const [search, setSearch] = useState('')
+   155→  const [q, setQ] = useState('')
+   156→  const [status, setStatus] = useState('all')
+   157→  const [payment, setPayment] = useState('all')
+   158→  const [page, setPage] = useState(1)
+   159→
+   160→  useEffect(() => {
+   161→    const t = setTimeout(() => {
+   162→      setQ(search.trim())
+   163→      setPage(1)
+   164→    }, 350)
+   165→    return () => clearTimeout(t)
+   166→  }, [search])
+   167→
+   168→  const url = useMemo(() => {
+   169→    const params = new URLSearchParams()
+   170→    if (q) params.set('q', q)
+   171→    if (status !== 'all') params.set('status', status)
+   172→    if (payment !== 'all') params.set('payment', payment)
+   173→    params.set('page', String(page))
+   174→    return `/api/admin/orders?${params.toString()}`
+   175→  }, [q, status, payment, page])
+   176→
+   177→  const { data, error, loading, refresh } = useApi<OrdersData>(url)
+   178→
+   179→  const [selected, setSelected] = useState<OrderRow | null>(null)
+   180→  const [busy, setBusy] = useState(false)
+   181→  const [paymentRef, setPaymentRef] = useState('')
+   182→  const [refundAmount, setRefundAmount] = useState('')
+   183→  const [note, setNote] = useState('')
+   184→  const [cancelConfirm, setCancelConfirm] = useState(false)
+   185→  const [trackOpen, setTrackOpen] = useState(false)
+   186→  const [carrier, setCarrier] = useState('')
+   187→  const [trackingCode, setTrackingCode] = useState('')
+   188→
+   189→  function openOrder(o: OrderRow) {
+   190→    setSelected(o)
+   191→    setPaymentRef(o.paymentRef ?? '')
+   192→    setRefundAmount(String(o.total / 100))
+   193→    setNote(o.notes ?? '')
+   194→    setCarrier(o.carrier ?? '')
+   195→    setTrackingCode(o.trackingCode ?? '')
+   196→    setTrackOpen(false)
+   197→  }
+   198→
+   199→  async function patchOrder(payload: Record<string, unknown>, successMessage: string): Promise<boolean> {
+   200→    if (!selected) return false
+   201→    setBusy(true)
+   202→    try {
+   203→      const result = await apiPatch<{ order: OrderRow }>('/api/admin/orders', payload)
+   204→      if (result?.order) setSelected(result.order)
+   205→      toast.success(successMessage)
+   206→      refresh()
+   207→      return true
+   208→    } catch (e) {
+   209→      toast.error(e instanceof Error ? e.message : 'Action failed')
+   210→      return false
+   211→    } finally {
+   212→      setBusy(false)
+   213→    }
+   214→  }
+   215→
+   216→  async function submitTracking() {
+   217→    if (!selected) return
+   218→    const okDone = await patchOrder(
+   219→      {
+   220→        id: selected.id,
+   221→        action: 'set_tracking',
+   222→        carrier: carrier.trim() || undefined,
+   223→        trackingCode: trackingCode.trim() || undefined,
+   224→      },
+   225→      'Tracking updated'
+   226→    )
+   227→    if (okDone) {
+   228→      setTrackOpen(false)
+   229→      setCarrier(carrier.trim())
+   230→      setTrackingCode(trackingCode.trim())
+   231→    }
+   232→  }
+   233→
+   234→  const shipping = selected ? parseShipping(selected.shipping) : null
+   235→  const currentIndex = selected ? ORDER_FLOW.indexOf(selected.status as (typeof ORDER_FLOW)[number]) : -1
+   236→  const nextStatus = currentIndex >= 0 && currentIndex < ORDER_FLOW.length - 1 ? ORDER_FLOW[currentIndex + 1] : null
+   237→
+   238→  return (
+   239→    <div className="space-y-5">
+   240→      <AdminPageHeader title="Orders" description="Fulfilment pipeline and payment coordination." />
+   241→
+   242→      <RevealSide direction="left" delay={0.08} distance={48}>
+   243→      <div className="glass-chip flex flex-wrap items-center gap-2 rounded-xl p-2 sm:p-2.5">
+   244→        <div className="relative w-full max-w-xs">
+   245→          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+   246→          <Input
+   247→            aria-label="Search orders"
+   248→            placeholder="Search ref or email..."
+   249→            value={search}
+   250→            onChange={(e) => setSearch(e.target.value)}
+   251→            className="h-10 pl-9 pr-8"
+   252→          />
+   253→          {search ? (
+   254→            <button
+   255→              aria-label="Clear search"
+   256→              onClick={() => setSearch('')}
+   257→              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-soft hover:text-ink"
+   258→            >
+   259→              <X className="h-3.5 w-3.5" aria-hidden />
+   260→            </button>
+   261→          ) : null}
+   262→        </div>
+   263→        <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1) }}>
+   264→          <SelectTrigger className="h-10 w-40" aria-label="Filter by order status">
+   265→            <SelectValue />
+   266→          </SelectTrigger>
+   267→          <SelectContent>
+   268→            <SelectItem value="all">All statuses</SelectItem>
+   269→            {[...ORDER_FLOW, 'CANCELLED'].map((s) => (
+   270→              <SelectItem key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</SelectItem>
+   271→            ))}
+   272→          </SelectContent>
+   273→        </Select>
+   274→        <Select value={payment} onValueChange={(v) => { setPayment(v); setPage(1) }}>
+   275→          <SelectTrigger className="h-10 w-44" aria-label="Filter by payment status">
+   276→            <SelectValue />
+   277→          </SelectTrigger>
+   278→          <SelectContent>
+   279→            <SelectItem value="all">All payments</SelectItem>
+   280→            {['PENDING', 'PAID', 'REFUNDED', 'FAILED'].map((s) => (
+   281→              <SelectItem key={s} value={s}>{s.charAt(0) + s.slice(1).toLowerCase()}</SelectItem>
+   282→            ))}
+   283→          </SelectContent>
+   284→        </Select>
+   285→        <Float3D y={6} className="hidden sm:block">
+   286→          <span
+   287→            aria-hidden
+   288→            className="glass-chip neon-teal flex h-10 w-10 items-center justify-center rounded-xl text-brand"
+   289→          >
+   290→            <Truck className="h-5 w-5" aria-hidden />
+   291→          </span>
+   292→        </Float3D>
+   293→      </div>
+   294→      </RevealSide>
+   295→
+   296→      {loading && !data ? (
+   297→        <Reveal y={14}>
+   298→          <TableSkeleton rows={6} cols={6} />
+   299→        </Reveal>
+   300→      ) : error ? (
+   301→        <Reveal y={14}>
+   302→          <LoadError message={error} onRetry={refresh} />
+   303→        </Reveal>
+   304→      ) : !data || data.orders.length === 0 ? (
+   305→        <Reveal y={14}>
+   306→          <EmptyState
+   307→            icon={<Package className="h-5 w-5" aria-hidden />}
+   308→            title="No orders found"
+   309→            description={q ? `Nothing matches "${q}".` : 'Orders placed in the store will appear here.'}
+   310→          />
+   311→        </Reveal>
+   312→      ) : (
+   313→        <>
+   314→          <Reveal delay={0.12} y={18}>
+   315→          <div className="liquid-glass relative hidden overflow-hidden rounded-xl md:block">
+   316→            <FloatingOrbs count={4} className="opacity-50" />
+   317→            <Table>
+   318→              <TableHeader>
+   319→                <TableRow className="bg-muted/40 hover:bg-muted/40">
+   320→                  <TableHead className="pl-4">Order</TableHead>
+   321→                  <TableHead>Customer</TableHead>
+   322→                  <TableHead>Total</TableHead>
+   323→                  <TableHead>Status</TableHead>
+   324→                  <TableHead>Payment</TableHead>
+   325→                  <TableHead className="pr-4">Placed</TableHead>
+   326→                </TableRow>
+   327→              </TableHeader>
+   328→              <TableBody>
+   329→                {data.orders.map((o) => (
+   330→                  <TableRow
+   331→                    key={o.id}
+   332→                    className="h-11 cursor-pointer"
+   333→                    onClick={() => openOrder(o)}
+   334→                  >
+   335→                    <TableCell className="pl-4">
+   336→                      <p className="font-mono text-[13px] font-medium text-ink">{o.ref}</p>
+   337→                      <p className="text-xs text-ink-soft">{o.items.length} item{o.items.length === 1 ? '' : 's'}</p>
+   338→                    </TableCell>
+   339→                    <TableCell className="max-w-40 truncate text-[13px] text-ink">{o.email}</TableCell>
+   340→                    <TableCell className="text-[13px] font-medium tabular-nums text-ink">{fmtINR(o.total)}</TableCell>
+   341→                    <TableCell>{statusChip(o.status)}</TableCell>
+   342→                    <TableCell>
+   343→                      <div className="flex items-center gap-2">
+   344→                        {paymentChip(o.paymentStatus)}
+   345→                        <span className="text-xs text-ink-soft">{o.paymentMethod.replaceAll('_', ' ')}</span>
+   346→                      </div>
+   347→                    </TableCell>
+   348→                    <TableCell className="pr-4 text-xs text-ink-soft">{fmtDate(o.createdAt)}</TableCell>
+   349→                  </TableRow>
+   350→                ))}
+   351→              </TableBody>
+   352→            </Table>
+   353→          </div>
+   354→          </Reveal>
+   355→
+   356→          <Stagger className="space-y-2.5 md:hidden">
+   357→            {data.orders.map((o) => (
+   358→              <StaggerItem key={o.id}>
+   359→                <button
+   360→                  onClick={() => openOrder(o)}
+   361→                  className="glass-hover w-full rounded-xl border border-line bg-card p-4 text-left"
+   362→                >
+   363→                <div className="flex items-start justify-between gap-2">
+   364→                  <div className="min-w-0">
+   365→                    <p className="font-mono text-sm font-medium text-ink">{o.ref}</p>
+   366→                    <p className="truncate text-xs text-ink-soft">{o.email}</p>
+   367→                  </div>
+   368→                  <p className="text-sm font-semibold tabular-nums text-ink">{fmtINR(o.total)}</p>
+   369→                </div>
+   370→                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+   371→                  {statusChip(o.status)}
+   372→                  {paymentChip(o.paymentStatus)}
+   373→                  <span className="text-xs text-ink-soft">{fmtDate(o.createdAt)}</span>
+   374→                </div>
+   375→                </button>
+   376→              </StaggerItem>
+   377→            ))}
+   378→          </Stagger>
+   379→
+   380→          <Reveal delay={0.18} y={10}>
+   381→            <Pager page={page} pages={data.pages} total={data.total} onChange={setPage} />
+   382→          </Reveal>
+   383→        </>
+   384→      )}
+   385→
+   386→      {/* Order detail sheet */}
+   387→      <Sheet open={!!selected} onOpenChange={(open) => { if (!open) setSelected(null) }}>
+   388→        <SheetContent className="w-full overflow-y-auto sm:max-w-md thin-scroll">
+   389→          {selected ? (
+   390→            <div className="space-y-6 py-2">
+   391→              <SheetHeader className="pb-0">
+   392→                <SheetTitle className="font-display font-mono text-lg">{selected.ref}</SheetTitle>
+   393→                <SheetDescription>
+   394→                  {selected.email} - placed {fmtDate(selected.createdAt)}
+   395→                </SheetDescription>
+   396→              </SheetHeader>
+   397→
+   398→              {/* Items */}
+   399→              <section aria-label="Items">
+   400→                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Items</h3>
+   401→                <ul className="divide-y divide-line rounded-xl border border-line">
+   402→                  {selected.items.map((item) => (
+   403→                    <li key={item.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+   404→                      <div className="min-w-0">
+   405→                        <p className="truncate text-[13px] text-ink">{item.name}</p>
+   406→                        <p className="text-xs text-ink-soft">Qty {item.qty}</p>
+   407→                      </div>
+   408→                      <p className="text-[13px] font-medium tabular-nums text-ink">{fmtINR(item.price * item.qty)}</p>
+   409→                    </li>
+   410→                  ))}
+   411→                  <li className="flex items-center justify-between bg-muted/40 px-3.5 py-2.5">
+   412→                    <span className="text-[13px] font-medium text-ink">Total</span>
+   413→                    <span className="text-[13px] font-semibold tabular-nums text-ink">{fmtINR(selected.total)}</span>
+   414→                  </li>
+   415→                </ul>
+   416→              </section>
+   417→
+   418→              {/* Shipping */}
+   419→              <section aria-label="Shipping address">
+   420→                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Shipping</h3>
+   421→                {shipping ? (
+   422→                  <div className="liquid-glass rounded-xl px-3.5 py-3 text-[13px] leading-relaxed text-ink">
+   423→                    {shipping.name ? <p className="font-medium">{shipping.name}</p> : null}
+   424→                    {shipping.phone ? <p className="text-ink-soft">{shipping.phone}</p> : null}
+   425→                    <p>{[shipping.line1, shipping.line2].filter(Boolean).join(', ')}</p>
+   426→                    <p className="text-ink-soft">
+   427→                      {[shipping.city, shipping.state, shipping.pincode].filter(Boolean).join(' - ')}
+   428→                    </p>
+   429→                  </div>
+   430→                ) : (
+   431→                  <p className="rounded-xl border border-dashed px-3.5 py-3 text-[13px] text-ink-soft">
+   432→                    Shipping details unavailable.
+   433→                  </p>
+   434→                )}
+   435→              </section>
+   436→
+   437→              {/* Delivery tracking */}
+   438→              <section aria-label="Delivery tracking">
+   439→                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Delivery tracking</h3>
+   440→                <div className="liquid-glass space-y-3 rounded-xl p-3.5">
+   441→                  <div className="flex items-center justify-between">
+   442→                    <span className="text-[13px] text-ink">Carrier</span>
+   443→                    <span className="text-[13px] text-ink-soft">{selected.carrier || 'Not set'}</span>
+   444→                  </div>
+   445→                  <div className="flex items-center justify-between">
+   446→                    <span className="text-[13px] text-ink">Tracking code</span>
+   447→                    <span className="font-mono text-xs text-ink-soft">{selected.trackingCode || 'Not set'}</span>
+   448→                  </div>
+   449→                  {canManage ? (
+   450→                    <Button
+   451→                      size="sm"
+   452→                      variant="outline"
+   453→                      className="h-9"
+   454→                      disabled={busy}
+   455→                      onClick={() => {
+   456→                        setCarrier(selected.carrier ?? '')
+   457→                        setTrackingCode(selected.trackingCode ?? '')
+   458→                        setTrackOpen(true)
+   459→                      }}
+   460→                    >
+   461→                      <Truck className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Update tracking
+   462→                    </Button>
+   463→                  ) : (
+   464→                    <p className="text-xs text-ink-soft">Tracking updates require the Order Manager role.</p>
+   465→                  )}
+   466→                </div>
+   467→              </section>
+   468→
+   469→              {/* Fulfilment stepper */}
+   470→              <section aria-label="Fulfilment">
+   471→                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Fulfilment</h3>
+   472→                {selected.status === 'CANCELLED' ? (
+   473→                  <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13px] text-red-700">
+   474→                    This order was cancelled.
+   475→                  </p>
+   476→                ) : (
+   477→                  <div className="space-y-3">
+   478→                    <ol className="flex items-center">
+   479→                      {ORDER_FLOW.map((s, i) => (
+   480→                        <li key={s} className="flex flex-1 items-center last:flex-none">
+   481→                          <div className="flex flex-col items-center gap-1">
+   482→                            <span
+   483→                              className={cn(
+   484→                                'flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold',
+   485→                                i <= currentIndex ? 'bg-brand text-white' : 'bg-secondary text-ink-soft'
+   486→                              )}
+   487→                              aria-current={selected.status === s ? 'step' : undefined}
+   488→                            >
+   489→                              {i + 1}
+   490→                            </span>
+   491→                            <span className={cn('text-[10px] font-medium', i <= currentIndex ? 'text-ink' : 'text-ink-soft')}>
+   492→                              {s.charAt(0) + s.slice(1).toLowerCase()}
+   493→                            </span>
+   494→                          </div>
+   495→                          {i < ORDER_FLOW.length - 1 ? (
+   496→                            <span className={cn('mx-1 mb-4 h-0.5 flex-1', i < currentIndex ? 'bg-brand' : 'bg-secondary')} aria-hidden />
+   497→                          ) : null}
+   498→                        </li>
+   499→                      ))}
+   500→                    </ol>
+   501→                    {canManage ? (
+   502→                      <div className="flex flex-wrap gap-2">
+   503→                        {nextStatus ? (
+   504→                          <Button
+   505→                            size="sm"
+   506→                            className="liquid-btn liquid-btn-primary h-9"
+   507→                            disabled={busy}
+   508→                            onClick={() => patchOrder({ id: selected.id, action: 'set_status', status: nextStatus }, `Order marked ${nextStatus.toLowerCase()}`)}
+   509→                          >
+   510→                            {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+   511→                            Advance to {nextStatus.charAt(0) + nextStatus.slice(1).toLowerCase()}
+   512→                          </Button>
+   513→                        ) : (
+   514→                          <p className="text-[13px] text-emerald-700">Delivered - nothing further to do.</p>
+   515→                        )}
+   516→                        <Button
+   517→                          size="sm"
+   518→                          variant="outline"
+   519→                          className="h-9 border-red-200 text-red-600 hover:bg-red-50"
+   520→                          disabled={busy}
+   521→                          onClick={() => setCancelConfirm(true)}
+   522→                        >
+   523→                          Cancel order
+   524→                        </Button>
+   525→                      </div>
+   526→                    ) : (
+   527→                      <p className="text-xs text-ink-soft">Status updates require the Order Manager role.</p>
+   528→                    )}
+   529→                  </div>
+   530→                )}
+   531→              </section>
+   532→
+   533→              {/* Order timeline */}
+   534→              <section aria-label="Order timeline">
+   535→                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Order timeline</h3>
+   536→                {(selected.events ?? []).length === 0 ? (
+   537→                  <p className="rounded-xl border border-dashed px-3.5 py-3 text-[13px] text-ink-soft">
+   538→                    No events recorded for this order yet.
+   539→                  </p>
+   540→                ) : (
+   541→                  <ol className="relative space-y-4 border-l border-line pl-5">
+   542→                    {(selected.events ?? []).map((ev, i) => {
+   543→                      const events = selected.events ?? []
+   544→                      const isLatest = i === events.length - 1
+   545→                      return (
+   546→                        <li key={`${ev.status}-${ev.createdAt}-${i}`} className="relative">
+   547→                          <span
+   548→                            className={cn(
+   549→                              'absolute -left-[25px] top-0.5 h-2.5 w-2.5 rounded-full ring-4 ring-background',
+   550→                              EVENT_DOT[ev.status] ?? 'bg-brand'
+   551→                            )}
+   552→                            aria-hidden
+   553→                          />
+   554→                          <p className={cn('text-[13px]', isLatest ? 'font-semibold text-ink' : 'text-ink-soft')}>
+   555→                            {eventTitle(ev.status)}
+   556→                            {isLatest ? (
+   557→                              <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-brand-strong">
+   558→                                Latest
+   559→                              </span>
+   560→                            ) : null}
+   561→                          </p>
+   562→                          {ev.note ? <p className="mt-0.5 text-xs text-ink-soft">{ev.note}</p> : null}
+   563→                          <p className="mt-0.5 text-[11px] text-ink-soft">{fmtDate(ev.createdAt)}</p>
+   564→                        </li>
+   565→                      )
+   566→                    })}
+   567→                  </ol>
+   568→                )}
+   569→              </section>
+   570→
+   571→              {/* Payment actions */}
+   572→              <section aria-label="Payment">
+   573→                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Payment</h3>
+   574→                <div className="liquid-glass space-y-3 rounded-xl p-3.5">
+   575→                  <div className="flex items-center justify-between">
+   576→                    <span className="text-[13px] text-ink">Status</span>
+   577→                    {paymentChip(selected.paymentStatus)}
+   578→                  </div>
+   579→                  <div className="flex items-center justify-between">
+   580→                    <span className="text-[13px] text-ink">Method</span>
+   581→                    <span className="text-[13px] text-ink-soft">{selected.paymentMethod.replaceAll('_', ' ')}</span>
+   582→                  </div>
+   583→                  {selected.paymentRef ? (
+   584→                    <div className="flex items-center justify-between">
+   585→                      <span className="text-[13px] text-ink">Reference</span>
+   586→                      <span className="font-mono text-xs text-ink-soft">{selected.paymentRef}</span>
+   587→                    </div>
+   588→                  ) : null}
+   589→
+   590→                  {canSetPayment && selected.paymentStatus !== 'PAID' && selected.paymentStatus !== 'REFUNDED' ? (
+   591→                    <div className="space-y-2 border-t border-line pt-3">
+   592→                      <Label htmlFor="pay-ref" className="text-xs">Payment reference (UPI / txn id)</Label>
+   593→                      <div className="flex gap-2">
+   594→                        <Input
+   595→                          id="pay-ref"
+   596→                          value={paymentRef}
+   597→                          onChange={(e) => setPaymentRef(e.target.value)}
+   598→                          placeholder="e.g. UPI-4821..."
+   599→                          className="h-9"
+   600→                        />
+   601→                        <Button
+   602→                          size="sm"
+   603→                          className="liquid-btn liquid-btn-primary h-9 shrink-0"
+   604→                          disabled={busy}
+   605→                          onClick={() =>
+   606→                            patchOrder(
+   607→                              { id: selected.id, action: 'set_payment', paymentStatus: 'PAID', paymentRef: paymentRef.trim() || undefined },
+   608→                              'Payment marked as received'
+   609→                            )
+   610→                          }
+   611→                        >
+   612→                          <IndianRupee className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Mark paid
+   613→                        </Button>
+   614→                      </div>
+   615→                    </div>
+   616→                  ) : null}
+   617→
+   618→                  {canRefund && selected.paymentStatus === 'PAID' ? (
+   619→                    <div className="space-y-2 border-t border-line pt-3">
+   620→                      <Label htmlFor="refund-amount" className="text-xs">Refund amount (INR)</Label>
+   621→                      <div className="flex gap-2">
+   622→                        <Input
+   623→                          id="refund-amount"
+   624→                          inputMode="decimal"
+   625→                          value={refundAmount}
+   626→                          onChange={(e) => setRefundAmount(e.target.value)}
+   627→                          className="h-9"
+   628→                        />
+   629→                        <Button
+   630→                          size="sm"
+   631→                          variant="outline"
+   632→                          className="h-9 shrink-0 border-warn/50 text-orange-700 hover:bg-orange-50"
+   633→                          disabled={busy}
+   634→                          onClick={() => {
+   635→                            const rupees = Number(refundAmount)
+   636→                            if (!Number.isFinite(rupees) || rupees <= 0) {
+   637→                              toast.error('Enter a valid refund amount')
+   638→                              return
+   639→                            }
+   640→                            patchOrder(
+   641→                              { id: selected.id, action: 'refund', refundAmount: Math.round(rupees * 100) },
+   642→                              'Refund recorded'
+   643→                            )
+   644→                          }}
+   645→                        >
+   646→                          <Undo2 className="mr-1.5 h-3.5 w-3.5" aria-hidden /> Refund
+   647→                        </Button>
+   648→                      </div>
+   649→                    </div>
+   650→                  ) : null}
+   651→
+   652→                  {!canSetPayment || !canRefund ? (
+   653→                    <p className="text-xs text-ink-soft">
+   654→                      Payment and refund actions require the Finance Manager or Super Admin role.
+   655→                    </p>
+   656→                  ) : null}
+   657→                </div>
+   658→              </section>
+   659→
+   660→              {/* Internal note */}
+   661→              <section aria-label="Internal note">
+   662→                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Internal note</h3>
+   663→                <Textarea
+   664→                  aria-label="Internal note"
+   665→                  placeholder="Operational notes for staff (never shown to the customer)"
+   666→                  value={note}
+   667→                  onChange={(e) => setNote(e.target.value)}
+   668→                  className="min-h-20"
+   669→                />
+   670→                <Button
+   671→                  size="sm"
+   672→                  variant="outline"
+   673→                  className="mt-2 h-9"
+   674→                  disabled={busy || note.trim() === (selected.notes ?? '')}
+   675→                  onClick={() => patchOrder({ id: selected.id, action: 'note', note: note.trim() }, 'Note saved')}
+   676→                >
+   677→                  Save note
+   678→                </Button>
+   679→              </section>
+   680→            </div>
+   681→          ) : null}
+   682→        </SheetContent>
+   683→      </Sheet>
+   684→
+   685→      {/* Tracking dialog */}
+   686→      <Dialog open={trackOpen} onOpenChange={(open) => { if (!busy) setTrackOpen(open) }}>
+   687→        <DialogContent className="sm:max-w-sm">
+   688→          <DialogHeader>
+   689→            <DialogTitle>Update tracking</DialogTitle>
+   690→            <DialogDescription>
+   691→              Carrier and tracking code are shown to the customer with their order. Leave both empty to clear.
+   692→            </DialogDescription>
+   693→          </DialogHeader>
+   694→          <div className="grid gap-4 py-1">
+   695→            <div className="space-y-1.5">
+   696→              <Label htmlFor="track-carrier">Carrier</Label>
+   697→              <Input
+   698→                id="track-carrier"
+   699→                list="carrier-suggestions"
+   700→                value={carrier}
+   701→                onChange={(e) => setCarrier(e.target.value)}
+   702→                placeholder="e.g. Delhivery"
+   703→                className="h-9"
+   704→              />
+   705→              <datalist id="carrier-suggestions">
+   706→                {CARRIERS.map((c) => (
+   707→                  <option key={c} value={c} />
+   708→                ))}
+   709→              </datalist>
+   710→            </div>
+   711→            <div className="space-y-1.5">
+   712→              <Label htmlFor="track-code">Tracking code</Label>
+   713→              <Input
+   714→                id="track-code"
+   715→                value={trackingCode}
+   716→                onChange={(e) => setTrackingCode(e.target.value)}
+   717→                placeholder="e.g. D9876543210"
+   718→                className="h-9 font-mono"
+   719→              />
+   720→            </div>
+   721→          </div>
+   722→          <DialogFooter>
+   723→            <Button variant="outline" disabled={busy} className="liquid-btn liquid-btn-ghost" onClick={() => setTrackOpen(false)}>
+   724→              Cancel
+   725→            </Button>
+   726→            <Button className="liquid-btn liquid-btn-primary" onClick={submitTracking} disabled={busy}>
+   727→              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
+   728→              Save tracking
+   729→            </Button>
+   730→          </DialogFooter>
+   731→        </DialogContent>
+   732→      </Dialog>
+   733→
+   734→      <ConfirmDialog
+   735→        open={cancelConfirm}
+   736→        onOpenChange={setCancelConfirm}
+   737→        title="Cancel this order?"
+   738→        description="Cancelled orders stop the fulfilment pipeline. The customer is notified. Paid orders must be refunded first."
+   739→        confirmLabel="Cancel order"
+   740→        destructive
+   741→        onConfirm={() => {
+   742→          if (selected) patchOrder({ id: selected.id, action: 'set_status', status: 'CANCELLED' }, 'Order cancelled')
+   743→        }}
+   744→      />
+   745→    </div>
+   746→  )
+   747→}
+   748→

@@ -114,7 +114,7 @@ export default function NotificationsView({ nav }: { nav: DashboardNav }) {
 
       {error ? (
         <ErrorPanel message={error} onRetry={refresh} />
-      ) : loading ? (
+      ) : loading && !data ? (
         <ListSkeleton rows={5} />
       ) : list.length === 0 ? (
         <EmptyState

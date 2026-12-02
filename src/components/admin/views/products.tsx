@@ -349,8 +349,23 @@ export default function ProductsView() {
   function validate(): string | null {
     if (form.name.trim().length < 2) return 'Name needs at least 2 characters.'
     if (form.description.trim().length < 4) return 'Description needs at least 4 characters.'
+    // Number('') === 0 - an EMPTY price must not silently create a Rs 0
+    // product, and compareAt must stay above price or the discount badge
+    // shows a nonsensical/negative discount.
     const price = Number(form.priceRupees)
-    if (!Number.isFinite(price) || price < 0) return 'Enter a valid price in rupees.'
+    if (form.priceRupees.trim() === '' || !Number.isFinite(price) || price <= 0) {
+      return 'Enter a valid price above Rs 0.'
+    }
+    if (form.compareAtRupees.trim() !== '') {
+      const compareAt = Number(form.compareAtRupees)
+      if (!Number.isFinite(compareAt) || compareAt <= price) {
+        return 'Compare-at price must be HIGHER than the selling price (or left empty).'
+      }
+    }
+    const stock = Number(form.stock)
+    if (form.stock.trim() === '' || !Number.isFinite(stock) || stock < 0 || !Number.isInteger(stock)) {
+      return 'Stock must be a whole number of 0 or more.'
+    }
     return null
   }
 

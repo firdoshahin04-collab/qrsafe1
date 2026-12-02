@@ -62,16 +62,19 @@ const EMPTY_FORM: FormState = { name: '', email: '', message: '' }
 
 export default function FaqSupport() {
   const navigate = useAppStore((s) => s.navigate)
-  // Secret staff entry: rapid taps on the support email open the operations console.
+  // Secret staff entry: SIX rapid taps (<900ms apart) on the support email
+  // open the operations console. The stricter gesture means visitors who
+  // simply want to select/copy the address (the text is selectable now) can
+  // never land in the admin console by accident.
   const tapCount = useRef(0)
   const lastTapAt = useRef(0)
 
   const onSupportEmailTap = () => {
     const now = Date.now()
-    if (now - lastTapAt.current > 2500) tapCount.current = 0
+    if (now - lastTapAt.current > 900) tapCount.current = 0
     lastTapAt.current = now
     tapCount.current += 1
-    if (tapCount.current >= 5) {
+    if (tapCount.current >= 6) {
       tapCount.current = 0
       navigate('admin')
     }
@@ -157,7 +160,7 @@ export default function FaqSupport() {
                   type="button"
                   aria-label="Support email"
                   onClick={onSupportEmailTap}
-                  className="glass-chip mt-5 flex w-full cursor-pointer select-none items-center gap-3 rounded-full px-4 py-3 text-left transition-colors duration-300 hover:border-brand/40 hover:shadow-[0_0_24px_-8px_rgba(20,217,194,0.35)]"
+                  className="glass-chip mt-5 flex w-full cursor-pointer items-center gap-3 rounded-full px-4 py-3 text-left transition-colors duration-300 hover:border-brand/40 hover:shadow-[0_0_24px_-8px_rgba(20,217,194,0.35)]"
                 >
                   <Mail className="size-4 shrink-0 text-brand" />
                   <div className="min-w-0">

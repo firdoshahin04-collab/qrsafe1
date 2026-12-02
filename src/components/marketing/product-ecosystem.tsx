@@ -423,16 +423,29 @@ export default function ProductEcosystem() {
                 gap={0.035}
                 className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-5 xl:grid-cols-4"
               >
-                {visible.map((product, i) => (
-                  <StaggerItem key={product.id} y={22} className="h-full">
-                    <ProductCard
-                      product={product}
-                      bestseller={i === 0}
-                      commerceEnabled={commerceEnabled}
-                      onSelect={() => setDetail(product)}
-                    />
-                  </StaggerItem>
-                ))}
+                {visible.map((product, i) => {
+                  // Amazon/Flipkart behaviour on phones: with an ODD number of
+                  // products in a 2-column grid the lone last card otherwise
+                  // renders as a weird half-width rectangle. Spanning both
+                  // columns fixes the layout while md+ grids are unaffected.
+                  const loneLastOnMobile =
+                    visible.length % 2 === 1 && i === visible.length - 1
+                  return (
+                    <StaggerItem
+                      key={product.id}
+                      y={22}
+                      className={cn('h-full', loneLastOnMobile && 'max-md:col-span-2')}
+                    >
+                      <ProductCard
+                        product={product}
+                        bestseller={i === 0}
+                        commerceEnabled={commerceEnabled}
+                        wide={loneLastOnMobile}
+                        onSelect={() => setDetail(product)}
+                      />
+                    </StaggerItem>
+                  )
+                })}
               </Stagger>
             </PerspectiveGrid>
           )}
@@ -482,19 +495,33 @@ function ProductCard({
   bestseller,
   commerceEnabled,
   onSelect,
+  wide = false,
 }: {
   product: Product
   bestseller: boolean
   commerceEnabled: boolean
   onSelect: () => void
+  /** Lone last card in an odd mobile grid: renders as a compact horizontal
+      card (image left, info right) instead of a giant full-width square. */
+  wide?: boolean
 }) {
   const outOfStock = product.stock <= 0
   const features = Array.isArray(product.features) ? product.features : []
 
   return (
     <Tilt3D className="h-full rounded-2xl" max={7} glare>
-      <article className="glass glass-hover group relative flex h-full flex-col overflow-hidden rounded-2xl">
-        <div className="p-2.5 pb-0 sm:p-3">
+      <article
+        className={cn(
+          'glass glass-hover group relative flex h-full overflow-hidden rounded-2xl',
+          wide ? 'max-md:flex-row' : 'flex-col',
+        )}
+      >
+        <div
+          className={cn(
+            'p-2.5 pb-0 sm:p-3',
+            wide && 'max-md:w-[38%] max-md:shrink-0 max-md:p-2 max-md:pb-2',
+          )}
+        >
           <div className="relative overflow-hidden rounded-xl bg-gradient-to-b from-white/[0.08] to-transparent">
             <ProductImage product={product} />
             {bestseller && (
@@ -570,287 +597,7 @@ function ProductCard({
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* Product detail popup with schema-driven customisation form.          */
-/* Kept intact (exported) - its customisation logic powers the buy box  */
-/* inside ProductDetailPage; it stays available for quick-view reuse.   */
-/* ------------------------------------------------------------------ */
 
-export function ProductDialog({
-  product,
-  commerceEnabled,
-  onClose,
-}: {
-  product: Product
-  commerceEnabled: boolean
-  onClose: () => void
-}) {
-  const addToCart = useAppStore((s) => s.addToCart)
-  const schema: DetailField[] = Array.isArray(product.detailsSchema)
-    ? product.detailsSchema
-    : []
-  const features = Array.isArray(product.features) ? product.features : []
-  const outOfStock = product.stock <= 0
-  const maxQty = Math.max(1, Math.min(10, product.stock))
-
-  const [qty, setQty] = useState(1)
-  const [details, setDetails] = useState<Record<string, string>>({})
-  const [errors, setErrors] = useState<Partial<Record<string, string>>>({})
-  const [justAdded, setJustAdded] = useState(false)
-
-  const setDetail = (key: string, value: string) => {
-    setDetails((d) => ({ ...d, [key]: value }))
-    setErrors((e) => ({ ...e, [key]: undefined }))
-    setJustAdded(false)
-  }
-
-  const filledDetails = (): Record<string, string> => {
-    const out: Record<string, string> = {}
-    for (const f of schema) {
-      const v = (details[f.key] ?? '').trim()
-      if (v) out[f.key] = v
-    }
-    return out
-  }
-
-  const validate = (): boolean => {
-    const next: Record<string, string> = {}
-    for (const f of schema) {
-      const v = (details[f.key] ?? '').trim()
-      if (f.required && !v) {
-        next[f.key] = `${f.label} is required`
-        continue
-      }
-      if (f.type === 'tel' && v && v.replace(/\D/g, '').length < 10) {
-        next[f.key] = 'Enter a 10-digit phone number'
-      }
-    }
-    setErrors(next)
-    return Object.keys(next).length === 0
-  }
-
-  const buildLine = (): CartLine => ({
-    productId: product.id,
-    name: product.name,
-    price: product.price,
-    qty,
-    icon: product.icon || undefined,
-    image: product.image ?? undefined,
-    details: filledDetails(),
-  })
-
-  const handleAdd = () => {
-    if (!validate()) return
-    addToCart(buildLine())
-    setJustAdded(true)
-    toast.success(`${product.name} added to cart`)
-  }
-
-  const handleBuyNow = () => {
-    if (!validate()) return
-    addToCart(buildLine())
-    onClose()
-    toast.success('Added to cart', {
-      description: 'Complete checkout from the bag icon in the top navigation.',
-    })
-  }
-
-  const pct = discountPct(product)
-  const customised = Object.keys(filledDetails()).length
-
-  return (
-    <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="mkt-root max-h-[92vh] overflow-y-auto rounded-2xl border-white/10 p-0 sm:max-w-3xl">
-        <div className="grid md:grid-cols-[0.9fr_1.1fr]">
-          {/* Left: product visual */}
-          <div className="flex flex-col gap-4 bg-white/[0.04] p-5 md:p-6">
-            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.08] to-transparent">
-              <ProductImage product={product} iconClassName="size-16" />
-              {outOfStock && (
-                <div className="dk absolute inset-0 flex items-center justify-center bg-[#0a1424]/70 backdrop-blur-sm">
-                  <span className="glass-chip rounded-full px-3 py-1.5 text-xs font-bold text-white">
-                    Out of stock
-                  </span>
-                </div>
-              )}
-            </div>
-            {product.includesQrs > 1 && (
-              <p className="text-xs text-white/50">
-                Includes {product.includesQrs} QR tags in the box.
-              </p>
-            )}
-          </div>
-
-          {/* Right: details + customisation */}
-          <div className="flex flex-col gap-4 p-5 md:p-6">
-            <div>
-              <CategoryTag category={product.category} />
-              <DialogTitle className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-white">
-                {product.name}
-              </DialogTitle>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                <span
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                    outOfStock
-                      ? 'bg-coral/15 text-coral'
-                      : 'bg-brand/15 text-brand',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'h-1.5 w-1.5 rounded-full',
-                      outOfStock ? 'bg-coral' : 'bg-brand',
-                    )}
-                  />
-                  {outOfStock ? 'Out of stock' : `In stock${product.stock < 20 ? ` - only ${product.stock} left` : ''}`}
-                </span>
-                {!commerceEnabled && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-1 text-[11px] font-semibold text-gold">
-                    Store paused
-                  </span>
-                )}
-              </div>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/70">
-                  <Truck className="size-3.5 text-brand" />
-                  Free shipping
-                </span>
-                <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/70">
-                  <ShieldCheck className="size-3.5 text-brand" />
-                  Secure QR
-                </span>
-                <span className="glass-chip inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/70">
-                  <BadgeCheck className="size-3.5 text-brand" />
-                  Quality checked
-                </span>
-              </div>
-            </div>
-
-            <PriceBlock product={product} size="lg" />
-            {pct > 0 && product.compareAt && (
-              <p className="-mt-2 text-[11px] font-medium text-brand">
-                You save {inr(product.compareAt - product.price)}
-              </p>
-            )}
-
-            <DialogDescription className="text-sm leading-relaxed text-white/60">
-              {product.description}
-            </DialogDescription>
-
-            {features.length > 0 && (
-              <ul className="space-y-1.5">
-                {features.slice(0, 5).map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-sm text-white/70">
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-brand" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {schema.length > 0 && (
-              <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-white">
-                  Customise
-                  {customised > 0 && (
-                    <span className="rounded-full bg-brand/20 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-brand">
-                      {customised} field{customised === 1 ? '' : 's'} filled
-                    </span>
-                  )}
-                </p>
-                {schema.map((field) => (
-                  <DetailInput
-                    key={field.key}
-                    field={field}
-                    idBase="pd"
-                    value={details[field.key] ?? ''}
-                    error={errors[field.key]}
-                    onChange={(v) => setDetail(field.key, v)}
-                  />
-                ))}
-              </div>
-            )}
-
-            <div className="mt-auto flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-              <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.06] px-1 py-0.5">
-                <button
-                  type="button"
-                  aria-label="Decrease quantity"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  disabled={qty <= 1}
-                >
-                  <Minus className="size-3.5" />
-                </button>
-                <span className="w-6 text-center text-sm font-semibold text-white">{qty}</span>
-                <button
-                  type="button"
-                  aria-label="Increase quantity"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-white/60 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
-                  onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
-                  disabled={qty >= maxQty}
-                >
-                  <Plus className="size-3.5" />
-                </button>
-              </div>
-              <div className="text-right">
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/45">
-                  Total
-                </span>
-                <span className="font-display text-lg font-bold tracking-tight text-white">
-                  {inr(product.price * qty)}
-                </span>
-              </div>
-            </div>
-
-            {outOfStock ? (
-              <p className="rounded-xl border border-dashed border-white/15 px-3 py-2.5 text-center text-xs font-medium text-white/50">
-                Currently unavailable - check back soon.
-              </p>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  className="h-11 rounded-lg bg-brand text-[#04121a] shadow-[0_0_24px_-6px_rgba(20,217,194,0.6)] transition-colors hover:bg-brand/90"
-                  onClick={handleAdd}
-                  disabled={!commerceEnabled}
-                >
-                  {justAdded ? (
-                    <>
-                      <Check className="size-4" />
-                      Added
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="size-4" />
-                      Add to cart
-                    </>
-                  )}
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-11 rounded-lg border-white/15 text-white transition-colors hover:bg-white/10 hover:text-white"
-                  onClick={handleBuyNow}
-                  disabled={!commerceEnabled}
-                >
-                  Buy now
-                  <ArrowRight className="size-4" />
-                </Button>
-              </div>
-            )}
-            {!outOfStock && !commerceEnabled && (
-              <p className="text-center text-[11px] text-white/50">
-                The store is temporarily paused - ordering opens again shortly.
-              </p>
-            )}
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-/** Renders one schema field with label, required marker, help and error. */
 function DetailInput({
   field,
   value,

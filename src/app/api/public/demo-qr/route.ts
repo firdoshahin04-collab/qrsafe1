@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { db } from '@/lib/db'
 import { ok } from '@/lib/api'
 import { sha256, decrypt } from '@/lib/crypto'
+import { buildScanUrl, resolvePublicOrigin } from '@/lib/public-origin'
 
 /**
  * COMPANY CARD — printed on every real QRSafe tag paper insert and used for
@@ -32,33 +33,6 @@ function companyVCard(origin: string): string {
 }
 
 /**
- * Resolves the PUBLIC origin that should be encoded into generated QRs.
- *
- * The QR must open on the SCANNER'S phone, so it has to carry the exact
- * host the visitor is browsing (the public preview/deployment URL) — never
- * the server-internal origin (`http://localhost:3000` behind the gateway),
- * which is unreachable from other devices. The client sends its own
- * `window.location.origin` as `?origin=`, and we accept it only when it is
- * a well-formed absolute http(s) URL.
- */
-function resolvePublicOrigin(req: NextRequest): string {
-  const supplied = req.nextUrl.searchParams.get('origin')
-  if (supplied) {
-    try {
-      const u = new URL(supplied)
-      if (u.protocol === 'http:' || u.protocol === 'https:') return u.origin
-    } catch {
-      // fall through to request origin
-    }
-  }
-  // Header-based fallbacks cover proxied deployments where req.url is local.
-  const proto = req.headers.get('x-forwarded-proto')
-  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host')
-  if (proto && host) return `${proto}://${host}`
-  return new URL(req.url).origin
-}
-
-/**
  * Provides a REAL, functional demo QR for the homepage demonstration.
  *
  * 1. Preferred: the seeded DEMO_IDENTITY - encodes {publicOrigin}/?scan=<token>
@@ -68,7 +42,9 @@ function resolvePublicOrigin(req: NextRequest): string {
  *    QRSafe company details) so the homepage never shows a fake pattern.
  */
 export async function GET(req: NextRequest) {
-  const origin = resolvePublicOrigin(req)
+  // Client-supplied origin first (shared helper) so the encoded URL is always
+  // the host the visitor is actually browsing - never localhost.
+  const origin = resolvePublicOrigin(req, req.nextUrl.searchParams.get('origin'))
 
   const demo = await db.qrIdentity.findFirst({ where: { name: 'DEMO_IDENTITY' } })
   if (demo) {
@@ -80,7 +56,7 @@ export async function GET(req: NextRequest) {
       rawToken = ''
     }
     if (rawToken) {
-      const scanUrl = `${origin}/?scan=${rawToken}`
+      const scanUrl = buildScanUrl(origin, rawToken)
       const png = await QRCode.toDataURL(scanUrl, {
         width: 640,
         margin: 1,

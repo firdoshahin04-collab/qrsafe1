@@ -48,9 +48,11 @@ export function ScrollRotate({
     offset: ['start end', 'center center'],
   })
   const rotate = useSpring(useTransform(scrollYProgress, [0, 1], [from, 0]), {
-    stiffness: 360,
-    damping: 32,
-    mass: 0.3,
+    // Ultra-snappy spring: fast scrollers must never catch blocks mid-rotation
+    // (owner complaint: "animation fast kar - products stay small/tilted").
+    stiffness: 760,
+    damping: 46,
+    mass: 0.22,
   })
 
   return (
@@ -113,15 +115,13 @@ export function PerspectiveGrid({
   const reduce = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
-    // 'start 0.3' (NOT 'center center'): grids wrapped here are TALL, and a
-    // center-center offset kept the top rows tilted/half-sized for a long
-    // scroll distance — the owner's "products stay small" complaint. The
-    // entrance now completes as soon as the grid's top edge reaches 30%
-    // viewport height.
+    // Completes as soon as the grid's TOP edge reaches 42% viewport height —
+    // the entrance is fully finished before the cards are near centre, so
+    // fast scrolling can never leave products half-sized (owner complaint).
     target: ref,
-    offset: ['start end', 'start 0.3'],
+    offset: ['start end', 'start 0.42'],
   })
-  const p = useSpring(scrollYProgress, { stiffness: 420, damping: 36, mass: 0.3 })
+  const p = useSpring(scrollYProgress, { stiffness: 780, damping: 48, mass: 0.22 })
   const rotateX = useTransform(p, [0, 1], [tilt, 0])
   const scale = useTransform(p, [0, 1], [from, 1])
   const y = useTransform(p, [0, 1], [26, 0])
@@ -264,17 +264,20 @@ export function ScrollZoom({
   children: ReactNode
   className?: string
   from?: number
+  /** Deprecated no-op: scroll-linked blur was removed for performance. */
   blur?: number
 }) {
   const reduce = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
+    // Finishes early (top edge at 45% viewport) so fast scrolling never
+    // catches this block zoomed-out / half-faded.
     target: ref,
-    offset: ['start end', 'center center'],
+    offset: ['start end', 'start 0.45'],
   })
-  const p = useSpring(scrollYProgress, { stiffness: 420, damping: 36, mass: 0.3 })
+  const p = useSpring(scrollYProgress, { stiffness: 780, damping: 48, mass: 0.22 })
   const scale = useTransform(p, [0, 1], [from, 1])
-  const opacity = useTransform(p, [0, 0.3], [0.55, 1])
+  const opacity = useTransform(p, [0, 0.22], [0.6, 1])
 
   return (
     <div ref={ref} className={cn(!isPositioned(className) && 'relative', className)}>
@@ -369,7 +372,7 @@ function StackLayer({
     offset: ['start start', 'end start'],
   })
   const rawScale = useTransform(scrollYProgress, [0, 0.8], [1, 0.94])
-  const scale = useSpring(rawScale, { stiffness: 420, damping: 36, mass: 0.3 })
+  const scale = useSpring(rawScale, { stiffness: 700, damping: 46, mass: 0.22 })
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0.45])
   const rotateX = useTransform(scrollYProgress, [0, 0.8], [0, 7])
 

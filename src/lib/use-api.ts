@@ -42,7 +42,15 @@ async function authedFetch(url: string, init: RequestInit): Promise<Response> {
   if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`)
   if (init.body !== undefined && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   headers.set('X-Requested-With', 'fetch')
-  return fetch(url, { ...init, headers, credentials: 'same-origin' })
+  const res = await fetch(url, { ...init, headers, credentials: 'same-origin' })
+  // Session-expiry broadcast: every 401 clears the stale local token and
+  // notifies the shell so the user lands back on a fresh sign-in instead of
+  // staring at endless "Try again" panels (owner-reported dead-end).
+  if (res.status === 401 && typeof window !== 'undefined') {
+    clearSessionToken()
+    window.dispatchEvent(new CustomEvent('qrsafe:unauthorized'))
+  }
+  return res
 }
 
 export interface ApiState<T> {
@@ -115,7 +123,16 @@ export async function apiSend<T = unknown>(url: string, method: string, body?: u
  * Authorization header rides along even when cookies are withheld.
  */
 export async function authDownload(url: string, filename: string) {
-  const res = await authedFetch(url, { method: 'GET' })
+  // QR downloads encode {origin}/?scan=<token> into the image. We pass the
+  // BROWSER's own origin so the server embeds a URL that is guaranteed
+  // reachable from the owner's phone (never http://localhost:3000 behind a
+  // gateway - owner-reported bug).
+  let target = url
+  if (typeof window !== 'undefined' && !url.includes('origin=')) {
+    const sep = url.includes('?') ? '&' : '?'
+    target = `${url}${sep}origin=${encodeURIComponent(window.location.origin)}`
+  }
+  const res = await authedFetch(target, { method: 'GET' })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     throw new Error(body.error || `Download failed (${res.status})`)

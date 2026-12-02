@@ -26,13 +26,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   if (qr.status !== 'ACTIVE') {
+    // Honest per-status copy: a just-created identity is AWAITING_ACTIVATION,
+    // not "revoked" - telling owners their new QR is revoked was alarming
+    // and wrong.
+    const INACTIVE_COPY: Record<string, { state: string; message: string }> = {
+      PAUSED: { state: 'PAUSED', message: 'This identity is temporarily paused by its owner.' },
+      AWAITING_ACTIVATION: {
+        state: 'AWAITING_ACTIVATION',
+        message: 'This identity is not activated yet. It will work once the owner activates it.',
+      },
+      EXPIRED: { state: 'EXPIRED', message: 'This identity has expired.' },
+    }
+    const inactive = INACTIVE_COPY[qr.status] ?? {
+      state: 'REVOKED',
+      message: 'This identity is no longer active.',
+    }
     return ok({
-      state: qr.status === 'PAUSED' ? 'PAUSED' : 'REVOKED',
+      state: inactive.state,
       ...base,
-      message:
-        qr.status === 'PAUSED'
-          ? 'This identity is temporarily paused by its owner.'
-          : 'This identity is no longer active.',
+      message: inactive.message,
     })
   }
 

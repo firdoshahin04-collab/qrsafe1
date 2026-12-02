@@ -109,6 +109,7 @@ const SECTION_ICON: Record<string, typeof Info> = {
 export default function QrDetailView({ qrId, nav }: { qrId: string; nav: DashboardNav }) {
   const { data, error, loading, refresh } = useApi<DetailPayload>(`/api/qrs/${qrId}`)
   const [revokeOpen, setRevokeOpen] = useState(false)
+  const [downloadBusy, setDownloadBusy] = useState(false)
   const [busy, setBusy] = useState(false)
 
   if (loading) {
@@ -354,24 +355,32 @@ export default function QrDetailView({ qrId, nav }: { qrId: string; nav: Dashboa
                     Print it, stick it on the item, or embed it anywhere. The code never changes - only what it reveals does.
                   </p>
                   <div className="flex flex-wrap gap-2">
+                    {/* Busy guards: double-clicking used to fire the fetch twice
+                        and save the file twice. */}
                     <Button
                       className="liquid-btn liquid-btn-primary h-11"
-                      onClick={() =>
+                      disabled={downloadBusy}
+                      onClick={() => {
+                        setDownloadBusy(true)
                         void authDownload(`/api/qrs/${qr.id}/download?format=png`, `qrsafe-${qr.ref}.png`)
                           .then(() => toast.success('PNG downloaded'))
                           .catch(showErr)
-                      }
+                          .finally(() => setDownloadBusy(false))
+                      }}
                     >
                       <Download className="size-4" aria-hidden /> PNG (print quality)
                     </Button>
                     <Button
                       variant="outline"
                       className="liquid-btn liquid-btn-ghost h-11"
-                      onClick={() =>
+                      disabled={downloadBusy}
+                      onClick={() => {
+                        setDownloadBusy(true)
                         void authDownload(`/api/qrs/${qr.id}/download?format=svg`, `qrsafe-${qr.ref}.svg`)
                           .then(() => toast.success('SVG downloaded'))
                           .catch(showErr)
-                      }
+                          .finally(() => setDownloadBusy(false))
+                      }}
                     >
                       <Download className="size-4" aria-hidden /> SVG (vector)
                     </Button>

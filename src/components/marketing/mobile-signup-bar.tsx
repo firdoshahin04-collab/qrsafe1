@@ -35,7 +35,7 @@ export default function MobileSignupBar() {
     <>
       {/* Reserve the bar's height at the end of the page so it never covers
           the footer's last row when it slides in. */}
-      <div className="h-[74px] lg:hidden" aria-hidden="true" />
+      <div className="h-[calc(74px+env(safe-area-inset-bottom))] lg:hidden" aria-hidden="true" />
       <AnimatePresence>
         {visible && (
           <motion.div

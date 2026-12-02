@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import dynamic from 'next/dynamic'
+import { toast } from 'sonner'
 import { useAppStore, View } from '@/store/app-store'
 import { useThemeStore } from '@/store/theme-store'
 import { apiGet } from '@/lib/use-api'
@@ -59,7 +60,17 @@ export default function Page() {
     // Auto-detect phone / tablet / PC and mirror it to <html data-device> so
     // every view (marketing, dashboard, admin, scan) optimises itself.
     const stopDevice = initDeviceDetection()
-    return () => stopDevice()
+    // Any 401 anywhere (expired session) clears the stored user so the shell
+    // returns to the public site / sign-in instead of an error dead-end.
+    const onUnauthorized = () => {
+      setUser(null)
+      toast.error('Your session has ended. Please sign in again.')
+    }
+    window.addEventListener('qrsafe:unauthorized', onUnauthorized)
+    return () => {
+      stopDevice()
+      window.removeEventListener('qrsafe:unauthorized', onUnauthorized)
+    }
   }, [])
 
   useEffect(() => {

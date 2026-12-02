@@ -56,7 +56,12 @@ const ITEMS: TrustItem[] = [
   },
 ]
 
-const STACK_CARD_CLASS = 'glass glass-hover rounded-2xl p-6'
+const STACK_CARD_CLASS =
+  // OPAQUE dark glass (dk): the sticky stack pins card N while card N+1 slides
+  // over it - with translucent cards the pinned card's text bled through and
+  // the words visually overlapped (owner-reported bug). A solid panel keeps
+  // the stack effect while text stays perfectly readable in BOTH themes.
+  'dk relative overflow-hidden rounded-2xl border border-white/12 bg-[#0a1424]/95 p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_28px_70px_-30px_rgba(0,0,0,0.9)]'
 
 function TrustCard({ item }: { item: TrustItem }) {
   return (
@@ -64,7 +69,7 @@ function TrustCard({ item }: { item: TrustItem }) {
       <div className="flex items-start gap-4 sm:gap-5">
         <span
           className={cn(
-            'glass-chip flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12',
+            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-white/[0.07] sm:h-12 sm:w-12',
             item.accent,
           )}
         >
@@ -74,7 +79,7 @@ function TrustCard({ item }: { item: TrustItem }) {
           <h3 className="font-display text-lg font-semibold tracking-tight text-white sm:text-xl">
             {item.title}
           </h3>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">{item.text}</p>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/65">{item.text}</p>
         </div>
       </div>
     </Tilt3D>
@@ -153,7 +158,8 @@ export default function TrustSecurity() {
         </div>
 
         {/* Sticky stacking glass panels: each card pins and the next folds over
-            it while scrolling; the whole stack flattens out of a 3D wall. */}
+            it while scrolling. Cards are OPAQUE dark glass so the pinned card's
+            words can never bleed through the card sliding above (owner bug). */}
         <PerspectiveGrid className="mx-auto mt-14 w-full max-w-3xl">
           <ScrollStack
             cards={stackCards}

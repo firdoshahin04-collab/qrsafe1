@@ -155,7 +155,7 @@ function TryDemoButton() {
   const tryDemo = async () => {
     setTrying(true)
     try {
-      const data = await apiGet<DemoQr>('/api/public/demo-qr')
+      const data = await apiGet<DemoQr>(`/api/public/demo-qr?origin=${encodeURIComponent(window.location.origin)}`)
       if (data?.token) {
         openScan(data.token, 'home')
       } else {
