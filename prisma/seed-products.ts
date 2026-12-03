@@ -3,6 +3,10 @@
  * Run: bun run prisma/seed-products.ts
  */
 import { PrismaClient } from '@prisma/client'
+import { applyNormalizedDatabaseUrl } from '../src/lib/prisma-url'
+
+// Portable SQLite path (works on any machine, any package manager).
+applyNormalizedDatabaseUrl()
 
 const db = new PrismaClient()
 

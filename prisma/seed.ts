@@ -10,6 +10,10 @@ import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import { randomBytes, createHash } from 'crypto'
 import { writeFileSync } from 'fs'
+import { applyNormalizedDatabaseUrl } from '../src/lib/prisma-url'
+
+// Portable SQLite path (works on any machine, any package manager).
+applyNormalizedDatabaseUrl()
 
 const db = new PrismaClient()
 

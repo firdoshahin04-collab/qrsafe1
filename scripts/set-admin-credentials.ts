@@ -13,10 +13,14 @@
  */
 import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
+import { applyNormalizedDatabaseUrl } from '../src/lib/prisma-url'
 
 const NEW_EMAIL = 'mdkamrealam858788@gmail.com'
 const NEW_PASSWORD = 'Danish@8587'
 const LEGACY_EMAIL = 'admin@qrsafe.in'
+
+// Portable SQLite path (works on any machine, any package manager).
+applyNormalizedDatabaseUrl()
 
 const db = new PrismaClient()
 

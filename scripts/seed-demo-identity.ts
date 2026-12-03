@@ -8,6 +8,10 @@
  */
 import { PrismaClient } from '@prisma/client'
 import crypto from 'node:crypto'
+import { applyNormalizedDatabaseUrl } from '../src/lib/prisma-url'
+
+// Portable SQLite path (works on any machine, any package manager).
+applyNormalizedDatabaseUrl()
 
 const db = new PrismaClient()
 
