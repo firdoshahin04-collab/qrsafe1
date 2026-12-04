@@ -36,9 +36,11 @@ export default function RootLayout({
       >
         {/* Replays the stored marketing theme before first paint (no flash).
             zustand persist stores {"state":{"theme":"night"},...} in
-            localStorage under `qrsafe-theme`. */}
+            localStorage under `qrsafe-theme`. DEFAULT is the night-glass FX
+            theme (presentation look) - fx-mode is only skipped when the
+            visitor explicitly chose the clean white theme. */}
         <Script id="fx-theme-boot" strategy="beforeInteractive">
-          {`try{if((localStorage.getItem('qrsafe-theme')||'').indexOf('night')>-1)document.documentElement.classList.add('fx-mode')}catch(e){}`}
+          {`try{var t=localStorage.getItem('qrsafe-theme')||'';document.documentElement.classList.toggle('fx-mode',t.indexOf('"light"')===-1)}catch(e){}`}
         </Script>
         {/* Device auto-detection BEFORE first paint: the site recognises
             phone / tablet / PC immediately and mirrors it to

@@ -55,12 +55,17 @@ function ToastHost() {
 }
 
 /**
- * Fixed cosmic backdrop: aurora nebulas + twinkling stars + neon grid.
- * Sits behind every marketing section; purely decorative.
+ * Fixed cosmic backdrop: aurora nebulas + drifting light orbs + twinkling
+ * stars + neon grid. Sits behind every marketing section; purely decorative.
+ * The slow-drifting orbs are what liquid-glass panels refract - glass reads
+ * as glass only when light MOVES behind it (iPhone liquid-glass effect).
  */
 function CosmosBackdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 fx-cosmos">
+      <span className="fx-orb fx-orb-a" />
+      <span className="fx-orb fx-orb-b" />
+      <span className="fx-orb fx-orb-c" />
       <div className="fx-stars absolute inset-0" />
       <div className="fx-grid absolute inset-0" />
       {/* Horizon glow line that anchors the deep-space look */}

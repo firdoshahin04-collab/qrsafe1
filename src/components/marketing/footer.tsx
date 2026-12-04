@@ -110,7 +110,8 @@ export default function Footer() {
   const openDashboard = useAppStore((s) => s.openDashboard)
 
   return (
-    <footer className="relative mt-auto border-t border-white/[0.06] bg-white/[0.02]">
+    <footer className="relative mt-auto border-t border-white/[0.06] bg-white/[0.02] pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+      {/* pb: keeps the last footer row clear of the fixed mobile signup bar */}
       {/* Neon gradient hairline on the top edge */}
       <div aria-hidden="true" className="fx-divider absolute inset-x-0 top-0" />
 

@@ -374,15 +374,49 @@ html.fx-mode {
 html.fx-mode ::selection {
   background: rgba(20, 217, 194, 0.28);
 }
-/* Cosmic deep-space backdrop with layered aurora nebulas. */
+/* Cosmic deep-space backdrop with layered aurora nebulas.
+   Amped up: brighter, more colourful bands so every glass surface has
+   something to refract (liquid glass reads as glass ONLY when colourful
+   light moves behind it). All baked radial gradients - zero filter cost. */
 .fx-cosmos {
   background:
-    radial-gradient(58rem 34rem at 12% -6%, rgba(20, 217, 194, 0.11), transparent 60%),
-    radial-gradient(52rem 36rem at 88% 4%, rgba(124, 92, 255, 0.12), transparent 62%),
-    radial-gradient(46rem 30rem at 70% 58%, rgba(69, 203, 232, 0.07), transparent 60%),
-    radial-gradient(40rem 28rem at 18% 88%, rgba(255, 122, 89, 0.05), transparent 58%),
+    radial-gradient(58rem 34rem at 12% -6%, rgba(20, 217, 194, 0.16), transparent 60%),
+    radial-gradient(52rem 36rem at 88% 4%, rgba(124, 92, 255, 0.18), transparent 62%),
+    radial-gradient(46rem 30rem at 70% 58%, rgba(69, 203, 232, 0.12), transparent 60%),
+    radial-gradient(40rem 28rem at 18% 88%, rgba(255, 122, 89, 0.09), transparent 58%),
+    radial-gradient(38rem 26rem at 46% 30%, rgba(20, 217, 194, 0.07), transparent 62%),
     linear-gradient(180deg, #050b14 0%, #071120 48%, #050b14 100%);
 }
+
+/* Drifting aurora orbs — iPhone-liquid-glass "moving light" behind panels.
+   Radial-gradient bodies (NO filter: blur) + transform-only keyframes, so
+   they composite on the GPU for near-zero cost. Glass surfaces above them
+   pick up shifting colour = the refraction read the theme is known for. */
+.fx-orb {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+  pointer-events: none;
+}
+.fx-orb-a {
+  width: 42rem; height: 42rem; top: -8rem; left: -8rem;
+  background: radial-gradient(circle at 50% 50%, rgba(20, 217, 194, 0.42), rgba(20, 217, 194, 0.16) 48%, transparent 78%);
+  animation: orb-drift-a 26s ease-in-out infinite alternate;
+}
+.fx-orb-b {
+  width: 38rem; height: 38rem; top: 20%; right: -6rem;
+  background: radial-gradient(circle at 50% 50%, rgba(124, 92, 255, 0.44), rgba(124, 92, 255, 0.16) 48%, transparent 78%);
+  animation: orb-drift-b 31s ease-in-out infinite alternate;
+}
+.fx-orb-c {
+  width: 32rem; height: 32rem; bottom: -8rem; left: 34%;
+  background: radial-gradient(circle at 50% 50%, rgba(69, 203, 232, 0.36), rgba(69, 203, 232, 0.13) 48%, transparent 78%);
+  animation: orb-drift-c 37s ease-in-out infinite alternate;
+}
+@keyframes orb-drift-a { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(9rem, 7rem, 0) scale(1.15); } }
+@keyframes orb-drift-b { from { transform: translate3d(0,0,0) scale(1.1); } to { transform: translate3d(-10rem, 9rem, 0) scale(0.95); } }
+@keyframes orb-drift-c { from { transform: translate3d(0,0,0) scale(0.95); } to { transform: translate3d(7rem, -8rem, 0) scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .fx-orb { animation: none; } }
 
 /* Dark glass surfaces.
    PERF: backdrop-filter is intentionally NOT used on ANY scrolling glass
@@ -390,20 +424,33 @@ html.fx-mode ::selection {
    every scroll frame to recomposite the whole page - the site-wide
    "blurriness while scrolling" + lag the owner reported. Depth comes from
    translucency, inset highlights and shadows instead. Real blur remains ONLY
-   inside modal dialogs ([role="dialog"]), which never scroll underneath. */
+   inside modal dialogs ([role="dialog"]), which never scroll underneath.
+   TUNED: slightly clearer fills so the drifting aurora orbs glow through
+   the panels - that is what makes the glass READ as liquid glass. */
 .glass {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 50px -24px rgba(0, 0, 0, 0.7);
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  /* iPhone-style specular rim: bright 1px top edge + faint side rims so
+     every panel catches light like real curved glass. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 1px 0 0 rgba(255, 255, 255, 0.05),
+    inset -1px 0 0 rgba(255, 255, 255, 0.03),
+    0 18px 50px -24px rgba(0, 0, 0, 0.7);
 }
 .glass-strong {
-  background: rgba(13, 22, 38, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px -28px rgba(0, 0, 0, 0.8);
+  background: rgba(13, 22, 38, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 1px 0 0 rgba(255, 255, 255, 0.05),
+    inset -1px 0 0 rgba(255, 255, 255, 0.03),
+    0 24px 60px -28px rgba(0, 0, 0, 0.8);
 }
 .glass-chip {
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .glass-hover {
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s, box-shadow 0.4s, background 0.4s;
@@ -606,17 +653,25 @@ html:not(.fx-mode) aside.liquid-glass button:not(.bg-gradient-to-r):hover { back
    the fixed FxBackdrop canvas — in BOTH themes.
    =========================================================================== */
 
-/* Night glass: translucent surfaces with depth */
+/* Night glass: translucent surfaces with depth. iOS-dark-mode glass = a
+   THIN WHITE fill (not navy): the drifting aurora orbs behind the app shell
+   bleed straight through, so every card reads as real glass over moving
+   coloured light - that refraction IS the liquid-glass look. */
 html.fx-mode {
-  --card: rgba(13, 22, 38, 0.66);
-  --popover: rgba(10, 18, 32, 0.92);
+  --card: rgba(255, 255, 255, 0.065);
+  --popover: rgba(10, 18, 32, 0.94);
   --secondary: rgba(255, 255, 255, 0.07);
   --muted: rgba(255, 255, 255, 0.055);
   --accent: rgba(20, 217, 194, 0.13);
 }
 html.fx-mode :is(.bg-card),
 html.fx-mode :is([class*="bg-white/85"], [class*="bg-white/80"], [class*="bg-white/75"], [class*="bg-white/70"], [class*="bg-white/60"], [class*="bg-white/90"]) {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 46px -26px rgba(0, 0, 0, 0.72);
+  /* iPhone specular rim on every app card. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 1px 0 0 rgba(255, 255, 255, 0.04),
+    inset -1px 0 0 rgba(255, 255, 255, 0.03),
+    0 18px 46px -26px rgba(0, 0, 0, 0.72);
 }
 html.fx-mode :is(.bg-muted\/40, .bg-muted\/30, .bg-muted\/50) { background-color: rgba(255, 255, 255, 0.05) !important; }
 html.fx-mode :is(.bg-orange-50) { background-color: rgba(255, 147, 41, 0.1) !important; }
@@ -660,6 +715,8 @@ html:not(.fx-mode) .fx-cosmos {
     radial-gradient(44rem 30rem at 70% 60%, rgba(69, 203, 232, 0.05), transparent 60%),
     linear-gradient(180deg, #f9fbfa 0%, #f1f7f3 55%, #f6faf9 100%);
 }
+/* Light theme: the aurora orbs soften into pastel colour washes. */
+html:not(.fx-mode) .fx-orb { opacity: 0.45; }
 html:not(.fx-mode) .fx-stars { display: none; }
 html:not(.fx-mode) .fx-grid {
   background-image:
@@ -993,9 +1050,29 @@ html[data-device='mobile'] :is(.bg-card, .glass, .glass-chip, .glass-strong, .li
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+/* Phones: KILL the giant decorative filter-blur blobs (blur-[90px]+ /
+   blur-3xl circles). Each one is a huge offscreen filter surface the
+   compositor re-renders during scroll - THE source of the smeared,
+   "blurish" ghosting while scrolling on phones. The brighter cosmic
+   backdrop + aurora orbs (radial gradients, no filter) carry the glow. */
+html[data-device='mobile'] :is(
+  [class*="blur-[90px]"],
+  [class*="blur-[110px]"],
+  [class*="blur-[120px]"],
+  [class*="blur-[140px]"],
+  .blur-3xl
+) {
+  display: none !important;
+}
+/* Phones: cap the aurora orbs (they already glow through every panel -
+   three huge animated layers are enough on a small screen). */
+html[data-device='mobile'] .fx-orb-c { display: none; }
 /* Slightly more opaque fills so cards stay readable without the blur. */
 html[data-device='mobile'] :is(.glass) { background: rgba(255, 255, 255, 0.085); }
 html[data-device='mobile'] :is(.glass-chip) { background: rgba(255, 255, 255, 0.1); }
+/* Overlay sheets (quick launcher, dropdowns) read best nearly opaque on
+   phones - background text bleeding through made menu items murky. */
+html[data-device='mobile'] :is(.glass-strong) { background: rgba(10, 17, 30, 0.95); }
 html[data-device='mobile'] :is(.liquid-glass) { background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.1) 45%, rgba(255, 255, 255, 0.13)); }
 html[data-device='mobile'] .fx-grid { background-size: 34px 34px; }
 html[data-device='mobile'] .fxa,

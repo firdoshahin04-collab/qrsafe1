@@ -14,8 +14,9 @@ import { cn } from '@/lib/utils'
 import { EASE_OUT } from './reveal'
 
 /* ------------------------------------------------------------------ */
-/* FxBackdrop — fixed deep-space aurora + grid + twinkling stars       */
-/* painted behind an application shell. Purely decorative.             */
+/* FxBackdrop — fixed deep-space aurora + drifting light orbs + grid +  */
+/* twinkling stars painted behind an application shell. The orbs are    */
+/* what the glass panels refract (liquid-glass read). Decorative only.  */
 /* ------------------------------------------------------------------ */
 export function FxBackdrop({ className }: { className?: string }) {
   const reduce = useReducedMotion()
@@ -27,6 +28,12 @@ export function FxBackdrop({ className }: { className?: string }) {
   return (
     <div aria-hidden="true" className={cn('pointer-events-none fixed inset-0 -z-10 overflow-hidden', className)}>
       <div className="fx-cosmos absolute inset-0" />
+      {/* Drifting aurora orbs: radial gradients + transform-only animation,
+          so the glass surfaces above them pick up moving colour for near-zero
+          GPU cost (no filter: blur anywhere). */}
+      <span className="fx-orb fx-orb-a" />
+      <span className="fx-orb fx-orb-b" />
+      <span className="fx-orb fx-orb-c" />
       <div className="fx-grid absolute inset-0" />
       <div className="fx-stars absolute inset-0" />
       {/* Aurora blobs are STATIC gradients: animating huge blurred layers

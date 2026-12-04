@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils'
 import { AdminSession, useAdminSession } from './context'
 import { PageTransition, ScrollProgress, FloatingOrbs } from '@/components/shared/app-fx'
 import { AutoFx } from '@/components/shared/auto-fx'
+import ThemeToggle from '@/components/marketing/theme-toggle'
 import OverviewView from './views/overview'
 import CustomersView from './views/customers'
 import QrsView from './views/qrs'
@@ -298,6 +299,9 @@ export default function AdminShell({ admin }: { admin: AdminSession }) {
             {VIEW_TITLES[active]}
           </h2>
           <span className="ml-auto hidden items-center gap-2 sm:flex">
+            {/* Same light/night switch as the marketing navbar - one theme
+                across the whole product. */}
+            <ThemeToggle className="mr-1" />
             <span className="text-[13px] font-medium text-ink">{admin.name}</span>
             <Badge
               variant="outline"

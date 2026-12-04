@@ -93,7 +93,9 @@ const CREATE = z.object({
   price: z.number().int().min(0).max(10_000_000),
   compareAt: z.number().int().min(0).max(10_000_000).nullable().optional(),
   icon: z.string().max(30).optional(),
-  image: z.string().max(500000).optional(),
+  // Accepts null: creating a product without any uploaded photo must not
+  // fail validation (owner-reported: "image: expected string, received null").
+  image: z.string().max(500000).nullable().optional(),
   images: z.array(z.string().max(600000)).max(8).optional().default([]),
   features: z.array(z.string().max(80)).max(8).optional().default([]),
   detailsSchema: DETAILS_SCHEMA.optional(),

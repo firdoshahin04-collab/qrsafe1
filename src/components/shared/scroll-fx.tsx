@@ -56,7 +56,10 @@ export function BackToTop() {
       transition={{ duration: 0.3, ease: EASE_OUT }}
       className={cn(
         // Sits ABOVE the QuickLauncher orb (same corner) instead of underneath it.
-        'glass-strong fixed bottom-[10rem] right-4 z-50 flex size-11 items-center justify-center rounded-full text-white neon-teal transition-colors hover:text-brand sm:right-6 lg:bottom-24',
+        // HIDDEN on phones: a second floating orb covering the product grid's
+        // price column was worse than the convenience (flick-scroll + navbar
+        // "Home" already take you to the top on mobile).
+        'glass-strong fixed bottom-[10rem] right-4 z-50 hidden size-11 items-center justify-center rounded-full text-white neon-teal transition-colors hover:text-brand sm:right-6 lg:bottom-24 lg:flex',
         !visible && 'pointer-events-none',
       )}
     >

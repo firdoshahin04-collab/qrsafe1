@@ -206,8 +206,8 @@ export default function OverviewView({ nav }: { nav: DashboardNav }) {
                       <Icon className="size-5" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-ink">{label}</span>
-                      <span className="block truncate text-xs text-ink-soft">{hint}</span>
+                      <span className="block line-clamp-2 text-sm font-semibold leading-snug text-ink">{label}</span>
+                      <span className="block line-clamp-2 text-xs leading-snug text-ink-soft">{hint}</span>
                     </span>
                     <ArrowUpRight
                       aria-hidden

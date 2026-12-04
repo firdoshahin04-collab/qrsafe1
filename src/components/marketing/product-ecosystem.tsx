@@ -203,7 +203,7 @@ function ProductImage({
         src={product.image}
         alt={product.name}
         loading="lazy"
-        className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
+        className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-105 sm:aspect-square"
       />
     )
   }
@@ -211,7 +211,7 @@ function ProductImage({
   return (
     <div
       className={cn(
-        'relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105',
+        'relative flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105 sm:aspect-square',
         accent.grad,
       )}
     >
@@ -219,16 +219,16 @@ function ProductImage({
       <div className="fx-grid pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
       <span
         className={cn(
-          'relative flex size-20 items-center justify-center rounded-2xl bg-white/[0.06] ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-105',
+          'relative flex size-14 items-center justify-center rounded-2xl bg-white/[0.06] ring-1 ring-white/15 transition-transform duration-300 group-hover:scale-105 sm:size-20',
           accent.badge,
         )}
       >
         <ProductIcon
           name={product.icon}
-          className={cn('size-12', accent.icon, iconClassName)}
+          className={cn('size-8 sm:size-12', accent.icon, iconClassName)}
         />
       </span>
-      <span className="relative mt-3.5 text-[10px] font-bold uppercase tracking-[0.22em] text-white/45">
+      <span className="relative mt-2.5 text-[9px] font-bold uppercase tracking-[0.22em] text-white/45 sm:mt-3.5 sm:text-[10px]">
         QRSafe
       </span>
     </div>
@@ -476,7 +476,7 @@ function LoadingGrid() {
       {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}
-          className="glass min-h-[300px] rounded-2xl"
+          className="glass min-h-[220px] rounded-2xl sm:min-h-[300px]"
         >
           <div className="m-3 aspect-square animate-pulse rounded-xl bg-white/[0.06]" />
           <div className="space-y-2 px-4 pb-4">
@@ -518,7 +518,7 @@ function ProductCard({
       >
         <div
           className={cn(
-            'p-2.5 pb-0 sm:p-3',
+            'p-2 pb-1.5 sm:p-3 sm:pb-0',
             wide && 'max-md:w-[38%] max-md:shrink-0 max-md:p-2 max-md:pb-2',
           )}
         >
@@ -540,10 +540,11 @@ function ProductCard({
         </div>
 
       {/* Amazon/Flipkart-compact content on phones: tighter padding, no
-          feature bullets, smaller title - the card stays square-ish. */}
-      <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
+          feature bullets, no stock line, smaller title - the card stays a
+          compact commerce tile (~1:1.35) instead of a tall rectangle. */}
+      <div className="flex flex-1 flex-col gap-1.5 p-2.5 sm:gap-2 sm:p-4">
         <CategoryTag category={product.category} />
-        <h3 className="font-display line-clamp-2 text-[13px] font-semibold leading-snug tracking-tight text-white sm:text-sm">
+        <h3 className="font-display line-clamp-2 text-[12px] font-semibold leading-snug tracking-tight text-white sm:text-sm">
           {product.name}
         </h3>
         <ul className="hidden space-y-1 sm:block">
@@ -554,7 +555,7 @@ function ProductCard({
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+        <div className="hidden flex-wrap items-center gap-x-3 gap-y-0.5 sm:flex">
           {product.stock > 0 && product.stock < 20 && (
             <span className="text-[11px] font-medium text-gold">
               Only {product.stock} left
@@ -566,7 +567,7 @@ function ProductCard({
             </span>
           )}
         </div>
-        <div className="mt-auto flex items-end justify-between gap-2 border-t border-white/10 pt-2.5 sm:pt-3">
+        <div className="mt-auto flex items-end justify-between gap-2 border-t border-white/10 pt-2 sm:pt-3">
           <PriceBlock product={product} />
           <span
             className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand transition-transform group-hover:translate-x-0.5"

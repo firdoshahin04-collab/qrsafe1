@@ -47,6 +47,7 @@ import { timeAgo } from './ui'
 import { scrollToId } from '@/components/shared/scroll-to'
 import { PageTransition, ScrollProgress, FloatingOrbs } from '@/components/shared/app-fx'
 import { AutoFx } from '@/components/shared/auto-fx'
+import ThemeToggle from '@/components/marketing/theme-toggle'
 import { Toaster } from '@/components/ui/sonner'
 
 /** One-tap sections shown as a sticky pill rail under the top bar on mobile
@@ -422,6 +423,13 @@ export function DashboardShell({
             >
               Back to site
             </Button>
+
+            {/* Same light/night theme switch as the marketing navbar - the
+                whole product (site + dashboard + admin + scan) shares one
+                theme, switchable from anywhere. */}
+            <div className="mr-0.5 hidden sm:block">
+              <ThemeToggle />
+            </div>
 
             {/* Notifications */}
             <DropdownMenu>

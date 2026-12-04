@@ -135,11 +135,11 @@ export default function HeroScene() {
                   <div className="px-4 pb-5 pt-4">
                     <div className="rounded-2xl border border-white/10 bg-white/[0.05] p-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-violet/30 text-sm font-bold text-brand ring-1 ring-white/15">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand/30 to-violet/30 text-[13px] font-bold text-brand ring-1 ring-white/15">
                           SI
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-white">
+                          <p className="truncate text-[13px] font-semibold text-white">
                             {data?.available ? 'Sample Identity' : 'Your Identity'}
                           </p>
                           <span className="glass-chip mt-0.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium text-brand">
@@ -161,7 +161,7 @@ export default function HeroScene() {
                         <span className="flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-gradient-to-r from-brand to-cyan px-1 text-[10px] font-semibold text-[#04121a]">
                           Report found
                         </span>
-                        <span className="glass-chip flex h-9 items-center justify-center rounded-lg text-[11px] font-semibold text-white/80">
+                        <span className="glass-chip flex h-9 items-center justify-center whitespace-nowrap rounded-lg text-[10px] font-semibold text-white/80">
                           Message owner
                         </span>
                       </div>
